@@ -710,7 +710,7 @@ UI.screen='home';render();initMP();
 // ===== SYMULACJA WAŻNYCH MECZÓW NA ŻYWO =====
 const LIVE={on:false,seen:{}};
 function bigKind(m){if(!m)return null;const l=m.label||'';
- if(/— Finał$/.test(l))return /Mistrzostwa Świata/.test(l)?'🌍 FINAŁ MISTRZOSTW ŚWIATA':/Euro/.test(l)?'🇪🇺 FINAŁ EURO':/Liga Mistrzów/.test(l)?'⭐ FINAŁ LIGI MISTRZÓW':/Liga Europy/.test(l)?'🥈 FINAŁ LIGI EUROPY':/Konferenc/.test(l)?'🥉 FINAŁ LIGI KONFERENCJI':'🏆 FINAŁ — '+l.replace(/ — Finał$/,'');
+ if(/— Finał$/.test(l))return /Mistrzostwa Świata/.test(l)?'🌍 FINAŁ MISTRZOSTW ŚWIATA':/Euro/.test(l)?'🏆 FINAŁ EURO':/Liga Mistrzów/.test(l)?'⭐ FINAŁ LIGI MISTRZÓW':/Liga Europy/.test(l)?'🥈 FINAŁ LIGI EUROPY':/Konferenc/.test(l)?'🥉 FINAŁ LIGI KONFERENCJI':'🏆 FINAŁ — '+l.replace(/ — Finał$/,'');
  const gh=(G.ghosts||[]).find(x=>x.club===m.opp||x.club===m.an||x.club===m.hn);if(gh&&gh.club!==clubOf().name)return '👤 MECZ Z GRACZEM: '+gh.name;return null;}
 function nextBig(from){const ms=G.S.m;for(let k=from;k<ms.length;k++){if(!LIVE.seen[G.S.year+'|'+k]&&bigKind(ms[k]))return k;}return -1;}
 function liveCheck(){const i=UI.play.i,ms=G.S.m;if(i>=ms.length)return false;const k=G.S.year+'|'+i;if(LIVE.seen[k])return false;const t=bigKind(ms[i]);if(!t)return false;LIVE.seen[k]=1;liveStart(ms[i],t);return true;}
