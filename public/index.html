@@ -144,8 +144,8 @@ td,th{font-size:14px}
 .lv.intro{background:radial-gradient(700px 500px at 50% 40%,rgba(255,209,92,.25),transparent 70%),rgba(3,10,6,.95)}
 .lintro{text-align:center;width:100%;max-width:440px}
 .lbig{font-size:44px;font-weight:900;line-height:1.05;color:var(--go);text-shadow:0 0 30px rgba(255,209,92,.6);animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both;letter-spacing:-.01em}
-.lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .5s .3s both}
-.lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .5s .5s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
+.lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .4s .1s both}
+.lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .4s .25s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
 @keyframes zoomin{0%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* gablota */
@@ -831,7 +831,7 @@ function liveStart(m,title){const meName=m.me,hasHN=m.hn!=null;
   ev.push({min:rm(),side,who,as});}};
  add('h',hs);add('a',as);ev.sort((a,b)=>a.min-b.min);
  let pens=null;if(pen){const meWon=m.pen==='k+',hWon=meHome?meWon:!meWon;const a=3+Math.floor(Math.random()*2),b=a-1-Math.floor(Math.random()*2);pens=hWon?[a,Math.max(0,b)]:[Math.max(0,b),a];}
- Object.assign(LIVE,{on:true,intro:20,big:/FINAŁ/.test(title)?'CZAS NA FINAŁ!':'CZAS NA MECZ!',title,home,away,hs,as,ev,pens,maxMin,min:0,shown:0,h:0,a:0,done:false,meHome,flash:0});
+ Object.assign(LIVE,{on:true,intro:24,big:/FINAŁ/.test(title)?'CZAS NA FINAŁ!':'CZAS NA MECZ!',title,home,away,hs,as,ev,pens,maxMin,min:0,shown:0,h:0,a:0,done:false,meHome,flash:0});
  liveRender();clearInterval(LIVE.tm);LIVE.tm=setInterval(liveTick,90);}
 function liveTick(){const L=LIVE;if(!L.on)return clearInterval(L.tm);if(L.intro>0){L.intro--;liveRender();return;}L.min++;
  while(L.shown<L.ev.length&&L.ev[L.shown].min<=L.min){const e=L.ev[L.shown++];if(e.side==='h')L.h++;else L.a++;L.flash=8;}

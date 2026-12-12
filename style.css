@@ -135,8 +135,8 @@ td,th{font-size:14px}
 .lv.intro{background:radial-gradient(700px 500px at 50% 40%,rgba(255,209,92,.25),transparent 70%),rgba(3,10,6,.95)}
 .lintro{text-align:center;width:100%;max-width:440px}
 .lbig{font-size:44px;font-weight:900;line-height:1.05;color:var(--go);text-shadow:0 0 30px rgba(255,209,92,.6);animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both;letter-spacing:-.01em}
-.lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .5s .3s both}
-.lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .5s .5s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
+.lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .4s .1s both}
+.lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .4s .25s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
 @keyframes zoomin{0%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* gablota */
