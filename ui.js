@@ -1,7 +1,7 @@
 // ===== KONFIGURACJA ONLINE (Supabase) =====
 // Wpisz URL projektu i klucz anon (Project Settings -> API). Puste = gra tylko solo.
-const SUPABASE_URL='';
-const SUPABASE_ANON_KEY='';
+const SUPABASE_URL='https://eleejkfzweyihcqlowru.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVsZWVqa2Z6d2V5aWhjcWxvd3J1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTI1MTksImV4cCI6MjExMjY2ODUxOX0.1vtYconqjDdRn1-x79Yb1bRuvIlUIylRbFPomob1jIM';
 // Warstwa zgodna z dawnym API (db/user/room), oparta o Supabase: tabela docs + realtime.
 (function(){if(window.claude&&window.claude.use)return;if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase)return;
  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
