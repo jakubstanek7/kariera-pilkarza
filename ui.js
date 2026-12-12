@@ -92,7 +92,7 @@ function create(){const c=UI.cr,cu=custGet();return `<h2>Stwórz piłkarza</h2><
  <div class=card><p>Punkty startowe: <b>${c.left}</b></p>${SK.map(([k,n])=>{const sk=baseSkills(c.pos,c.ex);return `<div class=al><span>${n}</span><button data-a=cm data-k=${k}>−</button><div class=v>${sk[k]}</div><button data-a=cp data-k=${k}>+</button></div>`;}).join('')}<p class=mut>Start: 16 lat. Ocena początkowa ${ovrOf(baseSkills(c.pos,c.ex),c.pos)}.</p></div>
  <button class=btn data-a=start>Rozpocznij karierę</button><button class="btn s" data-a=home>Wróć</button>`;}
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
- return `${card()}${skills()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
+ return `${card()}${skills()}${rivalCard()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
  ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name)+' (sezon '+sy(mpWait().y)+') · '+mpWait().left+' s':'▶ Zagraj sezon'}</button><button class="btn g" data-a=tbcfg>⏩ Turbo — przewiń kilka sezonów</button><button class="btn s" data-a=shop>🛒 Sklep i styl życia</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}</div>${stats()}`;}
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div><div><b>${g}</b><small>gole</small></div><div><b>${a}</b><small>asysty</small></div><div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
@@ -104,6 +104,7 @@ function sumScr(){const s=G.sum,st=s.st;return `<h2>Sezon ${sy(s.y)} — podsumo
  ${s.tro.length||s.aw.length?`<div class=card><h3>Trofea i nagrody</h3>${[...s.tro,...s.aw].map(t=>`<span class=bd>${t.i} ${t.t}</span>`).join('')}</div>`:''}
  ${s.ballon.rank<=10&&s.ovr1>=70?`<div class=card><h3>Plebiscyt Złotej Piłki</h3>${s.ballon.top.slice(0,5).map((c,i)=>`<p class="${c.you?'pl':''}">${i+1}. ${esc(c.name)} <span class=mut>${c.club}</span></p>`).join('')}${s.ballon.rank>5?`<p class=pl>${s.ballon.rank}. ${G.p.name}</p>`:''}</div>`:''}
  ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
+ ${s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
  ${(s.news||[]).length?`<div class=card><h3>📰 Prasa</h3>${s.news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
  <div class=card><h3>Punkty do rozdania: <span class=pl>${s.pts.tot}</span></h3>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" style="float:right">${v>0?'+':''}${v}</b></p>`).join('')}<p class=mut style="margin-top:6px">Naturalny rozwój (wiek): ${SK.map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></div>
@@ -173,12 +174,12 @@ function act(a,d,el){
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';break;case'home2':UI.screen='home';delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);mpWorldSub();mpPublish();mpPresence();UI.screen='game';UI.tab='game';if(G.phase==='playing'){startPlay();UI.play.i=G.S.m.length;}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();mpPublish();mpPresence();UI.screen='game';UI.tab='game';if(G.phase==='playing'){startPlay();UI.play.i=G.S.m.length;}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;
  case'cm':if((UI.cr.ex[d.k]||0)>0){UI.cr.ex[d.k]--;UI.cr.left++;}break;
  case'start':{const nm=($('#nm')?$('#nm').value:UI.cr.name).trim()||'Gracz',cn='',town=($('#tw')?$('#tw').value:'').trim().slice(0,30),code=($('#wc')?$('#wc').value:UI.cr.code).trim().toLowerCase().replace(/[^a-z0-9ąćęłńóśźż_-]/g,'');let cu=[];
- const rgn=town?(Object.keys(REGIONS).find(k=>REGIONS[k].towns.some(t=>t.toLowerCase()===town.toLowerCase()))||UI.cr.region):UI.cr.region;UI.cr.region=rgn;const go=(region,customs,wtown)=>{G=newCareer(nm,UI.cr.pos,UI.cr.ex,{region,customs,code:code||null,town:(wtown!==undefined?wtown:town)||null,st:town||null,startCustom:cn&&UI.cr.cstart?cn:null,acad:UI.cr.acad||null});autoAlloc(G.p,UI.cr.left);UI.screen='game';UI.tab='game';UI.sub=null;save();mpWorldSub();mpPublish();mpPresence();render();};
+ const rgn=town?(Object.keys(REGIONS).find(k=>REGIONS[k].towns.some(t=>t.toLowerCase()===town.toLowerCase()))||UI.cr.region):UI.cr.region;UI.cr.region=rgn;const go=(region,customs,wtown)=>{G=newCareer(nm,UI.cr.pos,UI.cr.ex,{region,customs,code:code||null,town:(wtown!==undefined?wtown:town)||null,st:town||null,startCustom:cn&&UI.cr.cstart?cn:null,acad:UI.cr.acad||null});autoAlloc(G.p,UI.cr.left);UI.screen='game';UI.tab='game';UI.sel={lg:G.clubs[G.cid].lg,club:null};UI.sub=null;save();mpWorldSub();mpPublish();mpPresence();render();};
  if(code&&MP.ok){UI.toast='Łączę ze światem '+code+'…';render();MP.db.doc('worlds/'+code).get().then(s=>{UI.toast='';if(s.exists){const w=s.data();go(w.region,w.customs||[],w.town||null);UI.toast='Dołączono do świata '+code;}else{MP.db.doc('worlds/'+code).set({region:UI.cr.region,customs:cu,town:town||null,by:nm,t:Date.now()}).catch(()=>{});go(UI.cr.region,cu);UI.toast='Utworzono świat '+code;}setTimeout(()=>{UI.toast='';render();},4000);}).catch(()=>{UI.toast='Nie udało się połączyć — gram solo.';go(UI.cr.region,cu);setTimeout(()=>{UI.toast='';render();},4000);});break;}
  go(UI.cr.region,cu);break;}
  case'tab':UI.tab=d.k;break;case'back':UI.sub=null;UI.tab='game';break;
@@ -213,6 +214,7 @@ UI.screen='home';render();initMP();
 const LIVE={on:false,seen:{}};
 function bigKind(m){if(!m)return null;const l=m.label||'';
  if(/— Finał$/.test(l))return /Mistrzostwa Świata/.test(l)?'🌍 FINAŁ MISTRZOSTW ŚWIATA':/Euro/.test(l)?'🏆 FINAŁ EURO':/Liga Mistrzów/.test(l)?'⭐ FINAŁ LIGI MISTRZÓW':/Liga Europy/.test(l)?'🥈 FINAŁ LIGI EUROPY':/Liga Konferencji/.test(l)?'🥉 FINAŁ LIGI KONFERENCJI':'🏆 FINAŁ — '+l.replace(/ — Finał$/,'');
+ if(G.rival&&[m.opp,m.an,m.hn].includes(G.rival.club)&&G.rival.club!==clubOf().name)return '⚔️ MECZ Z RYWALEM: '+G.rival.name;
  const gh=(G.ghosts||[]).find(x=>x.club===m.opp||x.club===m.an||x.club===m.hn);if(gh&&gh.club!==clubOf().name)return '👤 MECZ Z GRACZEM: '+gh.name;return null;}
 function nextBig(from){const ms=G.S.m;for(let k=from;k<ms.length;k++){if(!LIVE.seen[G.S.year+'|'+k]&&bigKind(ms[k]))return k;}return -1;}
 function liveCheck(){const i=UI.play.i,ms=G.S.m;if(i>=ms.length)return false;const k=G.S.year+'|'+i;if(LIVE.seen[k])return false;const t=bigKind(ms[i]);if(!t)return false;LIVE.seen[k]=1;liveStart(ms[i],t);return true;}
@@ -220,7 +222,7 @@ function liveStart(m,title){const meName=m.me,hasHN=m.hn!=null;
  const home=hasHN?m.hn:(m.home===false?m.opp:meName),away=hasHN?m.an:(m.home===false?meName:m.opp);
  const hs=hasHN?m.gh:(m.home===false?m.ga:m.gf),as=hasHN?m.ga2:(m.home===false?m.gf:m.ga);
  const meHome=home===meName||(hasHN&&m.hn===meName),pen=!!m.pen,maxMin=pen?120:90;
- const ghost=(G.ghosts||[]).find(x=>x.club===(meHome?away:home));
+ const ghost=(G.ghosts||[]).find(x=>x.club===(meHome?away:home))||(G.rival&&G.rival.club===(meHome?away:home)?{name:G.rival.name+' ⚔️'}:null);
  const myG=m.g||0,myA=m.a||0,pname=G.p.name;let mates=[];if(meName!=='Polska')try{mates=squad(G,clubOf()).filter(x=>!x.ghost&&x.name!==pname).slice(0,11).map(x=>x.name);}catch(e){}
  const mins=new Set(),rm=()=>{let x;do{x=1+Math.floor(Math.random()*maxMin);}while(mins.has(x));mins.add(x);return x;};
  const ev=[];let mg=myG,ma=myA;
@@ -250,3 +252,8 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
 <div class=lmsg>${L.flash?'<div class=lgoal>GOOOL!</div>':''}${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}</div>
  <div class=lev>${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</div>
  </div></div>`;}
+
+// ===== WIECZNY RYWAL — karta =====
+function rivalCard(){if(!G||!G.p)return'';let R;try{R=rivalInit(G);save();}catch(e){return'';}const P=G.p,diff=P.ovr-R.ovr;
+ return `<div class="card rv"><h3>⚔️ Wieczny rywal</h3><div class=rvrow><div class=rvo><b>${R.ovr}</b><small>${esc(POS[R.pos].n)}</small></div><div style="flex:1"><p><b>${esc(R.name)}</b> · ${R.age} lat</p><p class=mut>${esc(R.club)}</p><p class=mut>Kariera: ${R.g} goli · ${R.titles} tytułów · bilans sezonów <b>${R.w}:${R.l}</b></p></div></div>
+ <div class=rvbar><span>Ty ${P.ovr}</span><i><u style="width:${clamp(50+diff*4,5,95)}%"></u></i><span>${R.ovr}</span></div><p class=mut style="text-align:center">${diff>0?`Jesteś lepszy o ${diff} — nie odpuszczaj!`:diff<0?`Rywal prowadzi o ${-diff}. Goń go!`:'Idealny remis. Kto pierwszy odskoczy?'}</p></div>`;}

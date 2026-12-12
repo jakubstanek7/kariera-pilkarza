@@ -399,4 +399,26 @@ const bizInc=G=>SHOP.reduce((t,x)=>t+(x[6]&&(G.items||{})[x[0]]?x[6]*(x[0]==='in
 const imgMult=G=>1+SHOP.reduce((s,x)=>s+((G.items||{})[x[0]]?x[4]:0),0);
 function retire(G){const P=G.p;G.phase='retired';G.career={name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G){ // sezon -> podsumowanie -> eventy -> punkty
- const sum=finishSeason(G,G.S);G.ev=pickEvents(G,G.S);return sum;}
+ const sum=finishSeason(G,G.S);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=pickEvents(G,G.S);return sum;}
+// ===== WIECZNY RYWAL =====
+function rivalPickClub(G,ovr,avoid){const P=G.p,pool=G.clubs.filter(c=>c.lg!=='u17'&&c.name!==avoid&&c.id!==G.cid&&(LGBY[c.lg].c==='PL'||ovr>=70));
+ const near=pool.filter(c=>Math.abs(c.s0-ovr)<=5);const src=near.length?near:pool.slice().sort((a,b)=>Math.abs(a.s0-ovr)-Math.abs(b.s0-ovr)).slice(0,6);return pick(src);}
+function rivalInit(G){if(G.rival)return G.rival;const P=G.p,C=G.clubs[G.cid];const pos=pick(['ATT','ATT','MID','DEF']);
+ const ovr=P.ovr+rint(-2,3);let c=G.clubs.filter(x=>x.lg===C.lg&&x.id!==C.id);c=c.length?pick(c):rivalPickClub(G,C.s0,C.name);
+ G.rival={name:pick(NM.PL.f)+' '+pick(NM.PL.l),pos,age:P.age,ovr,tal:rint(-1,2),club:c.name,g:0,a:0,titles:0,w:0,l:0,peak:ovr,last:null};return G.rival;}
+function rivalSeason(G,sum){const R=G.rival,P=G.p;if(!R)return;const a=R.age;
+ const d=(a<=18?rint(3,6):a<=21?rint(2,5):a<=25?rint(0,4):a<=29?rint(-1,2):a<=32?-rint(0,2):-rint(1,3))+(a<=24?R.tal:0);
+ const o0=R.ovr;R.ovr=clamp(R.ovr+d,30,93);R.peak=Math.max(R.peak,R.ovr);
+ let C=G.clubs.find(c=>c.name===R.club);if(!C){C=rivalPickClub(G,R.ovr,'');R.club=C.name;}const L=LGBY[C.lg],mt=Math.round(2*(L.sz-1)*(.65+rand()*.3));
+ const q=clamp(R.ovr/Math.max(30,C.s0),.6,1.7),gr={ATT:.36,MID:.15,DEF:.04}[R.pos],ar={ATT:.18,MID:.3,DEF:.08}[R.pos];
+ const g=Math.max(0,Math.round(mt*gr*q*(.7+rand()*.6))),as=Math.max(0,Math.round(mt*ar*q*(.7+rand()*.6)));R.g+=g;R.a+=as;
+ const won=C.newPos===1;if(won)R.titles++;
+ const my=sum.st.g*2+sum.st.a+P.ovr*.8+(sum.pos===1?6:0),his=g*2+as+R.ovr*.8+(won?6:0),beat=my>=his;if(beat)R.w++;else R.l++;
+ const club0=R.club;let moved=null;
+ if(R.ovr>C.s0+4||R.club===G.clubs[G.cid].name){const nc=rivalPickClub(G,R.ovr+1,R.club);if(nc&&(nc.s0>C.s0-1||R.club===G.clubs[G.cid].name)){R.club=nc.name;moved='up';}}
+ else if(R.ovr<C.s0-7){const nc=rivalPickClub(G,R.ovr,R.club);if(nc){R.club=nc.name;moved='down';}}
+ R.last={y:sum.y,club:club0,lg:L.n,g,a:as,ovr:R.ovr,d:R.ovr-o0,won,beat,moved,nclub:R.club};R.age++;
+ const sn=R.name.split(' ').slice(-1)[0];
+ const line=moved==='up'?`⚔️ Twój rywal ${R.name} odchodzi z ${club0} do ${R.club}!`:beat?pick([`⚔️ ${P.name.split(' ').slice(-1)[0]} lepszy od ${sn} w tym sezonie (${g} goli rywala)`,`⚔️ Rywal ${R.name} w cieniu — tylko ${g} goli`]):pick([`⚔️ ${sn} odjeżdża! ${g} goli i ocena ${R.ovr} — czas odpowiedzieć`,`⚔️ Rywal ${R.name} z kapitalnym sezonem w ${club0}`]);
+ sum.news=[line,...(sum.news||[])].slice(0,6);sum.rival=Object.assign({name:R.name},R.last,{w:R.w,l:R.l});}
+
