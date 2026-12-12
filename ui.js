@@ -63,7 +63,7 @@ const hofAdd=c=>{try{const h=hofGet();h.unshift(c);localStorage.setItem(KEY+'-ho
 const sy=y=>`${y}/${String(y+1).slice(2)}`;
 const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b>${d?`<small class="${d>0?'pl':'mi'}">${d>0?'+':''}${d}</small>`:''}</div>`;
 const clubOf=()=>G.clubs[G.cid];
-function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div><h2>${P.name}</h2><p>${POS[P.pos].n} · ${P.age} lat · sezon ${sy(G.year)}</p><p>${C.name} <span class=tag>${L.n}</span></p><p class=mut>Rola: ${roleOf(P,C)} · Majątek ${fmtE(P.money)}</p><p class=mut>Wartość rynkowa: <b>${fmtV(valOf(P))}</b></p></div></div>`;}
+function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><h2>${esc(P.name)}</h2><div class=kv><span>Klub</span><b>${flag(L.c)} ${esc(C.name)}</b><span>Liga</span><b>${L.n}</b><span>Pozycja</span><b>${POS[P.pos].n} · ${P.age} lat</b><span>Rola</span><b>${roleOf(P,C)}</b><span>Wartość</span><b>${fmtV(valOf(P))}</b><span>Majątek</span><b>${fmtE(P.money)}</b></div></div></div>`;}
 function shopScr(){const P=G.p;return `<h2>🛒 Sklep i styl życia</h2><div class=card><p>Majątek: <b>${fmtE(P.money)}</b></p><p class=mut>Reklamy i premie dają przychód co sezon (zależny od wartości rynkowej i golach). Luksus podnosi dochód z reklam, a sztab pomaga w rozwoju.</p></div>${SHOP.map(x=>{const own=(G.items||{})[x[0]];return `<div class=card><h3>${x[1]} ${x[2]}</h3><p class=mut>${x[5]}</p><p>${fmtE(x[3])}</p>${own?'<p>✅ Kupione</p>':`<button class="btn ${P.money>=x[3]?'':'s'}" data-a=buy data-k=${x[0]} ${P.money>=x[3]?'':'disabled'}>Kup</button>`}</div>`;}).join('')}<button class="btn s" data-a=back>Wróć</button>`;}
 function cmpCard(){if(!G)return '';const P=G.p,me={name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,g:P.cs.g,a:P.cs.a,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
  const src=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid);const o=src.slice().sort((a,b)=>careerScore(b)-careerScore(a))[0];
@@ -77,7 +77,7 @@ function celebrate(t,sub,icon,gold){UI.celeb.push({t,sub,icon,gold});}
 function overlay(){if(!UI.celeb.length)return'';const c=UI.celeb[0];let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
  return `<div class=ov>${cf}<div class=bx><div class=big>${c.icon}</div><h2>${c.t}</h2><p>${c.sub||''}</p><button class=btn data-a=cel>Super!</button></div></div>`;}
 // ===== EKRANY =====
-function home(){const h=hofGet();return `<h1>⚽ Kariera Piłkarza</h1><p class=mut>Od Klasy B do Złotej Piłki. Rozdawaj punkty, awansuj, zmieniaj kluby, wygrywaj puchary. Multiplayer: zakładka Ranking → Znajomi.</p>
+function home(){const h=hofGet();return `<h1>⚽ Kariera Piłkarza</h1><p class=lead>Od Klasy B do Złotej Piłki. Graj sam albo ze znajomymi we wspólnym świecie.</p>${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Galeria sław</h3>${h.map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.g} goli · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}`;}
 function townHint(t){t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
@@ -92,8 +92,8 @@ function create(){const c=UI.cr,cu=custGet();return `<h2>Stwórz piłkarza</h2><
  <div class=card><p>Punkty startowe: <b>${c.left}</b></p>${SK.map(([k,n])=>{const sk=baseSkills(c.pos,c.ex);return `<div class=al><span>${n}</span><button data-a=cm data-k=${k}>−</button><div class=v>${sk[k]}</div><button data-a=cp data-k=${k}>+</button></div>`;}).join('')}<p class=mut>Start: 16 lat. Ocena początkowa ${ovrOf(baseSkills(c.pos,c.ex),c.pos)}.</p></div>
  <button class=btn data-a=start>Rozpocznij karierę</button><button class="btn s" data-a=home>Wróć</button>`;}
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
- return `${card()}${skills()}${rivalCard()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name)+' (sezon '+sy(mpWait().y)+') · '+mpWait().left+' s':'▶ Zagraj sezon'}</button><button class="btn g" data-a=tbcfg>⏩ Turbo — przewiń kilka sezonów</button><button class="btn s" data-a=shop>🛒 Sklep i styl życia</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}</div>${stats()}`;}
+ return `${waitBanner()}${card()}${rivalCard()}${skills()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
+ ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name)+' (sezon '+sy(mpWait().y)+') · '+mpWait().left+' s':'▶ Zagraj sezon'}</button><button class="btn g" data-a=tbcfg>⏩ Turbo — przewiń kilka sezonów</button><div class=row><button class="btn s" data-a=xfer>🔄 Zmień klub</button><button class="btn s" data-a=xcut>✂️ Rozwiąż kontrakt</button></div><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}</div>${stats()}`;}
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div><div><b>${g}</b><small>gole</small></div><div><b>${a}</b><small>asysty</small></div><div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
  ${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${m.inj?'🩹 kontuzja':m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g):''}${m.a?'🅰️'.repeat(m.a):''} ocena ${m.r.toFixed(1)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
@@ -104,7 +104,7 @@ function sumScr(){const s=G.sum,st=s.st;return `<h2>Sezon ${sy(s.y)} — podsumo
  ${s.tro.length||s.aw.length?`<div class=card><h3>Trofea i nagrody</h3>${[...s.tro,...s.aw].map(t=>`<span class=bd>${t.i} ${t.t}</span>`).join('')}</div>`:''}
  ${s.ballon.rank<=10&&s.ovr1>=70?`<div class=card><h3>Plebiscyt Złotej Piłki</h3>${s.ballon.top.slice(0,5).map((c,i)=>`<p class="${c.you?'pl':''}">${i+1}. ${esc(c.name)} <span class=mut>${c.club}</span></p>`).join('')}${s.ballon.rank>5?`<p class=pl>${s.ballon.rank}. ${G.p.name}</p>`:''}</div>`:''}
  ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
- ${s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
+ ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.g} goli w karierze</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
  ${(s.news||[]).length?`<div class=card><h3>📰 Prasa</h3>${s.news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
  <div class=card><h3>Punkty do rozdania: <span class=pl>${s.pts.tot}</span></h3>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" style="float:right">${v>0?'+':''}${v}</b></p>`).join('')}<p class=mut style="margin-top:6px">Naturalny rozwój (wiek): ${SK.map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></div>
@@ -114,7 +114,7 @@ function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności
  ${SK.map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
  <button class="btn s" data-a=aauto>🪄 Rozdaj automatycznie</button><button class=btn data-a=adone>Zatwierdź</button>`;}
 function offScr(){const P=G.p,cur=clubOf();return `<h2>Oferty na sezon ${sy(G.year+1)}</h2><p class=mut>Twoja ocena: ${P.ovr}. Wybierz klub — albo zostań.</p>${!G.asstUsed&&G.offers.length>1?`<button class="btn s" data-a=asst>🧑‍💼 Zapytaj asystenta (raz w karierze)</button>`:''}${G.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of"><h3>${o.ct?'Kontrakt trwa — jeszcze '+o.yrs+' '+(o.yrs===1?'rok':'lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':'Nowa oferta'}${o.tip?' <span class=tag>🧑‍💼 polecany: +25% szans na gole</span>':''}</h3><h2>${c.name} <span class=tag>${L.n}</span></h2><p>Rola: <b>${o.role}</b> · siła klubu ${Math.round(c.s0)} · ${o.yrs} ${o.yrs===1?'rok':'lata'}</p><p>Pensja: ${fmtE(o.sal)} / sezon</p><button class=btn data-a=pickoff data-i=${i}>${o.stay?'Zostaję':'Podpisz kontrakt'}</button></div>`;}).join('')}`;}
-function retScr(){const c=G.career;return `${cmpCard()}<div class=card style="text-align:center"><div style="font-size:60px">🎖</div><h1>${c.name}</h1><p>Koniec kariery w wieku ${c.age} lat</p></div><div class=card><div class=grid><div><b>${c.seasons}</b><small>sezonów</small></div><div><b>${c.m}</b><small>mecze</small></div><div><b>${c.g}</b><small>gole</small></div><div><b>${c.a}</b><small>asysty</small></div></div><div class=grid style="margin-top:8px"><div><b>${c.balls}</b><small>Złote Piłki</small></div><div><b>${c.titles}</b><small>trofea</small></div><div><b>${c.peak}</b><small>max ocena</small></div><div><b>${c.caps}</b><small>kadra</small></div></div><p class=mut style="margin-top:8px">Kluby: ${c.clubs.join(', ')}</p><p>Zarobiłeś ${fmtE(c.money)}</p></div><button class=btn data-a=home2>Nowa kariera</button>`;}
+function retScr(){const c=G.career;return `${winnerCard()}${cmpCard()}<div class=card style="text-align:center"><div style="font-size:60px">🎖</div><h1>${c.name}</h1><p>Koniec kariery w wieku ${c.age} lat</p></div><div class=card><div class=grid><div><b>${c.seasons}</b><small>sezonów</small></div><div><b>${c.m}</b><small>mecze</small></div><div><b>${c.g}</b><small>gole</small></div><div><b>${c.a}</b><small>asysty</small></div></div><div class=grid style="margin-top:8px"><div><b>${c.balls}</b><small>Złote Piłki</small></div><div><b>${c.titles}</b><small>trofea</small></div><div><b>${c.peak}</b><small>max ocena</small></div><div><b>${c.caps}</b><small>kadra</small></div></div><p class=mut style="margin-top:8px">Kluby: ${c.clubs.join(', ')}</p><p>Zarobiłeś ${fmtE(c.money)}</p></div><button class=btn data-a=home2>Nowa kariera</button>`;}
 function tbCfg(){const t=UI.tb;return `<h2>⏩ Tryb turbo</h2><div class=card><p class=mut>Symuluje sezony jeden po drugim: punkty rozdawane automatycznie, wydarzenia i oferty wybierane przez grę.</p><div class=seg style="margin:10px 0">${[1,3,5,10,40].map(n=>`<button class="${t.n===n?'on':''}" data-a=tbn data-n=${n}>${n===40?'do końca':n}</button>`).join('')}</div>
  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type=checkbox style="width:22px" ${t.stop?'checked':''} data-a=tbstop> Zatrzymaj, gdy wygram Złotą Piłkę lub mistrzostwo świata</label></div>
  <button class="btn g" data-a=tbgo>⏩ Start</button><button class="btn s" data-a=back>Wróć</button>`;}
@@ -126,8 +126,8 @@ function clubScr(){const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,
  return `<h2>Kluby i kadry</h2><select data-a=lgsel2>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><select data-a=clsel style="margin-top:8px">${list.map(x=>`<option value=${x.id} ${x.id===cid?'selected':''}>${x.name}</option>`).join('')}</select>
  <div class=card><h2>${c.name}</h2><p class=mut>${LGBY[c.lg].n} · siła ${Math.round(c.s0)}${c.id===G.cid?' · Twój klub':''}</p><table><tr><th></th><th>Zawodnik</th><th>Poz</th><th>Wiek</th><th>OVR</th></tr>${sq.map(p=>`<tr class="${p.you?'me':''}"><td>${p.star?'⭐':p.ghost?'👤':p.rl?'●':''}</td><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.ovr}</td></tr>`).join('')}</table><p class=mut style="margin-top:6px">⭐ gwiazdy światowe, ● prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny orientacyjne; w niższych ligach kadry są generowane.</p></div>`;}
 const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🇵🇱 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
-function cabScr(){return `<h2>Gablota</h2><div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
- <div class=card><h3>Trofea</h3>${G.cab.length?G.cab.slice().reverse().map(c=>`<p>${c.i} <b>${c.t}</b> <span class=mut>${sy(c.y)}</span></p>`).join(''):'<p class=mut>Jeszcze pusto. Czas coś wygrać!</p>'}</div>
+function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
+
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th><th>G</th><th>A</th><th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td><td>${h.g}</td><td>${h.a}</td><td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
 function rankScr(){return `<div class=seg style="margin-bottom:10px"><button class="${UI.rk!=='mp'?'on':''}" data-a=rk data-k=world>🌍 Świat</button><button class="${UI.rk==='mp'?'on':''}" data-a=rk data-k=mp>👥 Znajomi</button></div>`+(UI.rk==='mp'?mpScr():worldRank());}
 function mpScr(){const me=MP.uid,l=MP.list.slice().sort((a,b)=>b.ovr-a.ovr),peers=(Array.isArray(MP.peers)?MP.peers:Object.values(MP.peers||{})).map(p=>p&&p.state?p.state:p).filter(p=>p&&p.name);
@@ -141,12 +141,12 @@ function worldRank(){const best=G.stars.slice().sort((a,b)=>b.ovr-a.ovr).slice(0
 // ===== RENDER =====
 function render(){let h='';const inGame=!!G&&G.phase;
  if(UI.screen==='create')h=create();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
- else{const f={hub,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():f();}
+ else{const f={hub,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?f():UI.sub==='xfer'?xferScr():f();}
  const nav=G&&G.p&&UI.screen!=='home'&&UI.screen!=='create'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
  const cl=app.querySelector('select');app.innerHTML=(UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:'')+h+nav+overlay();const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),y=UI.sk===k?(UI.sy||0):0;UI.sk=k;window.scrollTo(0,y);}
 function startPlay(){UI.play={i:0};clearInterval(UI.tm);UI.tm=setInterval(()=>{if(!UI.play||UI.tab!=='game'||UI.celeb.length||LIVE.on)return;if(liveCheck())return;UI.play.i++;if(UI.play.i>=G.S.m.length)clearInterval(UI.tm);const y=window.scrollY;render();window.scrollTo(0,y);},90);}
 function beginSeason(){G.S=runSeason(G);G.phase='playing';save();startPlay();}
-function toSummary(){clearInterval(UI.tm);G.friends=mpFriends();const sum=finishFlow(G);G.phase='summary';UI.sub=null;
+function toSummary(){clearInterval(UI.tm);G.friends=mpFriends();const sum=finishFlow(G);friendRivalSum(sum);G.phase='summary';UI.sub=null;
  [...sum.tro,...sum.aw].filter(t=>t.big).forEach(t=>celebrate(t.gold?'ZŁOTA PIŁKA!':t.t,t.gold?`${G.p.name} jest najlepszym piłkarzem świata!`:`Sezon ${sy(sum.y)}`,t.gold?'🏆':t.i,t.gold));
  if(sum.promo)celebrate('AWANS!',`${sum.club} w górę — ${sum.newLg}`,'⬆️');if(sum.rel)celebrate('Spadek…',`${sum.club} spada do ${sum.newLg}`,'⬇️');
  mpAnnounce(sum);mpPublish();mpPresence();save();}
@@ -154,7 +154,7 @@ function mpAnnounce(sum){[...sum.tro,...sum.aw].filter(t=>t.big).forEach(t=>mpEm
 function toEvents(){UI.evi=0;UI.evr=null;if(G.ev.length)G.phase='events';else toAlloc();save();}
 function toAlloc(){G.phase='alloc';UI.al={pts:Math.max(0,G.pend.pts),sk:{...G.p.sk}};}
 function turbo(n,stop){const rows=[],log=[];let note='';
- for(let i=0;i<n;i++){if(G.phase==='retired')break;if(i>0&&mpWait()){note='Turbo zatrzymane — czekasz na '+mpWait().name+'.';break;}G.S=runSeason(G);G.friends=mpFriends();const sum=finishFlow(G);mpAnnounce(sum);
+ for(let i=0;i<n;i++){if(G.phase==='retired')break;if(i>0&&mpWait()){note='Turbo zatrzymane — czekasz na '+mpWait().name+'.';break;}G.S=runSeason(G);G.friends=mpFriends();const sum=finishFlow(G);friendRivalSum(sum);mpAnnounce(sum);
   G.ev.forEach(id=>EV[id].o[0][1](G));G.ev=[];autoAlloc(G.p,Math.max(0,G.pend.pts));
   const t=[...sum.tro,...sum.aw].map(x=>x.i).join('');rows.push({y:sy(sum.y),club:sum.club,m:sum.st.m,g:sum.st.g,o:G.p.ovr,t});
   sum.tro.concat(sum.aw).filter(x=>x.big).forEach(x=>log.push(`${sy(sum.y)}: ${x.i} ${x.t}`));if(sum.promo)log.push(`${sy(sum.y)}: ⬆️ awans (${sum.newLg})`);
@@ -169,7 +169,7 @@ function turbo(n,stop){const rows=[],log=[];let note='';
 function act(a,d,el){
  switch(a){
  case'cel':UI.celeb.shift();break;
- case'new':UI.slot=+d.n;UI.screen='create';UI.cr={name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:'',town:''};break;
+ case'new':UI.slot=+d.n;UI.screen='create';UI.cr={name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:UI.join||'',town:''};break;
  case'del':UI.dl=+d.n;break;case'del2':delN(+d.n);UI.dl=0;break;
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
@@ -184,7 +184,14 @@ function act(a,d,el){
  go(UI.cr.region,cu);break;}
  case'tab':UI.tab=d.k;break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
- case'shop':UI.sub='shop';break;
+ case'shop':break;
+ case'xfer':if(!G.xf||G.xf.y!==G.year)G.xf={y:G.year,offers:anyOffers(G,false)};UI.sub='xfer';save();break;
+ case'xcut':if(UI.cutAsk!==G.year){UI.cutAsk=G.year;UI.toast='Kliknij jeszcze raz „Rozwiąż kontrakt”, żeby potwierdzić';setTimeout(()=>{UI.toast='';render();},3500);break;}UI.cutAsk=null;G.xf={y:G.year,offers:anyOffers(G,true),free:true};UI.sub='xfer';save();break;
+ case'xpick':{const o=G.xf&&G.xf.offers[+d.i];if(o){const old=clubOf().name;G.cid=o.cid;G.cy=o.yrs;G.xf=null;UI.sub=null;UI.sel={lg:clubOf().lg,club:null};save();mpPublish();mpEmit('przechodzi z '+old+' do '+clubOf().name);UI.toast='✍️ Podpisano kontrakt: '+clubOf().name;setTimeout(()=>{UI.toast='';render();},3500);}break;}
+ case'xback':if(G.xf&&G.xf.free){UI.toast='Jesteś wolnym zawodnikiem — wybierz nowy klub';setTimeout(()=>{UI.toast='';render();},3000);break;}UI.sub=null;break;
+ case'room':UI.room='P'+Math.random().toString(36).slice(2,8).toUpperCase();break;
+ case'share':shareLink(d.c);break;
+ case'joinnew':{let n=[1,2,3].find(k=>!loadN(k));if(!n){UI.toast='Wszystkie 3 zapisy zajęte — usuń jeden, żeby dołączyć';setTimeout(()=>{UI.toast='';render();},3500);break;}act('new',{n:String(n)});UI.cr.code=d.c;UI.join=null;break;}
  case'buy':{const x=SHOP.find(y=>y[0]===d.k);if(x&&G.p.money>=x[3]&&!G.items[x[0]]){G.p.money-=x[3];G.items[x[0]]=true;save();UI.toast=x[1]+' '+x[2]+' — kupione!';setTimeout(()=>{UI.toast='';render();},2500);}break;}
  case'play':if(G.p.age>=45){retire(G);hofAdd(G.career);mpPublish(true);UI.sub=null;save();break;}if(mpWait()){UI.toast='Poczekaj na '+mpWait().name;render();setTimeout(()=>{UI.toast='';render();},2500);break;}UI.waitT=0;beginSeason();break;
  case'skip':{const nb=nextBig(UI.play.i);if(nb>=0){UI.play.i=nb;}else{UI.play.i=G.S.m.length;clearInterval(UI.tm);}break;}
@@ -208,13 +215,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.a==='tbstop'){UI.tb.stop=t.checked;return;}if(t.dataset.a==='nowait'){UI.nowait=t.checked;render();return;}if(t.dataset.a==='reg'){UI.cr.region=t.value;return;}if(t.dataset.a==='acad'){UI.cr.acad=t.value.replace(/ U17$/,'');return;}if(t.dataset.a==='clg'){UI.cr.clg=t.value;return;}if(t.dataset.a==='cstart'){UI.cr.cstart=t.checked;return;}
  if(t.dataset.a==='lgsel'){UI.sel.lg=t.value;render();}if(t.dataset.a==='lgsel2'){UI.sel.lg=t.value;UI.sel.club=null;render();}if(t.dataset.a==='clsel'){UI.sel.club=+t.value;render();}});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name=e.target.value;if(i==='wc')UI.cr.code=e.target.value;if(i==='tw'){UI.cr.town=e.target.value;const h=$('#twh');if(h)h.textContent=townHint(e.target.value);}});
+try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}
 UI.screen='home';render();initMP();
 
 // ===== SYMULACJA WAŻNYCH MECZÓW NA ŻYWO =====
 const LIVE={on:false,seen:{}};
 function bigKind(m){if(!m)return null;const l=m.label||'';
  if(/— Finał$/.test(l))return /Mistrzostwa Świata/.test(l)?'🌍 FINAŁ MISTRZOSTW ŚWIATA':/Euro/.test(l)?'🏆 FINAŁ EURO':/Liga Mistrzów/.test(l)?'⭐ FINAŁ LIGI MISTRZÓW':/Liga Europy/.test(l)?'🥈 FINAŁ LIGI EUROPY':/Liga Konferencji/.test(l)?'🥉 FINAŁ LIGI KONFERENCJI':'🏆 FINAŁ — '+l.replace(/ — Finał$/,'');
- if(G.rival&&[m.opp,m.an,m.hn].includes(G.rival.club)&&G.rival.club!==clubOf().name)return '⚔️ MECZ Z RYWALEM: '+G.rival.name;
+ const rvv=rivalView();if(rvv&&[m.opp,m.an,m.hn].includes(rvv.club)&&rvv.club!==clubOf().name)return '⚔️ MECZ Z RYWALEM: '+rvv.name;
  const gh=(G.ghosts||[]).find(x=>x.club===m.opp||x.club===m.an||x.club===m.hn);if(gh&&gh.club!==clubOf().name)return '👤 MECZ Z GRACZEM: '+gh.name;return null;}
 function nextBig(from){const ms=G.S.m;for(let k=from;k<ms.length;k++){if(!LIVE.seen[G.S.year+'|'+k]&&bigKind(ms[k]))return k;}return -1;}
 function liveCheck(){const i=UI.play.i,ms=G.S.m;if(i>=ms.length)return false;const k=G.S.year+'|'+i;if(LIVE.seen[k])return false;const t=bigKind(ms[i]);if(!t)return false;LIVE.seen[k]=1;liveStart(ms[i],t);return true;}
@@ -232,17 +240,18 @@ function liveStart(m,title){const meName=m.me,hasHN=m.hn!=null;
   ev.push({min:rm(),side,who,as});}};
  add('h',hs);add('a',as);ev.sort((a,b)=>a.min-b.min);
  let pens=null;if(pen){const meWon=m.pen==='k+',hWon=meHome?meWon:!meWon;const a=3+Math.floor(Math.random()*2),b=a-1-Math.floor(Math.random()*2);pens=hWon?[a,Math.max(0,b)]:[Math.max(0,b),a];}
- Object.assign(LIVE,{on:true,title,home,away,hs,as,ev,pens,maxMin,min:0,shown:0,h:0,a:0,done:false,meHome,flash:0});
+ Object.assign(LIVE,{on:true,intro:20,big:/FINAŁ/.test(title)?'CZAS NA FINAŁ!':'CZAS NA MECZ!',title,home,away,hs,as,ev,pens,maxMin,min:0,shown:0,h:0,a:0,done:false,meHome,flash:0});
  liveRender();clearInterval(LIVE.tm);LIVE.tm=setInterval(liveTick,90);}
-function liveTick(){const L=LIVE;if(!L.on)return clearInterval(L.tm);L.min++;
+function liveTick(){const L=LIVE;if(!L.on)return clearInterval(L.tm);if(L.intro>0){L.intro--;liveRender();return;}L.min++;
  while(L.shown<L.ev.length&&L.ev[L.shown].min<=L.min){const e=L.ev[L.shown++];if(e.side==='h')L.h++;else L.a++;L.flash=8;}
  if(L.flash)L.flash--;if(L.min>=L.maxMin){liveEnd();return;}liveRender();}
-function liveEnd(){const L=LIVE;clearInterval(L.tm);L.endT=Date.now();L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;L.done=true;L.flash=0;liveRender();}
+function liveEnd(){const L=LIVE;clearInterval(L.tm);L.intro=0;L.endT=Date.now();L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;L.done=true;L.flash=0;liveRender();}
 function liveClose(){LIVE.on=false;clearInterval(LIVE.tm);const el=document.getElementById('live');if(el)el.remove();}
 function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);
   const lh=e=>{const b=e.target.closest('[data-l]');if(!b)return;e.preventDefault();if(b.dataset.l==='skip'){if(!LIVE.done)liveEnd();}else if(LIVE.done&&Date.now()-(LIVE.endT||0)>350)liveClose();};el.addEventListener('pointerdown',lh);el.addEventListener('click',lh);}
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
  const evs=L.ev.slice(0,L.shown).slice().reverse().map(e=>`<div class="le ${e.side}${(L.meHome?e.side==='h':e.side==='a')?' my':''}"><b>${e.min}'</b> ⚽ ${esc(e.who)}${e.as?` <small>(as. ${esc(e.as)})</small>`:''}</div>`).join('');
+ if(L.intro>0){el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lbig>${L.big}</div><div class=lsub>${esc(L.title)}</div><div class=lvs><b>${esc(L.home)}</b><i>vs</i><b>${esc(L.away)}</b></div><div class=lbtn><button class="btn s" data-l=skip>⏭ Pomiń symulację</button></div></div></div>`;return;}
  el.innerHTML=`<div class="lv ${L.flash?'goal':''} ${st}"><div class=lbx>
  <div class=lt>${esc(L.title)}</div>
  <div class=lsc><div class=ltm>${esc(L.home)}</div><div class=lsn><b>${L.h}</b><i>:</i><b>${L.a}</b></div><div class=ltm>${esc(L.away)}</div></div>
@@ -254,6 +263,68 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
  </div></div>`;}
 
 // ===== WIECZNY RYWAL — karta =====
-function rivalCard(){if(!G||!G.p)return'';let R;try{R=rivalInit(G);save();}catch(e){return'';}const P=G.p,diff=P.ovr-R.ovr;
- return `<div class="card rv"><h3>⚔️ Wieczny rywal</h3><div class=rvrow><div class=rvo><b>${R.ovr}</b><small>${esc(POS[R.pos].n)}</small></div><div style="flex:1"><p><b>${esc(R.name)}</b> · ${R.age} lat</p><p class=mut>${esc(R.club)}</p><p class=mut>Kariera: ${R.g} goli · ${R.titles} tytułów · bilans sezonów <b>${R.w}:${R.l}</b></p></div></div>
- <div class=rvbar><span>Ty ${P.ovr}</span><i><u style="width:${clamp(50+diff*4,5,95)}%"></u></i><span>${R.ovr}</span></div><p class=mut style="text-align:center">${diff>0?`Jesteś lepszy o ${diff} — nie odpuszczaj!`:diff<0?`Rywal prowadzi o ${-diff}. Goń go!`:'Idealny remis. Kto pierwszy odskoczy?'}</p></div>`;}
+function rivalCard(){if(!G||!G.p)return'';const R=rivalView();if(!R)return'';const P=G.p,diff=P.ovr-R.ovr;
+ const me={g:P.cs.g,a:P.cs.a,titles:P.titles,balls:P.balls,caps:P.caps,peak:P.peak},sm=careerScore(me),so=R.friend?careerScore(R):null;
+ return `<div class="card rv"><h3>⚔️ ${R.friend?'Twój rywal — kumpel':'Wieczny rywal'}</h3><div class=rvrow><div class=rvo><b>${R.ovr}</b><small>${esc(POS[R.pos]?POS[R.pos].n:'')}</small></div><div style="flex:1"><p class=big2>${R.friend?'👤 ':''}${esc(R.name)}</p><p>${esc(R.club)}${R.age?' · '+R.age+' lat':''}</p><p class=mut>${R.g||0} goli · ${R.titles||0} trofeów${R.friend?'':' · bilans sezonów <b>'+R.w+':'+R.l+'</b>'}</p></div></div>
+ <div class=rvbar><span>Ty ${P.ovr}</span><i><u style="width:${clamp(50+diff*4,5,95)}%"></u></i><span>${R.ovr}</span></div><p class=rvmsg>${diff>0?`Jesteś lepszy o ${diff} 💪`:diff<0?`Rywal prowadzi o ${-diff} — goń go!`:'Remis. Kto pierwszy odskoczy?'}</p>${R.friend?`<p class=mut style="text-align:center">Punkty kariery: Ty ${sm} · ${esc(R.name)} ${so}</p>`:''}</div>`;}
+
+// ===== FLAGI =====
+const FLAGS={PL:'<rect width="21" height="7" fill="#fff"/><rect y="7" width="21" height="7" fill="#dc143c"/>',
+ NL:'<rect width="21" height="4.67" fill="#ae1c28"/><rect y="4.67" width="21" height="4.67" fill="#fff"/><rect y="9.33" width="21" height="4.67" fill="#21468b"/>',
+ DE:'<rect width="21" height="4.67" fill="#000"/><rect y="4.67" width="21" height="4.67" fill="#dd0000"/><rect y="9.33" width="21" height="4.67" fill="#ffce00"/>',
+ FR:'<rect width="7" height="14" fill="#0055a4"/><rect x="7" width="7" height="14" fill="#fff"/><rect x="14" width="7" height="14" fill="#ef4135"/>',
+ IT:'<rect width="7" height="14" fill="#009246"/><rect x="7" width="7" height="14" fill="#fff"/><rect x="14" width="7" height="14" fill="#ce2b37"/>',
+ ES:'<rect width="21" height="14" fill="#aa151b"/><rect y="3.5" width="21" height="7" fill="#f1bf00"/>',
+ PT:'<rect width="21" height="14" fill="#da291c"/><rect width="8.4" height="14" fill="#046a38"/><circle cx="8.4" cy="7" r="2.6" fill="#ffe900"/>',
+ EN:'<rect width="21" height="14" fill="#fff"/><rect x="9" width="3" height="14" fill="#ce1124"/><rect y="5.5" width="21" height="3" fill="#ce1124"/>'};
+const flag=c=>FLAGS[c]?`<svg class=flag viewBox="0 0 21 14" width="21" height="14" aria-hidden="true">${FLAGS[c]}</svg>`:'';
+
+// ===== RYWAL: kumpel z pokoju albo losowy =====
+function rivalView(){if(!G||!G.p)return null;const fr=(G.wcode&&MP.ok?MP.wl:[]).filter(x=>x.uid!==MP.uid&&!x.ret);
+ if(fr.length){let x=fr.find(y=>y.uid===G.rivalUid);if(!x){x=fr.slice().sort((a,b)=>Math.abs(a.ovr-G.p.ovr)-Math.abs(b.ovr-G.p.ovr))[0];G.rivalUid=x.uid;}
+  return {friend:true,uid:x.uid,name:x.name,ovr:x.ovr,club:x.club,age:x.age,pos:x.pos,g:x.g||0,a:x.a||0,titles:x.titles||0,balls:x.balls||0,caps:x.caps||0,peak:x.peak||x.ovr};}
+ try{return rivalInit(G);}catch(e){return null;}}
+function friendRivalSum(sum){try{const R=rivalView();if(!R||!R.friend)return;const P=G.p,me={g:P.cs.g,a:P.cs.a,titles:P.titles,balls:P.balls,caps:P.caps,peak:P.peak},sm=careerScore(me),so=careerScore(R);
+ sum.rival={friend:true,name:R.name,club:R.club,ovr:R.ovr,g:R.g,sm,so,beat:sm>=so};
+ sum.news=(sum.news||[]).filter(n=>!/^⚔️/.test(n));sum.news.unshift(sm>=so?`⚔️ ${P.name} wyprzedza kumpla ${R.name} w wyścigu karier!`:`⚔️ ${R.name} prowadzi w wyścigu karier — ${P.name} musi gonić`);}catch(e){}}
+
+// ===== TRANSFERY W KAŻDEJ CHWILI =====
+function anyOffers(G,free){const P=G.p,C=G.clubs[G.cid],lo=P.ovr-14,hi=P.ovr+(free?3:2);
+ let pool=G.clubs.filter(c=>c.id!==C.id&&c.s0>=lo&&c.s0<=hi&&(c.lg!=='u17'||P.age<18)&&(LGBY[c.lg].c==='PL'||P.ovr>=66));
+ pool.sort((a,b)=>b.s0-a.s0);const top=pool.slice(0,free?3:2),rest=shuffle(pool.slice(free?3:2)).slice(0,free?4:3);let all=[...top,...rest];
+ if(!all.length){const w=G.clubs.filter(c=>c.id!==C.id&&c.lg!=='u17').sort((a,b)=>Math.abs(a.s0-P.ovr)-Math.abs(b.s0-P.ovr))[0];all=[w];}
+ return all.map(c=>({cid:c.id,role:roleOf(P,c),sal:Math.round(salaryOf(c,P,G.agent)*(free?.85:1)),yrs:rint(1,4)}));}
+function xferScr(){const f=G.xf&&G.xf.free,P=G.p;return `<h2>${f?'✂️ Kontrakt rozwiązany':'🔄 Zmiana klubu'}</h2><div class=card><p class=lead>${f?'Jesteś wolnym zawodnikiem. Wybierz nowy klub, żeby grać dalej.':'Te kluby chcą Cię od razu. Zmiana działa od tego sezonu. Nowe oferty pojawią się po sezonie.'}</p><p class=mut>Twoja ocena: <b>${P.ovr}</b></p></div>
+ ${G.xf.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of"><h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b><span>Rola</span><b>${o.role}</b><span>Siła klubu</span><b>${Math.round(c.s0)}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon</b><span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div><button class=btn data-a=xpick data-i=${i}>✍️ Podpisz</button></div>`;}).join('')}
+ ${f?'':'<button class="btn s" data-a=xback>Wróć — zostaję</button>'}`;}
+
+// ===== POKÓJ ZE ZNAJOMYMI (link) =====
+const roomUrl=c=>location.origin+location.pathname+'?pokoj='+encodeURIComponent(c);
+function shareLink(c){const url=roomUrl(c),txt='Zagraj ze mną w Karierę Piłkarza! Pokój: '+c;
+ if(navigator.share){navigator.share({title:'Kariera Piłkarza',text:txt,url}).catch(()=>{});return;}
+ (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{UI.toast='📋 Link skopiowany — wyślij go znajomym';render();setTimeout(()=>{UI.toast='';render();},3500);}).catch(()=>{prompt('Skopiuj link i wyślij znajomym:',url);});}
+function roomCard(){const j=UI.join,r=UI.room;
+ if(j)return `<div class="card room"><h3>📨 Zaproszenie</h3><p class=big2>Pokój <b>${esc(j)}</b></p><p>Znajomy zaprasza Cię do wspólnego świata. Stwórz zawodnika i grajcie razem.</p><button class="btn g" data-a=joinnew data-c="${esc(j)}">⚽ Dołącz do pokoju</button></div>`;
+ if(r)return `<div class="card room"><h3>🌍 Twój pokój</h3><p class=big2>Kod: <b>${esc(r)}</b></p><p class=mut>${esc(roomUrl(r))}</p><button class="btn g" data-a=share data-c="${esc(r)}">📤 Wyślij link znajomym</button><button class=btn data-a=joinnew data-c="${esc(r)}">⚽ Stwórz swojego zawodnika w pokoju</button></div>`;
+ return `<div class="card room"><h3>👥 Graj ze znajomymi</h3><p>Stwórz pokój i wyślij link. Każdy, kto wejdzie z linku, gra w tym samym świecie.</p><button class="btn g" data-a=room>➕ Stwórz pokój</button></div>`;}
+
+// ===== CZEKANIE: licznik =====
+function waitBanner(){if(!G||!G.wcode)return'';const now=Date.now(),me=mpWait();
+ const ahead=(G.ghosts||[]).filter(x=>x.y>G.year&&now-(x.t||0)<600000);
+ if(me)return `<div class="card wb"><div class=wbn>${me.left}</div><div><b>Czekasz na ${esc(me.name)}</b><p class=mut>Gra ruszy, gdy skończy sezon ${sy(me.y)} (max ${me.left} s)</p></div></div>`;
+ if(ahead.length){const x=ahead.sort((a,b)=>a.t-b.t)[0],left=Math.max(0,60-Math.floor((now-x.t)/1000));
+  return `<div class="card wb hot"><div class=wbn>${left}</div><div><b>${ahead.map(a=>esc(a.name.replace(/ 👤$/,''))).join(', ')} czeka na Ciebie!</b><p class=mut>Kliknij „Zagraj sezon”. ${left?`Zostało ${left} s, potem zagrają bez Ciebie.`:'Grają już dalej bez Ciebie.'}</p></div></div>`;}
+ return '';}
+setInterval(()=>{try{if(G&&G.wcode&&G.phase==='hub'&&!UI.sub&&UI.tab==='game'&&UI.screen==='game'&&!LIVE.on&&waitBanner())render();}catch(e){}},1000);
+
+// ===== GABLOTA =====
+function trophyShelf(){const g={};(G.cab||[]).forEach(c=>{const k=c.t;(g[k]=g[k]||{i:c.i,t:c.t,y:[]}).y.push(c.y);});const list=Object.values(g).sort((a,b)=>b.y.length-a.y.length);
+ const n=(G.cab||[]).length;
+ return `<div class="card shelf"><h3>Trofea · ${n}</h3>${list.length?`<div class=tro>${list.map(x=>`<div class=tr1><div class=tri>${x.i}</div>${x.y.length>1?`<div class=trn>×${x.y.length}</div>`:''}<div class=trt>${esc(x.t)}</div><div class=try>${x.y.slice(-3).map(sy).join(', ')}${x.y.length>3?'…':''}</div></div>`).join('')}</div>`:'<p class=mut>Gablota czeka na pierwszy puchar. Do roboty!</p>'}</div>`;}
+
+// ===== KONIEC KARIERY: kto wygrał =====
+function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak}];
+ const fr=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid);fr.forEach(x=>ppl.push({name:x.name,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,fr:true}));
+ if(G.rival&&!fr.length)ppl.push({name:G.rival.name+' (rywal)',g:G.rival.g,a:G.rival.a,titles:G.rival.titles,balls:0,caps:0,peak:G.rival.peak});
+ ppl.forEach(p=>p.sc=careerScore(p));ppl.sort((a,b)=>b.sc-a.sc);const w=ppl[0];if(ppl.length<2)return'';
+ return `<div class="card win"><div style="font-size:54px">🏆</div><h3>Zwycięzca porównania</h3><h1>${esc(w.name)}</h1><p class=lead>${w.me?'To Ty! Najlepsza kariera w stawce.':'Tym razem lepszy był rywal.'}</p>${ppl.map((p,i)=>`<div class="wr ${p.me?'me':''}"><b>${i+1}.</b><span>${esc(p.name)}</span><b>${p.sc} pkt</b></div>`).join('')}</div>`;}

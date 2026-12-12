@@ -100,3 +100,53 @@ input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px r
 .rvo b{font-size:24px;font-weight:900;color:#2a0000;line-height:1}.rvo small{font-size:9px;color:#4a0000;font-weight:700}
 .rvbar{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:700;font-size:13px}.rvbar i{flex:1;height:10px;border-radius:999px;background:linear-gradient(90deg,transparent,rgba(255,107,107,.5));overflow:hidden}.rvbar u{display:block;height:100%;background:linear-gradient(90deg,#0fa35a,#34e08a);border-radius:999px}
 .rvres{font-weight:800;margin-top:6px}
+
+/* ===== CZYTELNOŚĆ + POPRAWKI ===== */
+#nl-badge-frame{display:none!important}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,a,input,select{touch-action:manipulation}
+*{-webkit-tap-highlight-color:transparent}
+body{font-size:16px;line-height:1.5}
+p{margin:4px 0}
+.mut{color:#b3cbb9;font-size:14px}
+.lead{font-size:16px;color:#d9eadf}
+.big2{font-size:18px;font-weight:800}
+h2{font-size:22px}
+h3{font-size:13px;color:#a8c4b0;margin-bottom:10px}
+.card{padding:18px}
+.pcx{flex:1;min-width:0}.pcx h2{margin-bottom:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.kv span{color:#9fbaa8}.kv b{font-weight:700;overflow-wrap:anywhere}
+.flag{vertical-align:-2px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25);margin-right:2px}
+.sk{font-size:15px}.sk span{width:92px;color:#c4dacb}
+.grid small{font-size:12px;color:#b3cbb9}
+nav button{font-size:13px}
+.feed div{font-size:15px;padding:10px 6px}.feed b{font-size:17px}
+td,th{font-size:14px}
+.rvmsg{text-align:center;font-weight:700;margin-top:6px}
+/* pokój */
+.card.room{background:linear-gradient(135deg,rgba(255,209,92,.16),rgba(20,40,29,.85) 60%);border-color:rgba(255,209,92,.4)}
+.card.room .big2 b{color:var(--go);letter-spacing:.06em}
+/* licznik czekania */
+.card.wb{display:flex;gap:14px;align-items:center;border-color:rgba(90,176,255,.5);background:linear-gradient(135deg,rgba(90,176,255,.18),rgba(20,40,29,.85))}
+.card.wb.hot{border-color:rgba(255,107,107,.6);background:linear-gradient(135deg,rgba(255,107,107,.22),rgba(20,40,29,.85));animation:pulse 1s ease-in-out infinite alternate}
+.wbn{min-width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;background:rgba(0,0,0,.35);border:2px solid currentColor;flex:none;font-variant-numeric:tabular-nums}
+@keyframes pulse{to{box-shadow:0 0 0 4px rgba(255,107,107,.25),var(--sh)}}
+/* wielki napis przed meczem */
+.lv.intro{background:radial-gradient(700px 500px at 50% 40%,rgba(255,209,92,.25),transparent 70%),rgba(3,10,6,.95)}
+.lintro{text-align:center;width:100%;max-width:440px}
+.lbig{font-size:44px;font-weight:900;line-height:1.05;color:var(--go);text-shadow:0 0 30px rgba(255,209,92,.6);animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both;letter-spacing:-.01em}
+.lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .5s .3s both}
+.lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .5s .5s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
+@keyframes zoomin{0%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* gablota */
+.card.shelf{background:linear-gradient(180deg,rgba(60,40,15,.45),rgba(20,40,29,.85));border-color:rgba(255,209,92,.35)}
+.tro{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.tr1{position:relative;text-align:center;padding:14px 8px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(255,209,92,.12),rgba(0,0,0,.25));border:1px solid rgba(255,209,92,.3);box-shadow:inset 0 -6px 0 rgba(120,80,30,.55)}
+.tri{font-size:44px;line-height:1;filter:drop-shadow(0 4px 10px rgba(255,209,92,.45))}
+.trn{position:absolute;top:8px;right:10px;background:var(--go);color:#2a1c00;font-weight:900;border-radius:999px;padding:1px 8px;font-size:13px}
+.trt{font-weight:800;margin-top:8px;font-size:14px;line-height:1.25}.try{color:#b3cbb9;font-size:12px;margin-top:2px}
+/* zwycięzca */
+.card.win{text-align:center;border-color:rgba(255,209,92,.6);background:linear-gradient(160deg,rgba(255,209,92,.22),rgba(20,40,29,.9))}
+.card.win h1{color:var(--go);margin:4px 0}
+.wr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;margin-top:6px;background:rgba(255,255,255,.05);text-align:left}.wr span{flex:1}.wr.me{background:rgba(52,224,138,.18)}
