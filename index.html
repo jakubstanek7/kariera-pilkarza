@@ -2,6 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kariera Piłkarza: Od Okręgówki do Złotej Piłki</title>
 <meta name="claude:search" content="Przeglądarkowa gra o karierze piłkarza w stylu okregowka.pl. Zaczynasz w Klasie B, rozdajesz punkty umiejętności po każdym sezonie, awansujesz, przechodzisz do klubów z Europy i walczysz o Złotą Piłkę. Tryb turbo przewija sezony. Ciemny motyw boiska, układ pod telefon.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#0a1810;--c:#12261a;--c2:#1a3424;--ln:#25472f;--tx:#e8f3ea;--mu:#8fae98;--ac:#3ddc84;--go:#f5c542;--rd:#ff6b6b;--bl:#5ab0ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:78px}
@@ -420,6 +421,37 @@ function finishFlow(G){ // sezon -> podsumowanie -> eventy -> punkty
 
 </script>
 <script>
+// ===== KONFIGURACJA ONLINE (Supabase) =====
+// Wpisz URL projektu i klucz anon (Project Settings -> API). Puste = gra tylko solo.
+const SUPABASE_URL='';
+const SUPABASE_ANON_KEY='';
+// Warstwa zgodna z dawnym API (db/user/room), oparta o Supabase: tabela docs + realtime.
+(function(){if(window.claude&&window.claude.use)return;if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase)return;
+ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ let uid=null;try{uid=localStorage.getItem('kp-uid');if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('kp-uid',uid);}}catch(e){uid='u'+Math.random().toString(36).slice(2);}
+ const snap=rows=>({docs:(rows||[]).map(r=>({id:r.id,data:()=>r.data}))});
+ function query(coll,world){
+  const fetchAll=()=>{let q=sb.from('docs').select('id,data').eq('coll',coll);if(world!=null)q=q.eq('world',world);return q.limit(1000);};
+  return {where:(f,op,v)=>query(coll,v),
+   onSnapshot(cb,err){let alive=true,t=null;
+    const load=()=>fetchAll().then(({data,error})=>{if(!alive)return;if(error){err&&err(error);return;}cb(snap(data));});
+    const ch=sb.channel('docs-'+coll+'-'+(world||'all')+'-'+Math.random().toString(36).slice(2))
+     .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'coll=eq.'+coll},p=>{const r=p.new||p.old||{};if(world!=null&&r.world!==world)return;clearTimeout(t);t=setTimeout(load,300);})
+     .subscribe();
+    load();const iv=setInterval(load,20000);
+    return ()=>{alive=false;clearInterval(iv);sb.removeChannel(ch);};}};}
+ const db={collection:c=>query(c,null),
+  doc(path){const [coll,id]=path.split('/');return {
+   set:d=>sb.from('docs').upsert({coll,id,world:d&&d.world!=null?String(d.world):null,data:d,updated_at:new Date().toISOString()}).then(({error})=>{if(error)throw error;}),
+   get:()=>sb.from('docs').select('data').eq('coll',coll).eq('id',id).maybeSingle().then(({data,error})=>{if(error)throw error;return {exists:!!data,data:()=>data&&data.data};})};}};
+ const user={id:async()=>uid};
+ const ch=sb.channel('kp-room',{config:{presence:{key:uid},broadcast:{self:true}}});const hs={},ph=[];let joined=false,pend=null;
+ ch.on('broadcast',{event:'feed'},m=>(hs.feed||[]).forEach(f=>f(m.payload)));
+ ch.on('presence',{event:'sync'},()=>{const s=ch.presenceState(),a=Object.values(s).map(x=>x[0]).filter(Boolean);ph.forEach(f=>f(a));});
+ ch.subscribe(st=>{if(st==='SUBSCRIBED'){joined=true;if(pend)ch.track(pend);}});
+ const room={on:(ev,f)=>{(hs[ev]=hs[ev]||[]).push(f);},onPeers:f=>{ph.push(f);},
+  presence:s=>{pend=s;if(joined)ch.track(s);},emit:(ev,d)=>ch.send({type:'broadcast',event:ev,payload:d})};
+ window.claude={use:async k=>({db,user,room})[k]||null};})();
 let G=null,UI={slot:1,rk:'world',tab:'game',toast:'',cr:{name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:''},al:null,celeb:[],evi:0,evr:null,sel:{lg:'klb',club:null},play:null,tb:{n:5,auto:true,stop:true},tbr:null,msg:''};
 const $=s=>document.querySelector(s),app=$('#app');
 const KEY='kariera-pilkarza-v2',sk=n=>KEY+'-s'+n;
@@ -446,7 +478,7 @@ setInterval(()=>{try{if(G&&G.wcode&&G.phase==='hub'&&!UI.sub&&mpWait())render();
 function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence({name:G.p.name,club:clubOf().name,ovr:G.p.ovr});}catch(e){}}
 function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
  const d={uid:MP.uid,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,g:P.cs.g,a:P.cs.a,m:P.cs.m,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,h:(G.phase==='hub'&&((G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret,t:Date.now()};
- try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Zapis odrzucony — właściciel gry musi udostępnić ją jako współtwórca.';});}catch(e){}}
+ try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
 function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{n:G.p.name,t,ts:Date.now()});}catch(e){}}
 const mpFriends=()=>MP.list.filter(x=>x.uid!==MP.uid&&!x.ret&&x.bscore).map(x=>({name:x.name,club:x.club,bscore:x.bscore}));
 const hofGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-hof')||'[]');}catch(e){return[];}};
@@ -520,7 +552,7 @@ function cabScr(){return `<h2>Gablota</h2><div class=card><h3>Osiągnięcia</h3>
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th><th>G</th><th>A</th><th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td><td>${h.g}</td><td>${h.a}</td><td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
 function rankScr(){return `<div class=seg style="margin-bottom:10px"><button class="${UI.rk!=='mp'?'on':''}" data-a=rk data-k=world>🌍 Świat</button><button class="${UI.rk==='mp'?'on':''}" data-a=rk data-k=mp>👥 Znajomi</button></div>`+(UI.rk==='mp'?mpScr():worldRank());}
 function mpScr(){const me=MP.uid,l=MP.list.slice().sort((a,b)=>b.ovr-a.ovr),peers=(Array.isArray(MP.peers)?MP.peers:Object.values(MP.peers||{})).map(p=>p&&p.state?p.state:p).filter(p=>p&&p.name);
- return `<h2>Liga znajomych</h2>${MP.ok?'':`<div class=card><p>Multiplayer włącza się, gdy gra jest otwarta z linku w Claude i jesteś zalogowany/a. ${esc(MP.err)}</p><p class=mut>Udostępnij grę znajomemu jako współtwórcę — wtedy każde z Was widzi karierę drugiej osoby.</p></div>`}
+ return `<h2>Liga znajomych</h2>${MP.ok?'':`<div class=card><p>Multiplayer jest wyłączony (brak połączenia z serwerem). ${esc(MP.err)}</p><p class=mut>Wyślij znajomym link do gry i wpiszcie ten sam kod świata przy nowej karierze.</p></div>`}
 ${G&&G.wcode?`<div class=card><h3>🌍 Świat: ${esc(G.wcode)}</h3><p class=mut>Ten sam świat i ligi dla wszystkich z tym kodem. Gracze są zawodnikami swoich klubów (👤 w kadrach). Gdy ktoś online jest sezon za Tobą, gra czeka.</p>${MP.wl.map(x=>`<p><b>${esc(x.name)}</b> · ${esc(x.club)} · sezon ${esc(sy(x.y))} · OVR ${esc(x.ovr)}</p>`).join('')||'<p class=mut>Jesteś sam w tym świecie.</p>'}<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:22px" data-a=nowait ${UI.nowait?'checked':''}> Nie czekaj na innych</label></div>`:'<div class=card><p class=mut>Gra solo. Wspólny świat włączysz kodem przy tworzeniu nowej kariery.</p></div>'}
 <div class=card><h3>Na żywo teraz</h3>${peers.length?peers.map(p=>`<p>🟢 <b>${esc(p.name)}</b> · ${esc(p.club||'')} · ocena ${p.ovr|0}</p>`).join(''):'<p class=mut>Nikt inny nie jest teraz online.</p>'}</div>
 <div class=card><h3>Ranking karier</h3><table><tr><th>#</th><th>Piłkarz</th><th>Wiek</th><th>OVR</th><th>Gole</th><th>🏆</th></tr>${l.map((x,i)=>`<tr class="${x.uid===me?'me':''}"><td>${i+1}</td><td>${esc(x.name)}<br><small class=mut>${esc(x.club)}${x.ret?' · 🎖':''}</small></td><td>${esc(x.age)}</td><td>${esc(x.ovr)}</td><td>${esc(x.g)}</td><td>${esc(x.balls)}/${esc(x.titles)}</td></tr>`).join('')||'<tr><td colspan=6 class=mut>Brak graczy. Skończ sezon, żeby trafić do rankingu.</td></tr>'}</table></div>
