@@ -234,10 +234,10 @@ function liveStart(m,title){const meName=m.me,hasHN=m.hn!=null;
 function liveTick(){const L=LIVE;if(!L.on)return clearInterval(L.tm);L.min++;
  while(L.shown<L.ev.length&&L.ev[L.shown].min<=L.min){const e=L.ev[L.shown++];if(e.side==='h')L.h++;else L.a++;L.flash=8;}
  if(L.flash)L.flash--;if(L.min>=L.maxMin){liveEnd();return;}liveRender();}
-function liveEnd(){const L=LIVE;clearInterval(L.tm);L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;L.done=true;L.flash=0;liveRender();}
+function liveEnd(){const L=LIVE;clearInterval(L.tm);L.endT=Date.now();L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;L.done=true;L.flash=0;liveRender();}
 function liveClose(){LIVE.on=false;clearInterval(LIVE.tm);const el=document.getElementById('live');if(el)el.remove();}
 function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;if(b.dataset.l==='skip')liveEnd();else liveClose();});}
+  const lh=e=>{const b=e.target.closest('[data-l]');if(!b)return;e.preventDefault();if(b.dataset.l==='skip'){if(!LIVE.done)liveEnd();}else if(LIVE.done&&Date.now()-(LIVE.endT||0)>350)liveClose();};el.addEventListener('pointerdown',lh);el.addEventListener('click',lh);}
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
  const evs=L.ev.slice(0,L.shown).slice().reverse().map(e=>`<div class="le ${e.side}${(L.meHome?e.side==='h':e.side==='a')?' my':''}"><b>${e.min}'</b> ⚽ ${esc(e.who)}${e.as?` <small>(as. ${esc(e.as)})</small>`:''}</div>`).join('');
  el.innerHTML=`<div class="lv ${L.flash?'goal':''} ${st}"><div class=lbx>
