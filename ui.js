@@ -245,8 +245,7 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
  <div class=lsc><div class=ltm>${esc(L.home)}</div><div class=lsn><b>${L.h}</b><i>:</i><b>${L.a}</b></div><div class=ltm>${esc(L.away)}</div></div>
  <div class=lmin>${L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'KONIEC MECZU'):L.min+"'"}${L.min>90&&!L.done?' <small>dogrywka</small>':''}</div>
  <div class=pg><u style="width:${Math.min(100,L.min/L.maxMin*100)}%"></u></div>
- ${L.flash?'<div class=lgoal>GOOOL!</div>':''}
- ${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}
+ <div class=lbtn>${L.done?'<button class="btn" data-l=close>Dalej →</button>':'<button class="btn s" data-l=skip>⏭ Pomiń symulację</button>'}</div>
+<div class=lmsg>${L.flash?'<div class=lgoal>GOOOL!</div>':''}${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}</div>
  <div class=lev>${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</div>
- ${L.done?'<button class="btn" data-l=close>Dalej →</button>':'<button class="btn s" data-l=skip>⏭ Pomiń symulację</button>'}
  </div></div>`;}

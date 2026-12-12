@@ -101,6 +101,8 @@ input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px r
 .lev{max-height:34vh;overflow:auto;text-align:left;margin:10px 0 4px}
 .le{padding:7px 10px;border-radius:10px;margin:4px 0;background:rgba(255,255,255,.04);font-size:14px}.le.my{background:rgba(52,224,138,.14)}.le b{color:var(--go);margin-right:4px}
 
+.lbtn{min-height:58px}.lmsg{height:44px;display:flex;align-items:center;justify-content:center}.lmsg .lres,.lmsg .lgoal{margin:0}.lev{height:30vh;max-height:none}
+
 </style></head><body><div id="app"></div>
 <script>
 // Składy: prawdziwi zawodnicy (Wikipedia, jesień 2026). Format 'Imię Nazwisko|poz' (G/D/M/F). Oceny w grze są orientacyjne.
@@ -744,10 +746,9 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
  <div class=lsc><div class=ltm>${esc(L.home)}</div><div class=lsn><b>${L.h}</b><i>:</i><b>${L.a}</b></div><div class=ltm>${esc(L.away)}</div></div>
  <div class=lmin>${L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'KONIEC MECZU'):L.min+"'"}${L.min>90&&!L.done?' <small>dogrywka</small>':''}</div>
  <div class=pg><u style="width:${Math.min(100,L.min/L.maxMin*100)}%"></u></div>
- ${L.flash?'<div class=lgoal>GOOOL!</div>':''}
- ${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}
+ <div class=lbtn>${L.done?'<button class="btn" data-l=close>Dalej →</button>':'<button class="btn s" data-l=skip>⏭ Pomiń symulację</button>'}</div>
+<div class=lmsg>${L.flash?'<div class=lgoal>GOOOL!</div>':''}${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}</div>
  <div class=lev>${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</div>
- ${L.done?'<button class="btn" data-l=close>Dalej →</button>':'<button class="btn s" data-l=skip>⏭ Pomiń symulację</button>'}
  </div></div>`;}
 
 </script></body></html>
