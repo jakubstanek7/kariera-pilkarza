@@ -77,3 +77,17 @@ input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px r
 .feed div{border-bottom-color:var(--ln)}
 [data-a=toev],[data-a=evn],[data-a=adone],[data-a=sum],[data-a=play]{bottom:84px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
+
+/* ===== Symulacja meczu na żywo ===== */
+.lv{position:fixed;inset:0;z-index:20;background:radial-gradient(800px 500px at 50% 0,rgba(52,224,138,.22),transparent 70%),rgba(3,10,6,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+.lbx{width:100%;max-width:440px;background:linear-gradient(160deg,#16382a,#0a1a12);border:1px solid rgba(255,209,92,.45);border-radius:26px;padding:20px 18px;box-shadow:0 24px 70px rgba(0,0,0,.6);text-align:center}
+.lt{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--go);text-transform:uppercase}
+.lsc{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.ltm{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.lsn{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.4);border-radius:16px;padding:8px 14px}.lsn b{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:28px}.lsn i{font-style:normal;font-size:28px;color:var(--mu)}
+.lmin{font-weight:800;color:var(--ac);font-size:18px;font-variant-numeric:tabular-nums}.lmin small{color:var(--mu);font-weight:600}
+.lgoal{font-size:34px;font-weight:900;color:var(--go);text-shadow:0 0 24px rgba(255,209,92,.7);animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.lv.goal .lbx{box-shadow:0 0 0 3px rgba(255,209,92,.6),0 24px 70px rgba(0,0,0,.6)}
+.lres{font-size:26px;font-weight:900;margin:6px 0}.lv.win .lres{color:var(--ac)}.lv.loss .lres{color:var(--rd)}
+.lev{max-height:34vh;overflow:auto;text-align:left;margin:10px 0 4px}
+.le{padding:7px 10px;border-radius:10px;margin:4px 0;background:rgba(255,255,255,.04);font-size:14px}.le.my{background:rgba(52,224,138,.14)}.le b{color:var(--go);margin-right:4px}
