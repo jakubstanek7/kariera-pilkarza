@@ -305,12 +305,12 @@ function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY
  const sc=avg*10+(4-Math.min(S.pos,4))+st.lgG*.3+st.a*.15+gauss(2);
  if(st.lgM>=12&&sc>rint(80,90)){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'⭐',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'⭐'});ap+=3;}
  // Złota Piłka
- const posB={ATT:1.5,MID:1,DEF:-2};const cands=G.stars.map(s=>{const c=G.clubs.find(x=>x.name===s.club);let b=5+gs('b'+G.year+s.name,4)+posB[s.pos];if(c.id===G.euro.cl)b+=5;else if(G.euro.clF.includes(c.id))b+=2;if(c.newPos===1)b+=1.5;
-  if(G.ntw){if(s.nat===G.ntw.w)b+=4;else if(G.ntw.f.includes(s.nat))b+=2;}return{name:s.name,club:s.club,score:s.ovr+b};});
+ const posB={ATT:1.5,MID:1,DEF:-2};const cands=G.stars.map(s=>{const c=G.clubs.find(x=>x.name===s.club);let b=5+gs('b'+G.year+s.name,4)+posB[s.pos];if(c){if(c.id===(G.euro||{}).cl)b+=5;else if(((G.euro||{}).clF||[]).includes(c.id))b+=2;if(c.newPos===1)b+=1.5;}
+  if(G.ntw){if(s.nat===G.ntw.w)b+=4;else if((G.ntw.f||[]).includes(s.nat))b+=2;}return{name:s.name,club:s.club,score:s.ovr+b};});
  let ps=P.ovr+posB[P.pos]+Math.min(3,(st.g+st.a*.5)/10)+(avg-7.5)*1+1.5-(Math.max(0,9-L.t))*3.5+gauss(2);
  if(S.eu&&S.eu.won&&S.eu.code==='CL')ps+=5;else if(S.eu&&S.eu.code==='CL'&&S.eu.out==='Finał')ps+=2;if(S.pos===1)ps+=1.5;if(S.nt&&S.nt.won)ps+=5;
- cands.push({name:P.name,club:C.name,score:ps,you:true});(G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore}));sum.bscore=Math.round(ps*10)/10;G.lastB=sum.bscore;cands.sort((a,b)=>b.score-a.score);const rk=cands.findIndex(c=>c.you)+1;
- sum.ballon={rank:rk,top:cands.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you})),won:rk===1&&P.ovr>=86};
+ {const best=Math.max(...cands.map(c=>c.score));if(P.ovr<86&&ps>=best)ps=best-0.3-rand()*.5;}cands.push({name:P.name,club:C.name,score:ps,you:true});(G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore}));sum.bscore=Math.round(ps*10)/10;G.lastB=sum.bscore;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);const rk=cands.findIndex(c=>c.you)+1;
+ sum.ballon={rank:rk,top:cands.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you})),won:rk===1};
  G.rank=sum.ballon.top;
  if(sum.ballon.won){sum.aw.push({t:'ZŁOTA PIŁKA',i:'🏆',big:true,gold:true});G.cab.push({y:S.year,t:'ZŁOTA PIŁKA',i:'🏆'});ap+=6;P.balls++;}else if(rk<=3&&P.ovr>=75){sum.aw.push({t:`Złota Piłka — miejsce ${rk}.`,i:'🥈',big:false});}
  // cechy
