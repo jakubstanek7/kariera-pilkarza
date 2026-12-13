@@ -177,3 +177,12 @@ td,th{font-size:14px}
 .mate{display:inline-block;font-weight:800;color:#9fd0ff;background:rgba(90,176,255,.15);border-radius:8px;padding:1px 6px;margin:2px 0}
 .card.watch{border-color:rgba(90,176,255,.5);background:linear-gradient(135deg,rgba(90,176,255,.18),rgba(20,40,29,.85))}
 .wt{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}.wt:last-of-type{border-bottom:0}
+
+/* ===== zadania ===== */
+nav button{font-size:12px}
+.card.daily{border-color:rgba(255,209,92,.55);background:linear-gradient(135deg,rgba(255,209,92,.2),rgba(20,40,29,.85) 60%)}
+.card.daily.done{border-color:rgba(52,224,138,.6);background:linear-gradient(135deg,rgba(52,224,138,.2),rgba(20,40,29,.85) 60%)}
+.tk{display:flex;gap:12px;align-items:flex-start}.tki{font-size:34px;line-height:1;flex:none;width:44px;text-align:center}
+.card.tk1.done{border-color:rgba(52,224,138,.45);background:linear-gradient(135deg,rgba(52,224,138,.12),rgba(20,40,29,.8))}
+.lv{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
+.lv.l1{background:rgba(52,224,138,.2);color:#8ff0bf}.lv.l2{background:rgba(90,176,255,.2);color:#a9d4ff}.lv.l3{background:rgba(255,209,92,.2);color:#ffe08a}.lv.l4{background:rgba(255,107,107,.22);color:#ffb3b3}.lv.l5{background:rgba(200,120,255,.25);color:#e2b8ff}
