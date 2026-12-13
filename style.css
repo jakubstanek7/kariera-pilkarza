@@ -186,3 +186,14 @@ nav button{font-size:12px}
 .card.tk1.done{border-color:rgba(52,224,138,.45);background:linear-gradient(135deg,rgba(52,224,138,.12),rgba(20,40,29,.8))}
 .tlv{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
 .tlv.l1{background:rgba(52,224,138,.2);color:#8ff0bf}.tlv.l2{background:rgba(90,176,255,.2);color:#a9d4ff}.tlv.l3{background:rgba(255,209,92,.2);color:#ffe08a}.tlv.l4{background:rgba(255,107,107,.22);color:#ffb3b3}.tlv.l5{background:rgba(200,120,255,.25);color:#e2b8ff}
+
+/* ===== legenda / zadanie wykonane / cel ===== */
+.art{width:180px;height:180px;display:block;margin:0 auto 6px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.card.legend{text-align:center;border:1px solid rgba(255,209,92,.7);background:radial-gradient(500px 260px at 50% 0,rgba(255,209,92,.35),transparent 70%),linear-gradient(160deg,#2a2410,#0b1f14);box-shadow:0 0 0 4px rgba(255,209,92,.12),var(--sh)}
+.card.legend h1{color:var(--go);font-size:30px;margin:4px 0}
+.lgt{font-weight:900;letter-spacing:.14em;font-size:13px;color:var(--go);text-transform:uppercase}
+.bx.taskdone{padding-top:14px}.bx.taskdone .art{width:150px;height:150px;animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both}
+.card.goal{border-color:rgba(255,209,92,.45);background:linear-gradient(135deg,rgba(255,209,92,.14),rgba(20,40,29,.85))}
+.card.goal.done{border-color:rgba(52,224,138,.5);background:linear-gradient(135deg,rgba(52,224,138,.16),rgba(20,40,29,.85))}
+.card.goal .tki{font-size:28px;width:36px}
+.medalw{position:relative;width:180px;margin:0 auto}.bx.taskdone .medalw{width:150px}.medalw .art{width:100%;height:auto}.mdi{position:absolute;left:0;right:0;top:62.5%;transform:translateY(-50%);text-align:center;font-size:56px;line-height:1}.bx.taskdone .mdi{font-size:46px}
