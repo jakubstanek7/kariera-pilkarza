@@ -165,3 +165,11 @@ td,th{font-size:14px}
 .mv.up{color:#04200f;background:linear-gradient(180deg,#4cf09d,#14b866)}
 .mv.dn{color:#fff;background:linear-gradient(180deg,#ff8a8a,#d64545)}
 .mv.eq{color:var(--tx);background:rgba(255,255,255,.1)}
+
+/* ===== turniej: grupy ===== */
+.card.ntc{border-color:rgba(90,176,255,.45);background:linear-gradient(135deg,rgba(90,176,255,.16),rgba(20,40,29,.85) 60%)}
+.ntw{font-size:18px;margin:4px 0}.ntw b{color:var(--go)}
+.ntc details{margin-top:10px}.ntc summary{cursor:pointer;font-weight:800;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);list-style:none}
+.ngr{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.ng{background:rgba(0,0,0,.22);border:1px solid var(--ln);border-radius:12px;padding:8px}.ngh{font-weight:900;color:var(--bl);margin:2px 4px 6px}
+.ng td,.ng th{font-size:13px;padding:5px 4px}

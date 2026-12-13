@@ -114,6 +114,7 @@ PT:{f:['João','Tiago','Rui','Pedro','Diogo','Nuno','André','Rafael','Gonçalo'
 const CUPN={u17:'Puchar Polski U17',v:'Puchar Okręgu',klb:'Puchar Okręgu',kla:'Puchar Okręgu',okr:'Puchar Okręgu',iv:'Puchar Okręgu',iii:'Puchar Okręgu',ere:'KNVB Beker',por:'Taça de Portugal',epl:'FA Cup',liga:'Copa del Rey',bund:'DFB-Pokal',seria:'Coppa Italia',lig1:'Coupe de France'};
 // gwiazdy: [imię, poz, rok ur., ocena, klub, kraj] — przybliżone dane (stan ok. połowy 2026), edytuj do woli
 const STAR0=[['Kylian Mbappé','ATT',1998,91,'Real Madrid','FR'],['Erling Haaland','ATT',2000,92,'Manchester City','NO'],['Lamine Yamal','ATT',2007,90,'FC Barcelona','ES'],['Vinícius Júnior','ATT',2000,88,'Real Madrid','BR'],['Jude Bellingham','MID',2003,88,'Real Madrid','EN'],['Harry Kane','ATT',1993,89,'Bayern Monachium','EN'],['Mohamed Salah','ATT',1992,86,'Liverpool','EG'],['Ousmane Dembélé','ATT',1997,88,'Paris Saint-Germain','FR'],['Rodri','MID',1996,89,'Manchester City','ES'],['Pedri','MID',2002,87,'FC Barcelona','ES'],['Florian Wirtz','MID',2003,86,'Liverpool','DE'],['Jamal Musiala','MID',2003,87,'Bayern Monachium','DE'],['Robert Lewandowski','ATT',1988,82,'FC Barcelona','PL'],['Raphinha','ATT',1996,86,'FC Barcelona','BR'],['Bukayo Saka','ATT',2001,87,'Arsenal','EN'],['Declan Rice','MID',1999,86,'Arsenal','EN'],['William Saliba','DEF',2001,88,'Arsenal','FR'],['Virgil van Dijk','DEF',1991,84,'Liverpool','NL'],['Rúben Dias','DEF',1997,86,'Manchester City','PT'],['Achraf Hakimi','DEF',1998,86,'Paris Saint-Germain','MA'],['Federico Valverde','MID',1998,86,'Real Madrid','UY'],['Lautaro Martínez','ATT',1997,87,'Inter Mediolan','AR'],['Nicolò Barella','MID',1997,85,'Inter Mediolan','IT'],['Alessandro Bastoni','DEF',1999,86,'Inter Mediolan','IT'],['Khvicha Kvaratskhelia','ATT',2001,85,'Paris Saint-Germain','GE'],['Bruno Fernandes','MID',1994,85,'Manchester United','PT'],['Martin Ødegaard','MID',1998,86,'Arsenal','NO'],['Cole Palmer','MID',2002,86,'Chelsea','EN'],['Phil Foden','MID',2000,85,'Manchester City','EN'],['Alexander Isak','ATT',1999,86,'Liverpool','SE'],['Joshua Kimmich','MID',1995,86,'Bayern Monachium','DE'],['Michael Olise','ATT',2001,87,'Bayern Monachium','FR'],['Julián Álvarez','ATT',2000,86,'Atlético Madryt','AR'],['Kenan Yıldız','ATT',2005,83,'Juventus','TR'],['Rafael Leão','ATT',1999,84,'AC Milan','PT'],['Piotr Zieliński','MID',1994,81,'Inter Mediolan','PL'],['Antonio Rüdiger','DEF',1993,85,'Real Madrid','DE'],['Gabriel Magalhães','DEF',1997,86,'Arsenal','BR'],['Joško Gvardiol','DEF',2002,85,'Manchester City','HR'],['Dominik Szoboszlai','MID',2000,85,'Liverpool','HU'],['Nico Williams','ATT',2002,85,'Athletic Bilbao','ES'],['Matheus Cunha','ATT',1999,84,'Manchester United','BR'],['Victor Boniface','ATT',2000,80,'Bayer Leverkusen','NG'],['Serhou Guirassy','ATT',1996,83,'Borussia Dortmund','GN']];
+const WCX=[['MA','Maroko',80],['UY','Urugwaj',81],['CO','Kolumbia',80],['JP','Japonia',79],['US','USA',78],['MX','Meksyk',77],['SN','Senegal',77],['KR','Korea Płd.',76],['RS','Serbia',76],['EC','Ekwador',75],['NG','Nigeria',75],['CA','Kanada',74],['AU','Australia',73],['CM','Kamerun',73],['IR','Iran',72],['SA','Arabia Saudyjska',70]];
 const EU=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['PT','Portugalia',88],['DE','Niemcy',87],['NL','Holandia',86],['IT','Włochy',85],['BE','Belgia',82],['HR','Chorwacja',81],['DK','Dania',77],['CH','Szwajcaria',77],['TR','Turcja',76],['AT','Austria',76],['UA','Ukraina',74],['SC','Szkocja',73]];
 const WCT=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['BR','Brazylia',89],['AR','Argentyna',89],['PT','Portugalia',88],['DE','Niemcy',87],['NL','Holandia',86],['IT','Włochy',85],['BE','Belgia',82],['HR','Chorwacja',81],['NO','Norwegia',80],['DK','Dania',77],['CH','Szwajcaria',77],['TR','Turcja',76]];
 const ROLEP={gwiazda:.95,podstawowy:.86,rotacja:.5,rezerwa:.2};
@@ -262,20 +263,29 @@ function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null
  runNT(G,S,C);
  S.m.sort((a,b)=>a.slot-b.slot);return S;}
 function runNT(G,S,C){const P=G.p,ey=G.year+1;G.ntw=null;if(ey<2028||ey%2)return;const wc=(ey-2030)%4===0,name=(wc?'Mistrzostwa Świata ':'Euro ')+ey;
- const pol=rand()<.72;if(!pol&&!S.called){}
- const list=(wc?WCT:EU).map(([code,n,s])=>({id:code,name:n,str:s+gauss(2)}));
- const polStr=70+(S.called?(P.ovr-68)*.12:0)+gauss(2);
- if(!pol){list.push({id:'SE',name:'Szwecja',str:73+gauss(2)});G.ntw=null;}
- else list.push({id:'PL',name:'Polska',str:polStr});
- const sl=S.rr+1;let me=null;
- if(pol&&S.called){const grp=[];let pts=0;const opps=shuffle(list.filter(t=>t.id!=='PL')).slice(0,3);
-  opps.forEach((o,i)=>{const[g1,g2]=score(polStr,o.str,false);pts+=g1>g2?3:g1===g2?1:0;
-   pm(S,P,70,o.str,o.name,'Polska',g1,g2,sl+i*.1,'N',`${name} — grupa`,true,null,.85);const m=S.m[S.m.length-1];m.hn='Polska';m.an=o.name;m.gh=g1;m.ga2=g2;});
-  if(pts<4){S.nt={name,stage:'odpadasz w grupie',won:false};const k=list.findIndex(t=>t.id==='PL');list[k]={id:'SE',name:'Szwecja',str:73};}
-  else me='PL';}
+ KOK=G.year+'nt';wr(KOK+'q');const pol=rand()<.72;wb();
+ const list=(wc?WCT.concat(WCX):EU).map(([code,n,s])=>({id:code,name:n,str:s+gs(KOK+code,2)}));
+ const polStr=76+(S.called?clamp((P.ovr-66)*.4,-2,11):0)+gs(KOK+'PL',2);
+ list.push(pol?{id:'PL',name:'Polska',str:polStr}:{id:'SE',name:'Szwecja',str:73+gs(KOK+'SE',2)});
+ const me0=pol&&S.called?'PL':null,sl=S.rr+1,ng=list.length/4,L='ABCDEFGH';
+ // losowanie grup z koszyków
+ const srt=list.slice().sort((a,b)=>b.str-a.str),groups=[];for(let g=0;g<ng;g++)groups.push({n:L[g],t:[]});
+ for(let pot=0;pot<4;pot++){wr(KOK+'pot'+pot);const p=shuffle(srt.slice(pot*ng,pot*ng+ng));wb();p.forEach((x,i)=>groups[i].t.push(x));}
+ const adv=[];let meOutG=false;
+ groups.forEach(gr=>{const T={};gr.t.forEach(x=>T[x.id]={id:x.id,name:x.name,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+  const pr=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+  pr.forEach(([a,b],k)=>{const x=gr.t[a],y=gr.t[b];wr(KOK+'g'+gr.n+k);const[gx,gy]=score(x.str,y.str,false);wb();
+   const A=T[x.id],B=T[y.id];A.gf+=gx;A.ga+=gy;B.gf+=gy;B.ga+=gx;if(gx>gy){A.w++;B.l++;A.pts+=3;}else if(gx<gy){B.w++;A.l++;B.pts+=3;}else{A.d++;B.d++;A.pts++;B.pts++;}
+   if(me0&&(x.id===me0||y.id===me0)){const home=x.id===me0,o=home?y:x;pm(S,P,70,o.str,o.name,'Polska',home?gx:gy,home?gy:gx,sl+k*.05,'N',`${name} — grupa ${gr.n}`,true,null,.85);const m=S.m[S.m.length-1];m.hn=x.name;m.an=y.name;m.gh=gx;m.ga2=gy;}});
+  gr.rows=Object.values(T).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+  gr.rows.slice(0,2).forEach(r=>adv.push(gr.t.find(x=>x.id===r.id)));
+  if(me0&&gr.t.some(x=>x.id===me0)&&!gr.rows.slice(0,2).some(r=>r.id===me0))meOutG=true;});
+ const me=me0&&!meOutG?me0:null;
  const rec=x=>{pm(S,P,70,x.opp.str,x.opp.name,'Polska',x.gf,x.ga,sl+1+x.slot*.01,'N',`${name} — ${x.rn}`,true,x.pen,.85);const m=S.m[S.m.length-1];m.hn=x.x.name;m.an=x.y.name;m.gh=x.gx;m.ga2=x.gy;};
- const r=runKO(list,me,rec,0,3);G.ntw={w:r.winner,f:r.final,name};
- if(me){S.nt={name,stage:r.meWon?'MISTRZ!':r.meOut||'wyszli z grupy',won:r.meWon};}}
+ const r=runKO(adv,me,rec,0,3);const nm=id=>(list.find(x=>x.id===id)||{}).name||id;
+ G.ntw={w:r.winner,f:r.final,name};
+ S.ntt={name,wc,groups:groups.map(g=>({n:g.n,rows:g.rows})),winner:nm(r.winner),final:r.final.map(nm),pl:pol,meIn:!!me0};
+ if(me0)S.nt={name,stage:meOutG?'odpadasz w grupie':r.meWon?'MISTRZ!':r.meOut||'?',won:!meOutG&&r.meWon};}
 // ===== PODSUMOWANIE =====
 const AWARDS={};
 function naturalDev(P){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
@@ -283,7 +293,7 @@ function naturalDev(P){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1
 const salaryOf=(c,P,agent)=>Math.round(3000*Math.exp((c.s0-35)/6.6)*clamp(1+(P.ovr-c.s0)/50,.6,1.6)*(agent?1.1:1)/100)*100;
 function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY[S.lg],st=S.st,avg=st.rn?Math.round(st.rs/st.rn*100)/100:0;
  const row=S.table.find(r=>r.id===S.club);
- const sum={y:S.year,club:C.name,lg:L.n,lgId:L.id,pos:S.pos,sz:L.sz,row,avg,st,tro:[],aw:[],hl:S.hl.slice(0,7),inj:S.inj,nt:S.nt,called:S.called,caps:S.caps,cup:S.cup,eu:S.eu,role:S.role,goalTxt:S.goalTxt,goalOk:S.pos<=S.goalPos,ovr0:P.ovr};
+ const sum={y:S.year,club:C.name,lg:L.n,lgId:L.id,pos:S.pos,sz:L.sz,row,avg,st,tro:[],aw:[],hl:S.hl.slice(0,7),inj:S.inj,nt:S.nt,ntt:S.ntt||null,called:S.called,caps:S.caps,cup:S.cup,eu:S.eu,role:S.role,goalTxt:S.goalTxt,goalOk:S.pos<=S.goalPos,ovr0:P.ovr};
  let tp=0;const add=(t,i,big,pt)=>{sum.tro.push({t,i,big:!!big});G.cab.push({y:S.year,t,i});tp+=pt;P.titles++;};
  if(S.pos===1)add(`Mistrzostwo — ${L.n}`,'🏆',L.t>=7,4);
  if(L.c==='PL'&&L.t<8&&S.pos<=2)sum.promo=true;if(L.c==='PL'&&L.t>1&&S.pos>=L.sz-1)sum.rel=true;
