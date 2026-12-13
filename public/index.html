@@ -263,6 +263,7 @@ details.hist{margin-top:6px;background:rgba(255,209,92,.07);border:1px solid rgb
 details.hist summary{cursor:pointer;color:var(--go);font-size:13px;font-weight:700;list-style:none}
 details.hist summary::-webkit-details-marker{display:none}
 details.hist p{font-size:13px;line-height:1.45;margin-top:6px}
+.tlv.l6{background:linear-gradient(90deg,#ffd15c,#ff9f43);color:#2a1600;font-weight:800}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -1154,10 +1155,16 @@ const TASKS=[
  {id:'grand',i:'💎',t:'Wielki szlem',d:'W jednym sezonie: mistrzostwo, puchar kraju, Liga Mistrzów, turniej z Polską i Złota Piłka.',l:'Takiego sezonu nie miał nikt w historii.',lv:5,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'&&c.sum.nt&&c.sum.nt.won&&c.sum.ballon&&c.sum.ballon.won},
  {id:'bToBall',i:'🪜',t:'Od Klasy B do Złotej Piłki',d:'Zacznij karierę w Klasie B i wygraj Złotą Piłkę.',l:'Podtytuł tej gry. Spróbuj go spełnić.',lv:5,ok:c=>c.hist.length&&c.hist[0].lg==='Klasa B'&&c.sum.ballon&&c.sum.ballon.won},
  {id:'oldball',i:'👴',t:'Wieczny geniusz',d:'Wygraj Złotą Piłkę, mając co najmniej 35 lat.',l:'Stanley Matthews: pierwsza Złota Piłka w 1956 r., w wieku 41 lat.',lv:5,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age>=35},
+ {id:'pele1000',i:'👑',t:'Gol numer 1000',d:'Strzel 1000 goli w karierze.',l:'Pelé, Maracanã 1969.',lv:6,ok:c=>((c.G.p.cs||{}).g||0)>=1000,h:{w:'19 listopada 1969 · Rio de Janeiro, Maracanã',s:'Santos grał z Vasco da Gama. Pelé wykorzystał rzut karny i strzelił swojego, według własnych wyliczeń, 1000. gola. Kibice wbiegli na boisko, a mecz przerwano na kilkanaście minut. Pelé zadedykował gola biednym dzieciom Brazylii. Dzień 19 listopada w Santos do dziś nazywa się „Dniem Pelégo”.'}},
+ {id:'messi91',i:'🐐',t:'91 goli w roku',d:'Strzel 91 goli w jednym sezonie.',l:'Messi 2012: pobity rekord Gerda Müllera (85).',lv:6,ok:c=>c.st.g>=91,h:{w:'rok kalendarzowy 2012 · Barcelona i reprezentacja Argentyny',s:'Gerd Müller w 1972 r. strzelił 85 goli i przez 40 lat nikt się do tego nie zbliżył. W 2012 r. Leo Messi strzelił 79 goli dla Barcelony i 12 dla Argentyny, razem 91. Rekord pobił w grudniu, golem z Betisem, a Müller osobiście mu pogratulował.'}},
+ {id:'fontaine13',i:'🇫🇷',t:'13 goli na jednym mundialu',d:'Strzel 13 goli na jednych Mistrzostwach Świata.',l:'Just Fontaine, Szwecja 1958.',lv:6,ok:c=>c.ms.filter(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label||'')).reduce((s,m)=>s+(m.g||0),0)>=13,h:{w:'czerwiec 1958 · Szwecja',s:'Francuz Just Fontaine pojechał na mundial jako rezerwowy i grał w pożyczonych butach, bo jego własne się rozpadły. Strzelił 13 goli w 6 meczach, w tym 4 w meczu o 3. miejsce z RFN. Od ponad 65 lat nikt nie strzelił na jednym mundialu nawet 10 goli.'}},
+ {id:'giggs13',i:'🏴',t:'13 mistrzostw ligi',d:'Zdobądź 13 mistrzostw ligi w karierze.',l:'Ryan Giggs: 13 tytułów Premier League z Manchesterem United.',lv:6,ok:c=>(c.G.cab||[]).filter(x=>/^Mistrzostwo/.test(x.t)).length>=13,h:{w:'1993–2013 · Manchester, Old Trafford',s:'Ryan Giggs grał w Manchesterze United 24 sezony, wszystkie u sir Alexa Fergusona i po nim. Zdobył 13 mistrzostw Anglii, 2 Ligi Mistrzów i 4 Puchary Anglii. Żaden inny piłkarz nie ma nawet 10 tytułów Premier League.'}},
+ {id:'real3',i:'🤍',t:'Trzy Ligi Mistrzów z rzędu',d:'Wygraj Ligę Mistrzów 3 sezony z rzędu.',l:'Real Madryt Zidane’a 2016, 2017, 2018.',lv:6,ok:c=>{const w=c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL';c.G._clr=w?(c.G._clr||0)+1:0;return c.G._clr>=3;},h:{w:'2016–2018 · Mediolan, Cardiff, Kijów',s:'Od kiedy Puchar Europy zmienił się w Ligę Mistrzów (1992), nikt nie obronił tytułu. Real Madryt pod wodzą Zinédine’a Zidane’a wygrał trzy razy z rzędu: z Atlético po karnych, z Juventusem 4:1 i z Liverpoolem 3:1 po przewrotce Garetha Bale’a.'}},
+ {id:'messi4',i:'✨',t:'Cztery Złote Piłki z rzędu',d:'Wygraj Złotą Piłkę 4 sezony z rzędu.',l:'Leo Messi 2009–2012.',lv:6,ok:c=>{const w=c.sum.ballon&&c.sum.ballon.won;c.G._bRun=w?(c.G._bRun||0)+1:0;return c.G._bRun>=4;},h:{w:'2009–2012 · Zurych, gale FIFA',s:'Leo Messi wygrał Złotą Piłkę cztery razy z rzędu, w wieku 22–25 lat. Wcześniej nikt nie wygrał jej więcej niż trzy razy w całej karierze. Ostatecznie Messi zdobył ich aż 8.'}},
  {id:'wcpl',i:'🌍',t:'Mistrz świata z Polską',d:'Wygraj Mistrzostwa Świata z reprezentacją Polski.',l:'Marzenie, którego nie spełniło żadne pokolenie.',lv:5,ok:c=>c.sum.nt&&c.sum.nt.won&&/Mistrzostwa Świata/.test(c.sum.nt.name)}];
-const LVL=['','Łatwe','Średnie','Trudne','Legendarne','Niemożliwe?'];
+const LVL=['','Łatwe','Średnie','Trudne','Legendarne','Niemożliwe?','👑 Rekord wszech czasów'];
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-function dailyTask(){const hard=TASKS.filter(t=>t.lv>=2);let h=0;for(const ch of dayKey())h=(h*31+ch.charCodeAt(0))>>>0;return hard[h%hard.length];}
+function dailyTask(){const hard=TASKS.filter(t=>t.lv>=2&&t.lv<=5);let h=0;for(const ch of dayKey())h=(h*31+ch.charCodeAt(0))>>>0;return hard[h%hard.length];}
 const tGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-tasks')||'{}');}catch(e){return{};}};
 const tSet=o=>{try{localStorage.setItem(KEY+'-tasks',JSON.stringify(o));}catch(e){}};
 function checkTasks(sum){try{const S=G.S,C=G.clubs[S.club]||clubOf(),L=LGBY[S.lg]||LGBY[C.lg];
@@ -1166,13 +1173,13 @@ function checkTasks(sum){try{const S=G.S,C=G.clubs[S.club]||clubOf(),L=LGBY[S.lg
  TASKS.forEach(t=>{if(G.tasks[t.id])return;let ok=false;try{ok=!!t.ok(ctx);}catch(e){}if(!ok)return;
   G.tasks[t.id]=sum.y;all[t.id]=(all[t.id]||0)+1;G.cab=G.cab||[];
   const daily=t.id===dt.id;if(daily){all['daily:'+dayKey()]=1;}
-  celebrate(daily?'⭐ ZADANIE DNIA WYKONANE!':'ZADANIE WYKONANE!',t.t,t.i,daily||t.lv>=4,{art:medalArt(t.i,daily?4:t.lv),story:t.h?('📜 '+t.h.w+' — '+t.h.s):t.l,task:true});mpEmit('zalicza zadanie: '+t.i+' '+t.t);});
+  celebrate(daily?'⭐ ZADANIE DNIA WYKONANE!':'ZADANIE WYKONANE!',t.t,t.i,daily||t.lv>=4,{art:medalArt(t.i,daily?4:Math.min(5,t.lv)),story:t.h?('📜 '+t.h.w+' — '+t.h.s):t.l,task:true});mpEmit('zalicza zadanie: '+t.i+' '+t.t);});
  tSet(all);}catch(e){}}
 function dailyCard(home){const t=dailyTask(),all=tGet(),done=!!all['daily:'+dayKey()];
  return `<div class="card daily ${done?'done':''}"><h3>⭐ Zadanie dnia · ${new Date().toLocaleDateString('pl-PL')}</h3><div class=tk><div class=tki>${t.i}</div><div><div class=nm>${esc(t.t)}</div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}</div></div>${done?'<p class=pl><b>✅ Zaliczone dzisiaj! Wróć jutro po nowe.</b></p>':`<p class=mut>Zalicz w dowolnej karierze dzisiaj. ${home?'Zalicza się samo, gdy dokonasz tego w karierze.':''}</p>`}</div>`;}
 function tasksScr(){const all=tGet();
  return `<h2>🎯 Zadania</h2><p class=lead>Legendarne momenty piłki do powtórzenia. Nic nie wybierasz: graj karierę, a gra sama zaliczy zadanie, gdy go dokonasz.</p>${dailyCard(false)}
- ${[['🇵🇱 Polskie legendy',TASKS.filter(t=>t.pl)],['🌍 Światowe momenty',TASKS.filter(t=>!t.pl)]].map(([hd,LL])=>'<h3 style="margin-top:16px">'+hd+'</h3>'+LL.map(t=>{const ever=all[t.id];return `<div class="card tk1 ${ever?'done':''}"><div class=tk><div class=tki>${ever?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}${ever?`<p class=pl><b>Wykonane ${ever}×</b></p>`:''}</div></div></div>`;}).join('')).join('')}
+ ${[['🇵🇱 Polskie legendy',TASKS.filter(t=>t.pl)],['👑 Rekordy nie do pobicia',TASKS.filter(t=>t.lv===6)],['🌍 Światowe momenty',TASKS.filter(t=>!t.pl&&t.lv!==6)]].map(([hd,LL])=>'<h3 style="margin-top:16px">'+hd+'</h3>'+LL.map(t=>{const ever=all[t.id];return `<div class="card tk1 ${ever?'done':''}"><div class=tk><div class=tki>${ever?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}${ever?`<p class=pl><b>Wykonane ${ever}×</b></p>`:''}</div></div></div>`;}).join('')).join('')}
  <button class="btn s" data-a=taskback>Wróć</button>`;}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====

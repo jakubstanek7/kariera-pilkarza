@@ -253,3 +253,4 @@ details.hist{margin-top:6px;background:rgba(255,209,92,.07);border:1px solid rgb
 details.hist summary{cursor:pointer;color:var(--go);font-size:13px;font-weight:700;list-style:none}
 details.hist summary::-webkit-details-marker{display:none}
 details.hist p{font-size:13px;line-height:1.45;margin-top:6px}
+.tlv.l6{background:linear-gradient(90deg,#ffd15c,#ff9f43);color:#2a1600;font-weight:800}
