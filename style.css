@@ -219,3 +219,31 @@ nav button{font-size:12px}
 .rkn{flex:1;min-width:0}.rkn b{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rkn small{color:#b3cbb9;font-size:12px}
 .rks{text-align:right;flex:none}.rks b{display:block;font-size:22px;font-weight:900;color:var(--go);font-variant-numeric:tabular-nums}.rks small{color:#b3cbb9;font-size:11px}
 .cmpt{margin-top:12px}.cmpt td,.cmpt th{text-align:center!important}.cmpt td:first-child{text-align:left!important;color:#b3cbb9}
+/* === telefon: przewijane okna i ciaśniejszy układ === */
+.ov{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+.ov>*{margin-top:auto!important;margin-bottom:auto!important;flex-shrink:0;max-width:100%}
+body{overflow-x:hidden}
+.cmpt,.tbl-wrap{display:block;overflow-x:auto;max-width:100%}
+img,svg,canvas{max-width:100%}
+@media (max-width:420px){
+ #app{padding:8px 8px 0}
+ .card{padding:11px 10px;border-radius:13px;margin:8px 0}
+ h1{font-size:22px}h2{font-size:17px}
+ .ovr{width:68px;height:68px}.ovr b{font-size:26px}
+ .btn{padding:12px;font-size:15px}
+ .ov .bx,.lbx{padding:18px 13px}
+ table{font-size:13px}
+}
+@media (max-width:350px){
+ body,#app{font-size:14px}
+ .btn{font-size:14px;padding:11px}
+ .btn.sm{font-size:13px;padding:6px 9px}
+ nav button{font-size:10.5px}
+ table{font-size:12px}
+}
+@media (max-height:640px){
+ .ov .bx,.lbx{padding-top:14px;padding-bottom:14px}
+}
+.lv{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;align-items:flex-start}
+.lv>*{margin-top:auto!important;margin-bottom:auto!important;flex-shrink:0;max-width:100%}
+@media (max-width:420px){.lv{padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}.lbig{font-size:26px!important}}
