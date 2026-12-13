@@ -2,6 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#06110b">
 <title>Kariera Piłkarza: Od Okręgówki do Złotej Piłki</title>
 <meta name="claude:search" content="Przeglądarkowa gra o karierze piłkarza w stylu okregowka.pl. Zaczynasz w Klasie B, rozdajesz punkty umiejętności po każdym sezonie, awansujesz, przechodzisz do klubów z Europy i walczysz o Złotą Piłkę. Tryb turbo przewija sezony. Ciemny motyw boiska, układ pod telefon.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kariera">
 <script src="supabase.js"></script>
 <style>
 :root{--bg:#0a1810;--c:#12261a;--c2:#1a3424;--ln:#25472f;--tx:#e8f3ea;--mu:#8fae98;--ac:#3ddc84;--go:#f5c542;--rd:#ff6b6b;--bl:#5ab0ff}
@@ -970,5 +971,8 @@ function ntCard(t,nt){const k=t.wc?'🌍':'🏆';
  return `<div class="card ntc"><h3>${k} ${esc(t.name)}</h3><div class=ntw>🥇 Mistrz: <b>${esc(t.winner)}</b></div><p class=mut>Finał: ${t.final.map(esc).join(' – ')}</p>
  ${nt?`<p class=lead>${flag("PL")} Polska z Tobą: <b>${esc(nt.stage)}</b></p>`:t.pl?'<p class=mut>Polska grała bez Ciebie (brak powołania).</p>':'<p class=mut>Polska nie awansowała na turniej.</p>'}
  <details${nt?' open':''}><summary>📋 Pokaż grupy (${t.groups.length})</summary><div class=ngr>${t.groups.map(g=>`<div class=ng><div class=ngh>Grupa ${g.n}</div><table><tr><th>#</th><th>Drużyna</th><th>M</th><th>Br</th><th>Pkt</th></tr>${g.rows.map((r,i)=>`<tr class="${r.id==='PL'?'me':''} ${i<2?'up':''}"><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.w+r.d+r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></div>`).join('')}</div><p class=mut>Zielony pasek = awans z grupy (2 pierwsze miejsca).</p></details></div>`;}
+
+// ===== PWA =====
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});}
 
 </script></body></html>
