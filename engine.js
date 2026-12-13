@@ -207,17 +207,19 @@ function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&sl
 // Wspólne gole: gdy w Twoim klubie gra kumpel z pokoju, minuty, gole i asysty wszystkich graczy-ludzi
 // losuje jedno wspólne ziarno (kod świata + sezon + mecz), więc każdy widzi ten sam podział goli.
 const SH_G={ATT:.30,MID:.14,DEF:.05},SH_A={ATT:.12,MID:.20,DEF:.07};
-function involveShared(S,P,s0,oppStr,gf,gA,slot){const inj=S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;
- const hs=[{name:P.name,pos:P.pos},...S.mates].sort((a,b)=>a.name<b.name?-1:1),key=WS+'|'+S.year+'|'+slot;
- hs.forEach(h=>{wr(key+'|min|'+h.name);h.min=rand()<.85?rint(70,90):rand()<.4?rint(8,30):0;wb();h.g=0;h.a=0;if(h.inj&&slot>=h.inj.s&&slot<h.inj.s+h.inj.d)h.min=0;});
- const me=hs.find(h=>h.name===P.name);if(inj)me.min=0;
- wr(key+'|goals');for(let i=0;i<gf;i++){const pick1=(W,ex)=>{let r=rand();for(const h of hs){if(h===ex)continue;const w=W[h.pos]*h.min/90;if(r<w)return h;r-=w;}return null;};
-  const sc=pick1(SH_G,null);if(sc){sc.g++;const as=pick1(SH_A,sc);if(as)as.a++;}else{const as=pick1(SH_A,null);if(as)as.a++;}}wb();
- const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a};});
+function shAlloc(key,club,hs,goals,slot){hs.forEach(h=>{wr(key+'|min|'+h.name);h.min=rand()<.85?rint(70,90):rand()<.4?rint(8,30):0;wb();h.g=0;h.a=0;if(h.inj&&slot>=h.inj.s&&slot<h.inj.s+h.inj.d)h.min=0;});
+ wr(key+'|goals|'+club);for(let i=0;i<goals;i++){const pick1=(W,ex)=>{let r=rand();for(const h of hs){if(h===ex)continue;const w=W[h.pos]*h.min/90;if(r<w)return h;r-=w;}return null;};
+  const sc=pick1(SH_G,null);if(sc){sc.g++;const as=pick1(SH_A,sc);if(as)as.a++;}else{const as=pick1(SH_A,null);if(as)as.a++;}}wb();return hs;}
+function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub){const inj=S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;
+ const key=WS+'|'+S.year+'|'+slot,srt=a=>a.sort((x,y)=>x.name<y.name?-1:1);
+ const hs=shAlloc(key,myClub,srt([{name:P.name,pos:P.pos,inj:inj?{s:slot,d:1}:null},...(S.hum[myClub]||[]).map(x=>Object.assign({},x))]),gf,slot);
+ const os=shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>Object.assign({},x))),gA,slot);
+ const me=hs.find(h=>h.name===P.name);
+ const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a};});
  if(!o.min)return o;const tr=P.traits||[];o.cs=gA===0&&o.min>=60;
  const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)-(o.min<35?.2:0);
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
-function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp){const o=(WS&&S.mates&&S.mates.length&&comp!=='N')?involveShared(S,P,meS0,oppStr,gf,gA,slot):involve(S,P,meS0,oppStr,gf,gA,slot,rp),st=S.st;
+function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp){const o=(WS&&S.hum&&comp!=='N'&&((S.hum[meName]||[]).length||(S.hum[oppName]||[]).length))?involveShared(S,P,meS0,oppStr,gf,gA,slot,meName,oppName):involve(S,P,meS0,oppStr,gf,gA,slot,rp),st=S.st;
  if(o.min>0){st.m++;st.g+=o.g;st.a+=o.a;st.rs+=o.r;st.rn++;st.min+=o.min;if(o.cs)st.cs++;if(comp==='L'){st.lgG+=o.g;st.lgM++;}if(comp==='N'){st.ntG+=o.g;st.ntM++;}
   if(o.g>=3)S.hl.push(`🎩 Hat-trick! ${label}, przeciw ${oppName}`);else if(o.g===2&&comp!=='L')S.hl.push(`⚽⚽ Dublet: ${label}, przeciw ${oppName}`);}
  S.m.push({slot,comp,label,home,me:meName,opp:oppName,gf,ga:gA,pen:pen||null,...o});return o;}
@@ -241,8 +243,9 @@ function euroPools(G){const cl=new Set(),el=new Set();BIG5.forEach(l=>ordered(G,
  return{cl:[...cl],el:[...el],ecl:[...ecl]};}
 function dby(S,C,oid,on){if(!(C.rv||[]).includes(oid))return;const m=S.m[S.m.length-1];m.derby=true;S.st.dby=(S.st.dby||0)+1;if(m.g>0){S.st.dg=(S.st.dg||0)+m.g;S.hl.push(`🔥 Gol w derbach z ${on}!`);}}
 function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null;
- G.clubs.forEach(c=>{c.s0=c.base+c.drift;c.form=gs('f'+G.year+c.name,2.2);c.str=c.s0+c.form;});{const hov=Math.max(P.ovr,...(WS?(G.ghosts||[]).filter(x=>x.club===C.name).map(x=>x.ovr||0):[]));C.str+=Math.max(0,hov-C.s0)*.08;}(G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};(G.ghosts||[]).forEach(x=>{const h=x.h&&x.h[G.year];if(!h)return;const gc=G.clubs.find(c=>c.name===h.club);if(gc)gc.str+=Math.max(0,h.ovr-gc.s0)*.08;});
+ G.clubs.forEach(c=>{c.s0=c.base+c.drift;c.form=gs('f'+G.year+c.name,2.2);c.str=c.s0+c.form;});{const hb={};hb[C.name]=P.ovr;if(WS)(G.ghosts||[]).forEach(x=>{hb[x.club]=Math.max(hb[x.club]||0,x.ovr||0);});G.clubs.forEach(c=>{if(hb[c.name])c.str+=Math.max(0,hb[c.name]-c.s0)*.08;});}(G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};(G.ghosts||[]).forEach(x=>{const h=x.h&&x.h[G.year];if(!h)return;const gc=G.clubs.find(c=>c.name===h.club);if(gc)gc.str+=Math.max(0,h.ovr-gc.s0)*.08;});
  const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
+ S.hum={};if(WS)(G.ghosts||[]).forEach(x=>{(S.hum[x.club]=S.hum[x.club]||[]).push({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null});});
  S.mates=WS?(G.ghosts||[]).filter(x=>x.club===C.name).map(x=>({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null})):[];
  S.role=roleOf(P,C);S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){S.hot=Math.min(1.5,S.hot*1.25);S.tip=true;G.tipOn=false;}
  const rr=2*(L.sz-1);S.rr=rr;
@@ -323,8 +326,8 @@ function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY
   if(G.ntw){if(s.nat===G.ntw.w)b+=4;else if((G.ntw.f||[]).includes(s.nat))b+=2;}return{name:s.name,club:s.club,score:s.ovr+b};});
  let ps=P.ovr+posB[P.pos]+Math.min(3,(st.g+st.a*.5)/10)+(avg-7.5)*1+1.5-(Math.max(0,9-L.t))*3.5+gauss(2);
  if(S.eu&&S.eu.won&&S.eu.code==='CL')ps+=5;else if(S.eu&&S.eu.code==='CL'&&S.eu.out==='Finał')ps+=2;if(S.pos===1)ps+=1.5;if(S.nt&&S.nt.won)ps+=5;
- {const best=Math.max(...cands.map(c=>c.score));if(P.ovr<86&&ps>=best)ps=best-0.3-rand()*.5;}cands.push({name:P.name,club:C.name,score:ps,you:true});(G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore}));sum.bscore=Math.round(ps*10)/10;G.lastB=sum.bscore;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);const rk=cands.findIndex(c=>c.you)+1;
- sum.ballon={rank:rk,top:cands.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you})),won:rk===1};
+ {const best=Math.max(...cands.map(c=>c.score));if(P.ovr<86&&ps>=best)ps=best-0.3-rand()*.5;}cands.push({name:P.name,club:C.name,score:ps,you:true});const baseC=cands.map(c=>({name:c.name,club:c.club,score:Math.round(c.score*100)/100,you:!!c.you}));(G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore}));sum.bscore=Math.round(ps*10)/10;G.lastB=sum.bscore;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);const rk=cands.findIndex(c=>c.you)+1;
+ sum.ballon={rank:rk,top:cands.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you})),won:rk===1,base:baseC};
  G.rank=sum.ballon.top;
  if(sum.ballon.won){sum.aw.push({t:'ZŁOTA PIŁKA',i:'🏆',big:true,gold:true});G.cab.push({y:S.year,t:'ZŁOTA PIŁKA',i:'🏆'});ap+=6;P.balls++;}else if(rk<=3&&P.ovr>=75){sum.aw.push({t:`Złota Piłka — miejsce ${rk}.`,i:'🥈',big:false});}
  // cechy

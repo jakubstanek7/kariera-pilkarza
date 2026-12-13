@@ -197,3 +197,11 @@ nav button{font-size:12px}
 .card.goal.done{border-color:rgba(52,224,138,.5);background:linear-gradient(135deg,rgba(52,224,138,.16),rgba(20,40,29,.85))}
 .card.goal .tki{font-size:28px;width:36px}
 .medalw{position:relative;width:180px;margin:0 auto}.bx.taskdone .medalw{width:150px}.medalw .art{width:100%;height:auto}.mdi{position:absolute;left:0;right:0;top:62.5%;transform:translateY(-50%);text-align:center;font-size:56px;line-height:1}.bx.taskdone .mdi{font-size:46px}
+
+/* ===== odsłanianie Złotej Piłki ===== */
+.rvl{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.rvi{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left;font-size:16px;animation:fadein .5s both}
+.rvi span{flex:1;font-weight:700}.rvi small{display:block;font-weight:400;color:#b3cbb9;font-size:12px}
+.rvi.me{background:rgba(52,224,138,.22);border:1px solid rgba(52,224,138,.6)}.rvi.fr{background:rgba(90,176,255,.2);border:1px solid rgba(90,176,255,.5)}
+.rvi.top{font-size:20px;padding:14px;background:linear-gradient(135deg,rgba(255,209,92,.35),rgba(255,209,92,.1));border:1px solid rgba(255,209,92,.8);animation:zoomin .7s cubic-bezier(.2,1.4,.4,1) both}
+#reveal .lv{z-index:30}
