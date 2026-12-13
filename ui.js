@@ -389,7 +389,7 @@ function dailyCard(home){const t=dailyTask(),all=tGet(),done=!!all['daily:'+dayK
 function tasksScr(){const mine=(G&&G.tasks)||{},all=tGet(),n=TASKS.filter(t=>mine[t.id]).length;
  return `<h2>🎯 Zadania</h2><p class=lead>Odtwórz legendarne momenty piłki w swojej karierze. Gra sprawdza je sama po każdym sezonie.</p>${dailyCard(false)}
  <div class=card><h3>Ta kariera: ${n}/${TASKS.length}</h3><div class=pg><u style="width:${n/TASKS.length*100}%"></u></div></div>
- ${TASKS.map(t=>{const d=mine[t.id],ever=all[t.id];return `<div class="card tk1 ${d?'done':''}"><div class=tk><div class=tki>${d?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="lv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${d?`<p class=pl><b>Zaliczone w sezonie ${sy(d)}</b></p>`:ever?`<p class=mut>Zaliczone już w innej karierze (${ever}×)</p>`:''}</div></div></div>`;}).join('')}`;}
+ ${TASKS.map(t=>{const d=mine[t.id],ever=all[t.id];return `<div class="card tk1 ${d?'done':''}"><div class=tk><div class=tki>${d?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${d?`<p class=pl><b>Zaliczone w sezonie ${sy(d)}</b></p>`:ever?`<p class=mut>Zaliczone już w innej karierze (${ever}×)</p>`:''}</div></div></div>`;}).join('')}`;}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
 try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}

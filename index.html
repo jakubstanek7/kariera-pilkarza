@@ -194,8 +194,8 @@ nav button{font-size:12px}
 .card.daily.done{border-color:rgba(52,224,138,.6);background:linear-gradient(135deg,rgba(52,224,138,.2),rgba(20,40,29,.85) 60%)}
 .tk{display:flex;gap:12px;align-items:flex-start}.tki{font-size:34px;line-height:1;flex:none;width:44px;text-align:center}
 .card.tk1.done{border-color:rgba(52,224,138,.45);background:linear-gradient(135deg,rgba(52,224,138,.12),rgba(20,40,29,.8))}
-.lv{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
-.lv.l1{background:rgba(52,224,138,.2);color:#8ff0bf}.lv.l2{background:rgba(90,176,255,.2);color:#a9d4ff}.lv.l3{background:rgba(255,209,92,.2);color:#ffe08a}.lv.l4{background:rgba(255,107,107,.22);color:#ffb3b3}.lv.l5{background:rgba(200,120,255,.25);color:#e2b8ff}
+.tlv{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
+.tlv.l1{background:rgba(52,224,138,.2);color:#8ff0bf}.tlv.l2{background:rgba(90,176,255,.2);color:#a9d4ff}.tlv.l3{background:rgba(255,209,92,.2);color:#ffe08a}.tlv.l4{background:rgba(255,107,107,.22);color:#ffb3b3}.tlv.l5{background:rgba(200,120,255,.25);color:#e2b8ff}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -1046,7 +1046,7 @@ function dailyCard(home){const t=dailyTask(),all=tGet(),done=!!all['daily:'+dayK
 function tasksScr(){const mine=(G&&G.tasks)||{},all=tGet(),n=TASKS.filter(t=>mine[t.id]).length;
  return `<h2>🎯 Zadania</h2><p class=lead>Odtwórz legendarne momenty piłki w swojej karierze. Gra sprawdza je sama po każdym sezonie.</p>${dailyCard(false)}
  <div class=card><h3>Ta kariera: ${n}/${TASKS.length}</h3><div class=pg><u style="width:${n/TASKS.length*100}%"></u></div></div>
- ${TASKS.map(t=>{const d=mine[t.id],ever=all[t.id];return `<div class="card tk1 ${d?'done':''}"><div class=tk><div class=tki>${d?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="lv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${d?`<p class=pl><b>Zaliczone w sezonie ${sy(d)}</b></p>`:ever?`<p class=mut>Zaliczone już w innej karierze (${ever}×)</p>`:''}</div></div></div>`;}).join('')}`;}
+ ${TASKS.map(t=>{const d=mine[t.id],ever=all[t.id];return `<div class="card tk1 ${d?'done':''}"><div class=tk><div class=tki>${d?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${d?`<p class=pl><b>Zaliczone w sezonie ${sy(d)}</b></p>`:ever?`<p class=mut>Zaliczone już w innej karierze (${ever}×)</p>`:''}</div></div></div>`;}).join('')}`;}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
 try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}
