@@ -365,9 +365,14 @@ function pickEvents(G,S){const n=rand()<.55?1:rand()<.3?2:0,ids=Object.keys(EV).
  return out;}
 // ===== PUNKTY, OFERTY =====
 function autoAlloc(P,pts){const w=POS[P.pos].w;while(pts>0){let best=null,bv=-1;SK.forEach(([k])=>{const c=costOf(P.sk[k]);if(P.sk[k]>=99||c>pts)return;const v=(w[k]+.03)/c*(100-P.sk[k]);if(v>bv){bv=v;best=k;}});if(!best)break;pts-=costOf(P.sk[best]);P.sk[best]++;}P.ovr=ovrOf(P.sk,P.pos);return pts;}
-function genOffers(G){const P=G.p,C0=G.clubs[G.cid];const cl=G.cy||0;if(C0.lg==='u17')return acadOffers(G);
+function genOffers(G){const r=genOffersBase(G);return ensureOffers(G,r);}
+function ensureOffers(G,res){const P=G.p,C=G.clubs[G.cid];const have=new Set(res.map(o=>o.cid));let n=res.filter(o=>!o.stay).length;
+ if(n<3){const pool=G.clubs.filter(c=>!have.has(c.id)&&c.id!==C.id&&(c.lg!=='u17'||P.age<18)&&(LGBY[c.lg].c==='PL'||P.ovr>=66)).sort((a,b)=>Math.abs(a.s0-P.ovr)-Math.abs(b.s0-P.ovr));
+  for(const c of pool){if(n>=3)break;res.push({cid:c.id,role:roleOf(P,c),sal:salaryOf(c,P,G.agent),yrs:rint(1,4),buy:!!(res[0]&&res[0].ct)});have.add(c.id);n++;}}
+ return res;}
+function genOffersBase(G){const P=G.p,C0=G.clubs[G.cid];const cl=G.cy||0;if(C0.lg==='u17')return acadOffers(G);
  if(cl>1&&!G.wantOut){const st=G.S.st,rt=st.rn?st.rs/st.rn:6.5,perf=clamp(st.g/4+(rt-6.5)*3,0,8);const res=[{cid:C0.id,role:roleOf(P,C0),sal:salaryOf(C0,P,G.agent),yrs:cl-1,stay:true,ct:true}];
-  if(perf>=5&&P.age>=18){const ct=LGBY[C0.lg].t,c=G.clubs.filter(x=>x.id!==C0.id&&x.s0>C0.s0+2&&x.s0<=P.ovr+3&&Math.abs(LGBY[x.lg].t-ct)<=2&&LGBY[x.lg].c==='PL').sort((a,b)=>b.s0-a.s0)[0];if(c)res.push({cid:c.id,role:roleOf(P,c),sal:salaryOf(c,P,G.agent),yrs:rint(2,4),buy:true});}
+  genOffers0(G).filter(o=>!o.stay).forEach(o=>{o.buy=true;res.push(o);});
   return res;}
  return genOffers0(G);}
 function acadOffers(G){const P=G.p,C=G.clubs[G.cid],par=G.clubs.find(c=>c.lg!=='u17'&&c.name===C.name.replace(/ U17$/,''));

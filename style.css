@@ -150,3 +150,18 @@ td,th{font-size:14px}
 .card.win{text-align:center;border-color:rgba(255,209,92,.6);background:linear-gradient(160deg,rgba(255,209,92,.22),rgba(20,40,29,.9))}
 .card.win h1{color:var(--go);margin:4px 0}
 .wr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;margin-top:6px;background:rgba(255,255,255,.05);text-align:left}.wr span{flex:1}.wr.me{background:rgba(52,224,138,.18)}
+
+/* ===== mniejsze karty + strzałki ===== */
+.card.mini{padding:12px 14px;margin:8px 0}
+.card.pc.mini{gap:12px}
+.card.mini .ovr{width:58px;height:68px;border-radius:12px 12px 30px 30px}.card.mini .ovr b{font-size:26px}.card.mini .ovr small{font-size:8px}
+.card.mini .rvo{width:58px;height:58px}.card.mini .rvo small{font-size:8px}
+.nm{font-size:18px;font-weight:800;line-height:1.2}
+.ln1{font-size:15px;margin-top:2px}.ln2{font-size:13px;color:#b3cbb9}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips span{font-size:12px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid var(--ln);border-radius:999px;padding:2px 8px}
+.rvst{font-weight:800;font-size:14px;margin-top:3px}
+.mv{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:900;border-radius:12px;padding:4px 12px;margin-bottom:8px;letter-spacing:.02em}
+.mv b{font-size:14px}
+.mv.up{color:#04200f;background:linear-gradient(180deg,#4cf09d,#14b866)}
+.mv.dn{color:#fff;background:linear-gradient(180deg,#ff8a8a,#d64545)}
+.mv.eq{color:var(--tx);background:rgba(255,255,255,.1)}
