@@ -339,5 +339,5 @@ function lgMove(cid){const d=lvl(G.clubs[cid].lg)-lvl(clubOf().lg);
 // ===== TURNIEJ: grupy =====
 function ntCard(t,nt){const k=t.wc?'🌍':'🏆';
  return `<div class="card ntc"><h3>${k} ${esc(t.name)}</h3><div class=ntw>🥇 Mistrz: <b>${esc(t.winner)}</b></div><p class=mut>Finał: ${t.final.map(esc).join(' – ')}</p>
- ${nt?`<p class=lead>🇵🇱 Polska z Tobą: <b>${esc(nt.stage)}</b></p>`:t.pl?'<p class=mut>Polska grała bez Ciebie (brak powołania).</p>':'<p class=mut>Polska nie awansowała na turniej.</p>'}
+ ${nt?`<p class=lead>${flag("PL")} Polska z Tobą: <b>${esc(nt.stage)}</b></p>`:t.pl?'<p class=mut>Polska grała bez Ciebie (brak powołania).</p>':'<p class=mut>Polska nie awansowała na turniej.</p>'}
  <details${nt?' open':''}><summary>📋 Pokaż grupy (${t.groups.length})</summary><div class=ngr>${t.groups.map(g=>`<div class=ng><div class=ngh>Grupa ${g.n}</div><table><tr><th>#</th><th>Drużyna</th><th>M</th><th>Br</th><th>Pkt</th></tr>${g.rows.map((r,i)=>`<tr class="${r.id==='PL'?'me':''} ${i<2?'up':''}"><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.w+r.d+r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></div>`).join('')}</div><p class=mut>Zielony pasek = awans z grupy (2 pierwsze miejsca).</p></details></div>`;}
