@@ -50,7 +50,7 @@ async function initMP(){try{if(!(window.claude&&claude.use))return;
 function mpWorldSub(){try{if(!MP.ok||!G||!G.wcode)return;if(MP.wsub){try{MP.wsub();}catch(e){}}
  MP.wsub=MP.db.collection('wplayers').where('world','==',G.wcode).onSnapshot(s=>{MP.wl=s.docs.map(d=>d.data());mpGhosts();if(UI.tab==='rank'||UI.tab==='game')render();},()=>{});}catch(e){}}
 function mpGhosts(){if(!G)return;G.ghosts=G.wcode?MP.wl.filter(x=>x.uid!==MP.uid&&!x.ret).map(x=>({name:x.name+' 👤',pos:x.pos,ovr:x.ovr,age:x.age,club:x.club,y:x.y,t:x.t,h:x.h||{},my:x.my,mg:x.mg||{},inj:x.inj||null,injY:x.injY||null})):[];}
-const ACT=70000,WMAX=600000,isAct=x=>Date.now()-(x.t||0)<ACT;
+const ACT=70000,WMAX=120000,isAct=x=>Date.now()-(x.t||0)<ACT;
 setInterval(()=>{try{if(G&&G.p&&G.wcode&&MP.ok&&G.phase!=='retired')mpPublish();}catch(e){}},20000);
 function mpWait(){if(!G||!G.wcode||UI.nowait)return null;const now=Date.now();const l=(G.ghosts||[]).filter(x=>isAct(x)&&!(x.h&&x.h[G.year])&&x.y<=G.year);if(!l.length){UI.waitT=0;return null;}if(!UI.waitT)UI.waitT=now;if(now-UI.waitT>WMAX)return null;const w=l.sort((a,b)=>a.y-b.y)[0];return Object.assign({},w,{left:Math.max(0,Math.ceil((WMAX-(now-UI.waitT))/1000)),end:UI.waitT+WMAX});}
 
@@ -328,7 +328,7 @@ function roomCard(){const j=UI.join,r=UI.room;
 // ===== CZEKANIE: licznik =====
 function waitBanner(){if(!G||!G.wcode)return'';const now=Date.now(),me=mpWait();
  const ahead=(G.ghosts||[]).filter(x=>x.y>G.year&&now-(x.t||0)<600000);
- if(me)return `<div class="card wb"><div class=wbn>${cd(me.end)}</div><div><b>Czekasz na ${esc(me.name.replace(/ 👤$/,''))}</b><p class=mut>Gra ruszy, gdy skończy sezon ${sy(me.y)} i wybierze klub.</p>${Date.now()-UI.waitT>180000?'<button class="btn s sm" data-a=skipwait>Graj bez czekania</button>':''}</div></div>`;
+ if(me)return `<div class="card wb"><div class=wbn>${cd(me.end)}</div><div><b>Czekasz na ${esc(me.name.replace(/ 👤$/,''))}</b><p class=mut>Gra ruszy, gdy skończy sezon ${sy(me.y)} i wybierze klub.</p>${Date.now()-UI.waitT>60000?'<button class="btn s sm" data-a=skipwait>Graj bez czekania</button>':''}</div></div>`;
  if(ahead.length){const x=ahead.sort((a,b)=>a.t-b.t)[0];
   return `<div class="card wb hot"><div class=wbn>${cd(x.t+120000)}</div><div><b>${ahead.map(a=>esc(a.name.replace(/ 👤$/,''))).join(', ')} czeka na Ciebie!</b><p class=mut>Kliknij „Zagraj sezon”. Po czasie zagrają bez Ciebie.</p></div></div>`;}
  return '';}
@@ -529,7 +529,7 @@ function friendCards(){const fr=G&&G.wcode?(MP.wl||[]).filter(x=>x.uid!==MP.uid&
 function offWaitList(){if(!G||!G.wcode||G.phase!=='offers')return[];return (MP.wl||[]).filter(x=>x.uid!==MP.uid&&!x.ret&&isAct(x)&&!(x.by===G.year||x.y>G.year));}
 function offWait(){if(!G.wcode)return'';if(!UI.ow||UI.ow.y!==G.year)UI.ow={y:G.year,t0:Date.now()};const p=offWaitList();if(!p.length||Date.now()-UI.ow.t0>WMAX||UI.ow.skip)return'';
  setTimeout(()=>{if(UI.ow&&Date.now()-UI.ow.t0>WMAX)render();},WMAX+500-(Date.now()-UI.ow.t0));
- return `<h2>🔄 Okno transferowe</h2><div class="card wb"><div class=wbn>${cd(UI.ow.t0+WMAX)}</div><div><b>Czekamy, aż wszyscy zobaczą podsumowanie sezonu</b><p class=mut>Brakuje jeszcze: ${p.map(x=>esc(x.name)).join(', ')}. Transfery otworzą się wszystkim razem.</p>${Date.now()-UI.ow.t0>180000?'<button class="btn s sm" data-a=skipow>Nie czekaj dłużej</button>':''}</div></div>`;}
+ return `<h2>🔄 Okno transferowe</h2><div class="card wb"><div class=wbn>${cd(UI.ow.t0+WMAX)}</div><div><b>Czekamy, aż wszyscy zobaczą podsumowanie sezonu</b><p class=mut>Brakuje jeszcze: ${p.map(x=>esc(x.name)).join(', ')}. Transfery otworzą się wszystkim razem.</p>${Date.now()-UI.ow.t0>60000?'<button class="btn s sm" data-a=skipow>Nie czekaj dłużej</button>':''}</div></div>`;}
 
 // ===== IKONY TROFEÓW: każde inne =====
 function tIcon(t,i){t=t||'';return /^ZŁOTA PIŁKA/.test(t)?'🌟':/^Złota Piłka — miejsce/.test(t)?'🎖️':/^Mistrzostwo —/.test(t)?'🏆':/Liga Mistrzów/.test(t)?'⭐':/Liga Europy/.test(t)?'🔶':/Liga Konferencji/.test(t)?'🔷':/Mistrzostwa Świata/.test(t)?'🌍':/^Euro \d/.test(t)?'🛡️':/Król strzelców/.test(t)?'👟':/Piłkarz sezonu/.test(t)?'💫':/Puchar|Cup|Beker|Taça|Copa|Pokal|Coppa|Coupe/.test(t)?'🏅':(i||'🏆');}
