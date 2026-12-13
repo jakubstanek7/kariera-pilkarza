@@ -243,11 +243,12 @@ function euroPools(G){const cl=new Set(),el=new Set();BIG5.forEach(l=>ordered(G,
  const ecl=new Set();BIG5.forEach(l=>ordered(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ordered(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ordered(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
  return{cl:[...cl],el:[...el],ecl:[...ecl]};}
 function dby(S,C,oid,on){if(!(C.rv||[]).includes(oid))return;const m=S.m[S.m.length-1];m.derby=true;S.st.dby=(S.st.dby||0)+1;if(m.g>0){S.st.dg=(S.st.dg||0)+m.g;S.hl.push(`🔥 Gol w derbach z ${on}!`);}}
+function ghClub(x,y){return (x&&x.h&&x.h[y]&&x.h[y].club)||(x&&x.club);}
 function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null;
- G.clubs.forEach(c=>{c.s0=c.base+c.drift;c.form=gs('f'+G.year+c.name,2.2);c.str=c.s0+c.form;});{const hb={};hb[C.name]=P.ovr;if(WS)(G.ghosts||[]).forEach(x=>{hb[x.club]=Math.max(hb[x.club]||0,x.ovr||0);});G.clubs.forEach(c=>{if(hb[c.name])c.str+=Math.max(0,hb[c.name]-c.s0)*.08;});}(G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};(G.ghosts||[]).forEach(x=>{const h=x.h&&x.h[G.year];if(!h)return;const gc=G.clubs.find(c=>c.name===h.club);if(gc)gc.str+=Math.max(0,h.ovr-gc.s0)*.08;});
+ G.clubs.forEach(c=>{c.s0=c.base+c.drift;c.form=gs('f'+G.year+c.name,2.2);c.str=c.s0+c.form;});{const hb={};hb[C.name]=P.ovr;if(WS)(G.ghosts||[]).forEach(x=>{const xc=ghClub(x,G.year);hb[xc]=Math.max(hb[xc]||0,x.ovr||0);});G.clubs.forEach(c=>{if(hb[c.name])c.str+=Math.max(0,hb[c.name]-c.s0)*.08;});}(G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};(G.ghosts||[]).forEach(x=>{const h=x.h&&x.h[G.year];if(!h)return;const gc=G.clubs.find(c=>c.name===h.club);if(gc)gc.str+=Math.max(0,h.ovr-gc.s0)*.08;});
  const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
- S.hum={};if(WS)(G.ghosts||[]).forEach(x=>{(S.hum[x.club]=S.hum[x.club]||[]).push({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null});});
- S.mates=WS?(G.ghosts||[]).filter(x=>x.club===C.name).map(x=>({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null})):[];
+ S.hum={};if(WS)(G.ghosts||[]).forEach(x=>{const xc=ghClub(x,G.year);(S.hum[xc]=S.hum[xc]||[]).push({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null});});
+ S.mates=WS?(G.ghosts||[]).filter(x=>ghClub(x,G.year)===C.name).map(x=>({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null})):[];
  S.role=roleOf(P,C);S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){S.hot=Math.min(1.5,S.hot*1.25);S.tip=true;G.tipOn=false;}if(G.nextHot){S.hot=clamp(S.hot*G.nextHot,.6,1.5);S.hl.push(G.nextHot>1?'🔥 Wchodzisz w sezon z pewnością siebie':'🥶 Słabszy start sezonu');G.nextHot=null;}
  const rr=2*(L.sz-1);S.rr=rr;
  const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;S.goalPos=rank<=2?2:rank<=Math.ceil(L.sz/2)?Math.ceil(L.sz/2):L.sz-2;

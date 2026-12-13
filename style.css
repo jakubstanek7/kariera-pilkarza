@@ -254,3 +254,9 @@ details.hist summary{cursor:pointer;color:var(--go);font-size:13px;font-weight:7
 details.hist summary::-webkit-details-marker{display:none}
 details.hist p{font-size:13px;line-height:1.45;margin-top:6px}
 .tlv.l6{background:linear-gradient(90deg,#ffd15c,#ff9f43);color:#2a1600;font-weight:800}
+
+/* PWA: pasek statusu (black-translucent) nie zasłania góry */
+#app{padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+.toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
+
+.hrt{width:100%;border-collapse:collapse;font-size:14px}.hrt th{color:var(--mu);font-size:12px;font-weight:600;padding:4px 3px;text-align:center}.hrt td{padding:7px 3px;text-align:center;border-top:1px solid var(--ln)}.hrt td.hn{text-align:left}.hrt td.hn b{display:block;line-height:1.2}.hrt td.hn small{color:var(--mu);font-size:11.5px}.hrt tr.p1 td{background:rgba(255,209,92,.12)}.hrt tr.p2 td{background:rgba(200,210,220,.08)}.hrt tr.p3 td{background:rgba(205,127,50,.1)}
