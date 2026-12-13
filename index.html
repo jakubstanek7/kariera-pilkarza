@@ -1146,6 +1146,14 @@ const TASKS=[
  {id:'treble',i:'👑',t:'Potrójna korona',d:'W jednym sezonie: mistrzostwo, puchar kraju i Liga Mistrzów.',l:'Barcelona 2009, Bayern 2013 i 2020.',lv:4,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'},
  {id:'ballon23',i:'🥇',t:'Złota Piłka przed 23. urodzinami',d:'Wygraj Złotą Piłkę, mając najwyżej 22 lata.',l:'Ronaldo Nazário 1997, 21 lat.',lv:4,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age<=22},
  {id:'eurofinal',i:'🛡️',t:'Bohater Euro',d:'Strzel gola w finale Euro.',l:'Gole, które przechodzą do historii turnieju.',lv:4,ok:c=>c.ms.some(m=>isFinal(m,/^Euro \d/)&&m.g>0)},
+ {id:'invinc',i:'🛡️',t:'Niezwyciężeni',d:'Cały sezon ligowy bez porażki w jednej z 5 topowych lig.',l:'Arsenal 2003/04: 38 meczów bez porażki.',lv:5,ok:c=>{const L=c.ms.filter(m=>m.comp==='L');return BIG5.includes(c.L.id)&&L.length>=30&&L.every(m=>m.gf>=m.ga);}},
+ {id:'g60',i:'💥',t:'60 goli w sezonie',d:'Strzel 60 goli w jednym sezonie (wszystkie rozgrywki).',l:'Messi 2011/12: 73 gole dla Barcelony.',lv:5,ok:c=>c.st.g>=60},
+ {id:'balls5',i:'🌟',t:'Pięć Złotych Piłek',d:'Wygraj Złotą Piłkę 5 razy w jednej karierze.',l:'Cristiano Ronaldo 5, Messi aż 8.',lv:5,ok:c=>(c.G.p.balls||0)>=5},
+ {id:'g800',i:'🐐',t:'Klub 800',d:'Strzel 800 goli w karierze.',l:'Pełnoprawnie dokonali tego tylko Messi i Ronaldo.',lv:5,ok:c=>((c.G.p.cs||{}).g||0)>=800},
+ {id:'wchat',i:'🎆',t:'Hat-trick w finale mundialu',d:'Strzel 3 gole w finale Mistrzostw Świata.',l:'Mbappé 2022 i Geoff Hurst 1966.',lv:5,ok:c=>c.ms.some(m=>m.comp==='N'&&isFinal(m,/Mistrzostwa Świata/)&&m.g>=3)},
+ {id:'grand',i:'💎',t:'Wielki szlem',d:'W jednym sezonie: mistrzostwo, puchar kraju, Liga Mistrzów, turniej z Polską i Złota Piłka.',l:'Takiego sezonu nie miał nikt w historii.',lv:5,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'&&c.sum.nt&&c.sum.nt.won&&c.sum.ballon&&c.sum.ballon.won},
+ {id:'bToBall',i:'🪜',t:'Od Klasy B do Złotej Piłki',d:'Zacznij karierę w Klasie B i wygraj Złotą Piłkę.',l:'Podtytuł tej gry. Spróbuj go spełnić.',lv:5,ok:c=>c.hist.length&&c.hist[0].lg==='Klasa B'&&c.sum.ballon&&c.sum.ballon.won},
+ {id:'oldball',i:'👴',t:'Wieczny geniusz',d:'Wygraj Złotą Piłkę, mając co najmniej 35 lat.',l:'Stanley Matthews: pierwsza Złota Piłka w 1956 r., w wieku 41 lat.',lv:5,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age>=35},
  {id:'wcpl',i:'🌍',t:'Mistrz świata z Polską',d:'Wygraj Mistrzostwa Świata z reprezentacją Polski.',l:'Marzenie, którego nie spełniło żadne pokolenie.',lv:5,ok:c=>c.sum.nt&&c.sum.nt.won&&/Mistrzostwa Świata/.test(c.sum.nt.name)}];
 const LVL=['','Łatwe','Średnie','Trudne','Legendarne','Niemożliwe?'];
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
