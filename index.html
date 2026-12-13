@@ -1171,7 +1171,7 @@ function checkTasks(sum){try{const S=G.S,C=G.clubs[S.club]||clubOf(),L=LGBY[S.lg
  const lgClubs=G.clubs.filter(c=>c.lg===S.lg).sort((a,b)=>b.s0-a.s0),weak=lgClubs.findIndex(c=>c.id===S.club)>=lgClubs.length/2;
  const ctx={G,sum,S,st:sum.st,ms:S.m,hist:G.hist,age:G.p.age,L,weak};G.tasks=G.tasks||{};const all=tGet(),dt=dailyTask();
  TASKS.forEach(t=>{if(G.tasks[t.id])return;let ok=false;try{ok=!!t.ok(ctx);}catch(e){}if(!ok)return;
-  G.tasks[t.id]=sum.y;all[t.id]=(all[t.id]||0)+1;G.cab=G.cab||[];
+  G.tasks[t.id]=sum.y;const was=!!all[t.id];if(was&&!(t.id===dt.id&&!all['daily:'+dayKey()]))return;all[t.id]=1;G.cab=G.cab||[];
   const daily=t.id===dt.id;if(daily){all['daily:'+dayKey()]=1;}
   celebrate(daily?'⭐ ZADANIE DNIA WYKONANE!':'ZADANIE WYKONANE!',t.t,t.i,daily||t.lv>=4,{art:medalArt(t.i,daily?4:Math.min(5,t.lv)),story:t.h?('📜 '+t.h.w+' — '+t.h.s):t.l,task:true});mpEmit('zalicza zadanie: '+t.i+' '+t.t);});
  tSet(all);}catch(e){}}
@@ -1179,7 +1179,7 @@ function dailyCard(home){const t=dailyTask(),all=tGet(),done=!!all['daily:'+dayK
  return `<div class="card daily ${done?'done':''}"><h3>⭐ Zadanie dnia · ${new Date().toLocaleDateString('pl-PL')}</h3><div class=tk><div class=tki>${t.i}</div><div><div class=nm>${esc(t.t)}</div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}</div></div>${done?'<p class=pl><b>✅ Zaliczone dzisiaj! Wróć jutro po nowe.</b></p>':`<p class=mut>Zalicz w dowolnej karierze dzisiaj. ${home?'Zalicza się samo, gdy dokonasz tego w karierze.':''}</p>`}</div>`;}
 function tasksScr(){const all=tGet();
  return `<h2>🎯 Zadania</h2><p class=lead>Legendarne momenty piłki do powtórzenia. Nic nie wybierasz: graj karierę, a gra sama zaliczy zadanie, gdy go dokonasz.</p>${dailyCard(false)}
- ${[['🇵🇱 Polskie legendy',TASKS.filter(t=>t.pl)],['👑 Rekordy nie do pobicia',TASKS.filter(t=>t.lv===6)],['🌍 Światowe momenty',TASKS.filter(t=>!t.pl&&t.lv!==6)]].map(([hd,LL])=>'<h3 style="margin-top:16px">'+hd+'</h3>'+LL.map(t=>{const ever=all[t.id];return `<div class="card tk1 ${ever?'done':''}"><div class=tk><div class=tki>${ever?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}${ever?`<p class=pl><b>Wykonane ${ever}×</b></p>`:''}</div></div></div>`;}).join('')).join('')}
+ ${[['🇵🇱 Polskie legendy',TASKS.filter(t=>t.pl)],['👑 Rekordy nie do pobicia',TASKS.filter(t=>t.lv===6)],['🌍 Światowe momenty',TASKS.filter(t=>!t.pl&&t.lv!==6)]].map(([hd,LL])=>'<h3 style="margin-top:16px">'+hd+'</h3>'+LL.map(t=>{const ever=all[t.id];return `<div class="card tk1 ${ever?'done':''}"><div class=tk><div class=tki>${ever?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="tlv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}${ever?`<p class=pl><b>✅ Wykonane</b></p>`:''}</div></div></div>`;}).join('')).join('')}
  <button class="btn s" data-a=taskback>Wróć</button>`;}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
