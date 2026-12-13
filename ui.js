@@ -215,8 +215,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.a==='tbstop'){UI.tb.stop=t.checked;return;}if(t.dataset.a==='nowait'){UI.nowait=t.checked;render();return;}if(t.dataset.a==='reg'){UI.cr.region=t.value;return;}if(t.dataset.a==='acad'){UI.cr.acad=t.value.replace(/ U17$/,'');return;}if(t.dataset.a==='clg'){UI.cr.clg=t.value;return;}if(t.dataset.a==='cstart'){UI.cr.cstart=t.checked;return;}
  if(t.dataset.a==='lgsel'){UI.sel.lg=t.value;render();}if(t.dataset.a==='lgsel2'){UI.sel.lg=t.value;UI.sel.club=null;render();}if(t.dataset.a==='clsel'){UI.sel.club=+t.value;render();}});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name=e.target.value;if(i==='wc')UI.cr.code=e.target.value;if(i==='tw'){UI.cr.town=e.target.value;const h=$('#twh');if(h)h.textContent=townHint(e.target.value);}});
-try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}
-UI.screen='home';render();initMP();
+
 
 // ===== SYMULACJA WAŻNYCH MECZÓW NA ŻYWO =====
 const LIVE={on:false,seen:{}};
@@ -391,3 +390,7 @@ function tasksScr(){const mine=(G&&G.tasks)||{},all=tGet(),n=TASKS.filter(t=>min
  return `<h2>🎯 Zadania</h2><p class=lead>Odtwórz legendarne momenty piłki w swojej karierze. Gra sprawdza je sama po każdym sezonie.</p>${dailyCard(false)}
  <div class=card><h3>Ta kariera: ${n}/${TASKS.length}</h3><div class=pg><u style="width:${n/TASKS.length*100}%"></u></div></div>
  ${TASKS.map(t=>{const d=mine[t.id],ever=all[t.id];return `<div class="card tk1 ${d?'done':''}"><div class=tk><div class=tki>${d?'✅':t.i}</div><div style="flex:1"><div class=nm>${esc(t.t)} <span class="lv l${t.lv}">${LVL[t.lv]}</span></div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${d?`<p class=pl><b>Zaliczone w sezonie ${sy(d)}</b></p>`:ever?`<p class=mut>Zaliczone już w innej karierze (${ever}×)</p>`:''}</div></div></div>`;}).join('')}`;}
+
+// ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
+try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}
+UI.screen='home';render();initMP();
