@@ -253,7 +253,7 @@ function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null
  const rr=2*(L.sz-1);S.rr=rr;
  const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;S.goalPos=rank<=2?2:rank<=Math.ceil(L.sz/2)?Math.ceil(L.sz/2):L.sz-2;
  S.goalTxt=rank<=2?'walka o czołówkę':rank<=Math.ceil(L.sz/2)?'górna połowa tabeli':'utrzymanie';
- const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1)*((G.items||{}).diet?.75:1);
+ const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1);
  if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:true};S.hl.push('🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){const sv=rand()<.15;S.inj={s:rint(0,rr-4),d:sv?rint(20,30):rint(3,14),sv};S.hl.push(sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
  // ligi
  const pools=euroPools(G);const eu=pools.cl.includes(C.id)?'CL':pools.el.includes(C.id)?'EL':pools.ecl.includes(C.id)?'ECL':null;
@@ -346,11 +346,10 @@ function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((avg-6.5)*5),-3,8):0);
  if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
- if(G.items&&G.items.tr){tot+=2;lines.push(['Trener personalny',2]);}if(G.items&&G.items.psy){tot+=1;lines.push(['Psycholog sportowy',1]);}
  if(age>=31){const f=age>=34?.45:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}tot=Math.min(tot,50);sum.pts={tot:Math.max(tot,4),lines};
  sum.dev=naturalDev(P);
  // finanse i statystyki
- const sal0=salaryOf(C,P,G.agent),prem=Math.round((st.g*1+st.a*.5)*Math.max(0,C.s0-28)*35),img=Math.round(valOf(P)*.02*imgMult(G)),biz=Math.round(bizInc(G)),sal=sal0+prem+img+biz;P.money+=sal;P.vmod=(P.vmod&&P.vmod<1)?Math.min(1,P.vmod+.12):1;sum.biz=biz;sum.sal=sal;sum.sal0=sal0;sum.prem=prem;sum.img=img;
+ const sal0=salaryOf(C,P,G.agent),prem=Math.round((st.g*1+st.a*.5)*Math.max(0,C.s0-28)*35),img=Math.round(valOf(P)*.02*imgMult(G)),sal=sal0+prem+img;P.money+=sal;P.vmod=(P.vmod&&P.vmod<1)?Math.min(1,P.vmod+.12):1;sum.sal=sal;sum.sal0=sal0;sum.prem=prem;sum.img=img;
  const cs=P.cs;cs.m+=st.m;cs.g+=st.g;cs.a+=st.a;cs.cs+=st.cs;cs.min+=st.min;
  G.hist.push({y:S.year,club:C.name,lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,rt:avg,ovr:P.ovr});P.peak=Math.max(P.peak,P.ovr);
  sum.ovr1=P.ovr;
@@ -375,9 +374,6 @@ function makeNews(G,sum){const P=G.p,n=[],st=sum.st,nm=P.name.split(' ').slice(-
 const EV={
 acl:{w:2,cond:G=>G.p.age>=18&&G.p.ovr>=50,t:'🚑 Zerwane więzadło krzyżowe',x:'Na treningu coś chrupnęło. Diagnoza: poważna kontuzja kolana, czeka Cię operacja.',o:[['Prywatna klinika (−60 tys. €)',G=>{const c=Math.min(60000,G.p.money);G.p.money-=c;G.nextInj={d:rint(14,22)};G.p.vmod=.85;return 'Wrócisz szybciej, ale tracisz część sezonu. Wartość rynkowa −15%.';}],['Rehabilitacja w klubie',G=>{G.nextInj={d:rint(26,34)};G.p.vmod=.7;return 'Długa przerwa, prawie cały sezon bez gry. Wartość rynkowa −30%.';}]]},
 slumpval:{w:3,cond:G=>G.p.age>=19&&G.p.ovr>=52,t:'📉 Wartość rynkowa leci w dół',x:'Seria słabych występów i plotki o konflikcie. Portale obniżają Twoją wycenę.',o:[['Trenuj więcej',G=>{G.p.vmod=.8;G.pend.pts+=2;return 'Wartość −20% (wróci z czasem), +2 punkty.';}],['Zmień agenta PR (−20 tys. €)',G=>{const c=Math.min(20000,G.p.money);G.p.money-=c;G.p.vmod=.9;return 'Wartość tylko −10%.';}]]},
-bizboom:{w:3,cond:G=>bizInc(G)>0&&G.items&&(G.items.biz1||G.items.biz2||G.items.biz3||G.items.biz4||G.items.biz5),t:'🏪 Twój biznes kwitnie',x:'Interes idzie świetnie, klienci walą drzwiami i oknami.',o:[['Reinwestuj',G=>{G.bizMod=Math.min(2,(G.bizMod||1)+.15);return 'Przychody z biznesów +15% na stałe.';}],['Wypłać premię',G=>{const v=Math.round(bizInc(G)*1.5);G.p.money+=v;return `Dostajesz ${fmtE(v)} extra.`;}]]},
-bizbust:{w:2,cond:G=>G.items&&(G.items.biz1||G.items.biz2||G.items.biz3||G.items.biz4||G.items.biz5),t:'⚠️ Kłopoty w biznesie',x:'Wspólnik narobił długów, kontrola skarbowa. Interes się sypie.',o:[['Pokryj straty',G=>{const c=Math.min(Math.round(G.p.money*.25),400000);G.p.money-=c;return `Tracisz ${fmtE(c)}, biznes ocalony.`;}],['Zamknij najsłabszy biznes',G=>{const k=['biz1','biz2','biz3','biz4','biz5'].find(x=>G.items[x]);if(k)delete G.items[k];return 'Biznes zamknięty. Tracisz inwestycję, ale ratujesz resztę.';}]]},
-scam:{w:2,cond:G=>G.p.money>=300000,t:'🕵️ „Pewna inwestycja”',x:'Znajomy namawia Cię na super okazję: podwoisz kasę w pół roku.',o:[['Zainwestuj część',G=>{const win=rand()<.35,v=Math.round(G.p.money*.2);if(win){G.p.money+=v;return `Udało się! +${fmtE(v)}.`;}G.p.money-=v;return `Oszustwo. Tracisz ${fmtE(v)}.`;}],['Odmów grzecznie',G=>'Zostajesz przy bezpiecznych oszczędnościach.']]},
 family:{w:2,cond:G=>G.p.age>=22,t:'💍 Życie prywatne',x:'Dziewczyna chce wspólnego domu i planuje ślub. Wydatki i emocje.',o:[['Wesele roku (−80 tys. €)',G=>{const c=Math.min(80000,G.p.money);G.p.money-=c;G.pend.pts+=3;return 'Szczęśliwy i skupiony: +3 punkty.';}],['Skromnie, bez szumu',G=>{G.pend.pts+=1;return '+1 punkt, oszczędzasz.';}]]},
 sponsor:{w:3,cond:G=>G.p.ovr>=48,t:'💰 Oferta sponsorska',x:'Lokalna marka chce Cię w swojej kampanii.',o:[['Podpisz umowę',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.3);G.p.money+=v;return `Dostajesz ${fmtE(v)} extra.`;}],['Odrzuć i skup się na treningu',G=>{G.pend.pts+=3;return '+3 punkty umiejętności.';}]]},
 mentor:{w:3,cond:G=>G.p.age<=24,t:'🧠 Mentor z klubu',x:'Doświadczony kolega z szatni bierze Cię pod skrzydła.',o:[['Super!',G=>{G.pend.pts+=4;return '+4 punkty umiejętności.';}]]},
@@ -389,7 +385,7 @@ physio:{w:2,cond:G=>true,t:'💆 Nowy fizjoterapeuta',x:'Klub zatrudnił świetn
 conflict:{w:2,cond:(G,S)=>S.role!=='gwiazda',t:'😠 Spór z trenerem',x:'Chcesz grać więcej. Trener ma inne zdanie.',o:[['Pracuj ciężej w ciszy',G=>{G.pend.pts+=2;return '+2 punkty za charakter.';}],['Zażądaj transferu',G=>{G.wantOut=true;return 'Klub wystawi Cię na listę transferową — więcej ofert.';}]]},
 nominutes:{w:6,cond:(G,S)=>S.role==='rezerwa'||(S.role==='rotacja'&&S.st.min<900),t:'🪑 Nie masz minut',x:'Siedzisz na ławce albo na trybunach. Trener Cię nie widzi w składzie.',o:[['Poproś o transfer',G=>{G.wantOut=true;return 'Klub wystawi Cię na listę transferową — więcej ofert.';}],['Zostań i walcz o skład',G=>{G.pend.pts+=2;G.p.sk.phy=Math.min(99,G.p.sk.phy+1);return '+2 punkty i Siła +1 za dodatkową pracę.';}]]},
 fight:{w:2,cond:G=>G.p.age>=17,t:'🗯 Kłótnia z trenerem',x:'Po meczu doszło do ostrej wymiany zdań w szatni.',o:[['Przeproś trenera',G=>{G.pend.pts-=1;return 'Atmosfera uratowana. −1 punkt.';}],['Postaw na swoim',G=>{G.pend.pts-=3;G.wantOut=true;return 'Trener Cię skreślił: −3 punkty, ale pojawią się oferty innych klubów.';}]]},
-slump:{w:3,cond:(G,S)=>S.st.rn>=10&&S.st.rs/S.st.rn<6.4,t:'📉 Kryzys formy',x:'Nic Ci nie wychodzi. Kibice zaczynają gwizdać.',o:[['Psycholog sportowy',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.1);G.p.money=Math.max(0,G.p.money-v);G.pend.pts+=3;return `Wydajesz ${fmtE(v)}, ale odzyskujesz pewność: +3 punkty.`;}],['Przeczekaj',G=>{G.pend.pts-=1;return '−1 punkt, forma wróci sama… może.';}]]},
+slump:{w:3,cond:(G,S)=>S.st.rn>=10&&S.st.rs/S.st.rn<6.4,t:'📉 Kryzys formy',x:'Nic Ci nie wychodzi. Kibice zaczynają gwizdać.',o:[['Wyjedź na obóz treningowy',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.1);G.p.money=Math.max(0,G.p.money-v);G.pend.pts+=3;return `Wydajesz ${fmtE(v)}, ale odzyskujesz pewność: +3 punkty.`;}],['Przeczekaj',G=>{G.pend.pts-=1;return '−1 punkt, forma wróci sama… może.';}]]},
 sickness:{w:2,cond:G=>true,t:'🤒 Grypa przed sezonem',x:'Rozłożyła Cię choroba w środku okresu przygotowawczego.',o:[['Wylecz się do końca',G=>{G.nextHot=.95;return 'Wracasz zdrowy, ale z małymi zaległościami.';}],['Trenuj na lekach',G=>{if(rand()<.4){G.nextInj={d:rint(4,9)};return 'Organizm się zbuntował: krótka kontuzja na start.';}G.pend.pts+=2;return 'Przetrwałeś: +2 punkty.';}]]},
 penalty:{w:2,cond:(G,S)=>S.st.g>=5,t:'🎯 Kto strzela karne?',x:'Trener szuka nowego wykonawcy rzutów karnych.',o:[['Biorę to na siebie',G=>{if(rand()<.7){G.nextHot=1.1;G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return 'Jesteś egzekutorem: Strzały +1 i lepsza forma.';}G.nextHot=.94;return 'Pudło w sparingu, presja Cię dopadła. Słabszy start.';}],['Niech strzela kapitan',G=>'Nic się nie zmienia.']]},
 documentary:{w:1,cond:G=>G.p.ovr>=70,t:'🎬 Film dokumentalny',x:'Platforma streamingowa chce nakręcić dokument o Twojej karierze.',o:[['Zgadzam się',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.4);G.p.money+=v;G.p.vmod=Math.max(G.p.vmod||1,1.08);return `${fmtE(v)} i rozgłos: wartość +8%.`;}],['Nie, prywatność ważniejsza',G=>{G.pend.pts+=2;return '+2 punkty, spokojna głowa.';}]]},
@@ -405,7 +401,6 @@ captain:{w:2,cond:(G,S)=>G.p.age>=24&&S.role==='gwiazda',t:'©️ Opaska kapitan
 hattrickball:{w:2,cond:(G,S)=>S.st.g>=15,t:'⚽ Piłka z hat-tricka',x:'Kibice nazywają Cię maszyną do goli. Gazety piszą o Tobie na okładkach.',o:[['Licytacja na cele charytatywne',G=>{G.pend.pts+=2;G.nextHot=1.08;return 'Kibice Cię kochają: +2 punkty i lepsza forma.';}],['Zostaw na pamiątkę',G=>{G.pend.pts+=1;return '+1 punkt.';}]]},
 bigclub:{w:2,cond:(G,S)=>G.p.ovr>=68&&G.p.age<=29,t:'📞 Telefon z wielkiego klubu',x:'Dyrektor sportowy topowego klubu pyta Twojego agenta, czy jesteś na sprzedaż.',o:[['Daj znać, że jestem zainteresowany',G=>{G.wantOut=true;G.pend.pts-=1;G.p.vmod=Math.max(G.p.vmod||1,1.1);return 'Więcej ofert w oknie transferowym, wartość +10%. Klub jest niezadowolony: −1 punkt.';}],['Jestem lojalny wobec klubu',G=>{G.pend.pts+=3;return 'Kibice to doceniają: +3 punkty.';}]]},
 heat:{w:2,cond:G=>G.p.age>=20,t:'🌡️ Upał i zmęczenie',x:'Sezon był morderczy, organizm odmawia posłuszeństwa. Lekarz radzi odpoczynek.',o:[['Odpocznij 2 tygodnie',G=>{G.p.money=Math.max(0,G.p.money-Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.05));G.pend.pts+=1;return 'Wracasz świeży: +1 punkt, mniejsza premia.';}],['Graj dalej na zmęczeniu',G=>{if(rand()<.5){G.nextInj={d:rint(6,12)};return 'Organizm nie wytrzymał: kontuzja na start sezonu.';}G.pend.pts+=2;return 'Udało się przetrwać: +2 punkty.';}]]},
-diet:{w:2,cond:G=>G.p.age>=18,t:'🥗 Dietetyk',x:'Klubowy dietetyk proponuje nowy plan żywienia. Wymaga dyscypliny.',o:[['Wchodzę w to',G=>{G.p.sk.sta=Math.min(99,G.p.sk.sta+2);G.p.sk.phy=Math.min(99,G.p.sk.phy+1);return 'Kondycja +2, Siła +1.';}],['Pizza zostaje',G=>{G.p.sk.sta=Math.max(20,G.p.sk.sta-1);return 'Kondycja −1.';}]]},
 bet:{w:1,cond:G=>G.p.age>=18,t:'🎲 Propozycja ustawienia meczu',x:'Podejrzany typ oferuje dużą kasę za „słabszy” występ.',o:[['Zgłoś to do związku',G=>{G.pend.pts+=4;G.p.vmod=Math.max(G.p.vmod||1,1.05);return 'Jesteś bohaterem mediów: +4 punkty, wartość +5%.';}],['Odmów i zapomnij',G=>{G.pend.pts+=1;return '+1 punkt za uczciwość.';}]]},
 coach:{w:3,cond:G=>G.p.age>=17,t:'🔄 Nowy trener',x:'Klub zwolnił trenera. Nowy szkoleniowiec ma swoje pomysły na skład.',o:[['Przekonaj go na treningach',G=>{if(rand()<.6){G.pend.pts+=3;G.nextHot=1.1;return 'Trener Cię polubił: +3 punkty i lepsza forma.';}G.nextHot=.92;return 'Nie przekonałeś go. Słabszy start sezonu.';}],['Poproś o odejście',G=>{G.wantOut=true;return 'Więcej ofert w oknie transferowym.';}]]},
 fans:{w:2,cond:(G,S)=>S.st.rn>=10&&S.st.rs/S.st.rn>=7.3,t:'🎵 Kibice mają o Tobie piosenkę',x:'Cały stadion śpiewa Twoje nazwisko. Ciarki na plecach.',o:[['Dziękuję, kibice!',G=>{G.pend.pts+=2;G.nextHot=1.08;return '+2 punkty, pewność siebie rośnie.';}]]},
@@ -453,9 +448,28 @@ function applyOffer(G,i){const o=G.offers[i];G.cy=o.yrs;if(o.tip)G.tipOn=true;G.
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 const careerScore=x=>Math.round((x.balls||0)*100+(x.titles||0)*12+(x.g||0)*.3+(x.a||0)*.15+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
-const SHOP=[['car1','🚗','Używane auto',20000,.03,'+3% do przychodów z reklam'],['watch','⌚','Luksusowy zegarek',90000,.04,'+4% do reklam'],['car2','🏎','Sportowe auto',250000,.08,'+8% do reklam'],['flat','🏙','Apartament',400000,.08,'+8% do reklam'],['house','🏡','Dom z basenem',1500000,.12,'+12% do reklam'],['tr','🏋','Trener personalny',60000,0,'+2 punkty umiejętności co sezon'],['diet','🥗','Dietetyk sportowy',40000,0,'−25% szans na kontuzję'],['psy','🧠','Psycholog sportowy',50000,0,'+1 punkt co sezon i mniejsze ryzyko kryzysu'],
-['inv','📈','Fundusz inwestycyjny',500000,0,'+40 tys. € co sezon (bezpieczny)',40000],['biz1','☕','Kawiarnia w rodzinnym mieście',150000,0,'+25 tys. € co sezon',25000],['biz2','🏋️','Siłownia',400000,0,'+70 tys. € co sezon',70000],['biz3','🍕','Restauracja',800000,0,'+150 tys. € co sezon',150000],['biz4','⚽','Własna akademia piłkarska',2000000,.02,'+350 tys. € co sezon i +2% do reklam',350000],['biz5','🏨','Hotel nad morzem',6000000,0,'+1,1 mln € co sezon',1100000],['yacht','🛥','Jacht',3000000,.10,'+10% do reklam'],['jet','✈️','Prywatny odrzutowiec',12000000,.15,'+15% do reklam']];
-const bizInc=G=>SHOP.reduce((t,x)=>t+(x[6]&&(G.items||{})[x[0]]?x[6]*(x[0]==='inv'?1:(G.bizMod||1)):0),0);
+const SHOP=[
+ ['car1','🚗','Używane auto',20000,.03],
+ ['watch','⌚','Zegarek',90000,.04],
+ ['car2','🏎️','Sportowe auto',250000,.08],
+ ['flat','🏙️','Apartament',400000,.08],
+ ['house','🏡','Dom z basenem',1500000,.12],
+ ['yacht','🛥️','Jacht',3000000,.10],
+ ['jet','✈️','Prywatny odrzutowiec',12000000,.15]
+];
+// Return the original price once when continuing a career from the old shop.
+function upgradeShop(G){
+ const removed={tr:60000,diet:40000,psy:50000,inv:500000,biz1:150000,biz2:400000,biz3:800000,biz4:2000000,biz5:6000000};
+ G.items=G.items||{};
+ for(const [id,price] of Object.entries(removed)){
+   if(!G.items[id])continue;
+   G.p.money+=price;
+   delete G.items[id];
+ }
+ delete G.bizMod;
+ if(G.ev)G.ev=G.ev.filter(id=>EV[id]);
+ if(G.phase==='events'&&!G.ev?.length)G.phase='alloc';
+}
 const imgMult=G=>1+SHOP.reduce((s,x)=>s+((G.items||{})[x[0]]?x[4]:0),0);
 function retire(G){const P=G.p;G.phase='retired';G.career={name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G){ // sezon -> podsumowanie -> eventy -> punkty
