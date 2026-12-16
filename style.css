@@ -260,3 +260,61 @@ details.hist p{font-size:13px;line-height:1.45;margin-top:6px}
 .toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
 
 .hrt{width:100%;border-collapse:collapse;font-size:14px}.hrt th{color:var(--mu);font-size:12px;font-weight:600;padding:4px 3px;text-align:center}.hrt td{padding:7px 3px;text-align:center;border-top:1px solid var(--ln)}.hrt td.hn{text-align:left}.hrt td.hn b{display:block;line-height:1.2}.hrt td.hn small{color:var(--mu);font-size:11.5px}.hrt tr.p1 td{background:rgba(255,209,92,.12)}.hrt tr.p2 td{background:rgba(200,210,220,.08)}.hrt tr.p3 td{background:rgba(205,127,50,.1)}
+:root{--bg:#081514;--c:#102523;--c2:#193632;--ln:#285047;--ac:#56edac;--go:#ffcf70;--mu:#abc5bd}
+body{background:radial-gradient(ellipse at top,#163c34,transparent 520px),var(--bg)}
+.card{box-shadow:0 6px 20px #0002;padding:15px;border-radius:18px}
+.pc,.balance,.wallet{background:linear-gradient(115deg,#164839,#102523 80%);border-color:#36765d}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:focus-visible{outline:3px solid white;outline-offset:2px}
+.wallet{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--tx);border:1px solid #36765d;flex-wrap:wrap}
+.wallet strong,.balance strong,.casino h3{color:var(--go)}
+.balance strong{font-size:clamp(20px,6vw,30px);font-variant-numeric:tabular-nums}
+.casino{text-align:center;background:radial-gradient(ellipse at top,#4b344d,#201e30 75%);border-color:#786049;margin-bottom:22px}
+.casino .mut{color:#d3ccdb;margin:10px auto}
+.dice{display:flex;justify-content:center;gap:12px;margin:14px}
+.dice span{display:grid;place-items:center;width:66px;height:66px;background:#fff2d6;color:#302338;border-radius:14px;font:54px/1 "Segoe UI Symbol",sans-serif;box-shadow:0 4px #d4ae71}
+
+/* Stadion */
+:root{--bg:#060e17;--c:#101f2c;--c2:#192f3e;--ln:#294050;--mu:#a9bfce;--tx:#f3f8fc;--ac:#74f6bd;--ac2:#38dca4}
+body{background:radial-gradient(ellipse at 30% 0,#10443688,transparent 520px),repeating-linear-gradient(120deg,#ffffff02 0 1px,transparent 1px 42px),var(--bg);background-attachment:fixed}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(16px,5vw,28px);border:1px solid #53edb266;border-radius:24px;background:linear-gradient(113deg,#0c212b 32%,#12655a 75%,#9afa88);box-shadow:0 12px 40px #0004}
+.hero svg{position:absolute;height:106%;width:43%;top:-3%;right:-2%;z-index:-1;filter:drop-shadow(0 10px 12px #03151d80)}
+.hero h1,.marquee{font:italic 1000 clamp(36px,10.6vw,60px)/.93 'Arial Black',system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.065em;text-shadow:0 4px #05162355;margin:16px 0}
+.hero em{color:#bcff60}
+.eyebrow,.hero p{font-size:clamp(11px,3vw,14px);font-weight:700}
+.eyebrow{letter-spacing:.18em;color:var(--ac)}
+.card{background:linear-gradient(135deg,#162b38,#0e1c29);box-shadow:inset 0 1px #ffffff08,0 8px 20px #0002}
+.card.pc,.balance{background:repeating-linear-gradient(115deg,#ffffff03 0 12px,transparent 12px 26px),linear-gradient(115deg,#155247,#102433);border-color:#397467}
+.balance{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.balance h3{margin:0}
+.btn:not(.s,.g,.wallet){background:linear-gradient(110deg,#baff69,#54edb7);box-shadow:0 5px 16px #68ef9821}
+.btn.s,.grid div,input,select,.seg{background:#091824;border-color:var(--ln)}
+nav{background:#091724f5;box-shadow:0 6px 26px #0009}
+nav button.on,.seg button.on{background:#21453f;color:#a6ffcf}
+.sk u,.pg u{background:linear-gradient(90deg,#20c9b0,#baff69)}
+th{background:#07152188}
+tr.me td{color:#adffda}
+.card:has(>table){overflow-x:auto}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+.card.casino{--light:#62ffc6;--shade:#105553;background:radial-gradient(ellipse at 50% 35%,var(--shade),#0b1323 76%);border:1px solid var(--light);box-shadow:inset 0 0 24px #ffffff08,0 12px 38px #0005;padding:clamp(10px,3.8vw,22px)}
+.casino.theme1{--light:#ff94ec;--shade:#702282}
+.casino.theme2{--light:#ffda79;--shade:#7b3525}
+.casino.theme3{--light:#a0bdff;--shade:#314990}
+.casino h3{color:var(--light);letter-spacing:.22em;margin:4px 0 16px}
+.games,.bets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.games button,.bets button{font:700 clamp(12px,3.3vw,15px) system-ui;color:#e3edf6;background:#070c1eaa;border:1px solid #ffffff26;border-radius:11px;padding:11px 1px;cursor:pointer}
+.casino [aria-pressed=true]{color:#091626;background:var(--light);border-color:transparent}
+.bets button:disabled{opacity:.42;cursor:default}
+.marquee{font-size:clamp(30px,8vw,44px);color:white;text-shadow:0 0 20px var(--light);margin:24px 0 18px}
+.marquee i{color:var(--light)}
+.reels{--size:clamp(74px,21vw,116px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;border-radius:20px;background:#070d19;border:2px solid var(--light);box-shadow:0 0 20px #0005}
+.reels>div{height:var(--size);overflow:hidden;border-radius:11px;background:linear-gradient(#b8b2c4,#fffdf1 26% 74%,#c2bbcb)}
+.reels span{height:var(--size);display:grid;place-items:center;font-size:calc(var(--size)*.57);line-height:1}
+.spinning>div>div{animation:rollReel calc(.65s + var(--i)*.22s) cubic-bezier(.15,.55,.3,1) both}
+@keyframes rollReel{0%{transform:translateY(0)}40%{filter:blur(3px)}100%{transform:translateY(calc(-6 * var(--size)))}}
+.outcome{font-size:17px;font-weight:800;margin-top:16px}
+.outcome.won{color:var(--light);animation:pop .4s}
+.casino .mut{font-size:13px;line-height:1.55}
+.bets{margin:16px 0 10px}
+.casino .btn.g{margin-bottom:2px;background:linear-gradient(110deg,#fff1ad,#ffbc4c);font-size:18px}
+@media(max-width:440px){.bets{grid-template-columns:repeat(2,1fr)}.hero svg{right:-5%;width:41%}}

@@ -66,7 +66,53 @@ const sy=y=>`${y}/${String(y+1).slice(2)}`;
 const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b>${d?`<small class="${d>0?'pl':'mi'}">${d>0?'+':''}${d}</small>`:''}</div>`;
 const clubOf=()=>G.clubs[G.cid];
 function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(P.name)}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span></div></div></div>`;}
-function shopScr(){const P=G.p;return `<h2>🛒 Sklep i styl życia</h2><div class=card><p>Majątek: <b>${fmtE(P.money)}</b></p><p class=mut>Reklamy i premie dają przychód co sezon (zależny od wartości rynkowej i golach). Luksus podnosi dochód z reklam, a sztab pomaga w rozwoju.</p></div>${SHOP.map(x=>{const own=(G.items||{})[x[0]];return `<div class=card><h3>${x[1]} ${x[2]}</h3><p class=mut>${x[5]}</p><p>${fmtE(x[3])}</p>${own?'<p>✅ Kupione</p>':`<button class="btn ${P.money>=x[3]?'':'s'}" data-a=buy data-k=${x[0]} ${P.money>=x[3]?'':'disabled'}>Kup</button>`}</div>`;}).join('')}<button class="btn s" data-a=back>Wróć</button>`;}
+const walletE=n=>n.toLocaleString('pl-PL')+' €';
+const stakes=[100,1000,10000,100000];
+function playDice(player,bet){
+ if(!stakes.includes(bet)||!(player.money>=bet))return null;
+ const roll=()=>1+Math.floor(Math.random()*6);
+ const left=roll(),right=roll();
+ const delta=left===right?4*bet:-bet;
+ player.money+=delta;
+ return {left,right,delta};
+}
+const machines=[
+ {name:'Derby',icons:['⚽','🥅','👟','🏟️','🧤','🏆'],triple:8},
+ {name:'Neon',icons:['🍒','🍋','🍇','🍉','🔔','⭐','💎','7️⃣'],triple:14},
+ {name:'Royal',icons:['👑','💍','🏆','💎','💰','⚜️','🪙','⌚','🍾','⭐'],triple:20}
+];
+function spinSlots(player,bet,machine){
+ if(!machine||!stakes.includes(bet)||!(player.money>=bet))return null;
+ const reels=Array.from({length:3},()=>machine.icons[Math.floor(Math.random()*machine.icons.length)]);
+ const count=new Set(reels).size;
+ const mult=count===1?machine.triple:count===2?2:0;
+ const delta=bet*(mult-1);
+ player.money+=delta;
+ return {reels,delta,mult};
+}
+function casinoScr(){
+ const m=machines[UI.machine],r=UI.roll,busy=UI.spinning;
+ const die=n=>n?String.fromCodePoint(0x267f+n):'·';
+ const icons=r?.reels||m?.icons.slice(0,3);
+ const result=r?(r.delta>0?'Zysk +':'Strata ')+walletE(r.delta):'';
+ return `<section class="card casino theme${UI.machine}">
+ <h3>★ &nbsp; Klub nocny &nbsp; ★</h3>
+ <div class="games">${[...machines,{name:'Kości'}].map((x,i)=>`<button data-a=machine data-k=${i} aria-pressed="${UI.machine===i}" ${busy?'disabled':''}>${x.name}</button>`).join('')}</div>
+ ${m?`<div class="marquee">${m.name} <i>×${m.triple}</i></div>
+ <div class="reels ${busy?'spinning':''}" aria-hidden="true">${icons.map((icon,i)=>`<div><div style="--i:${i}">${(busy?[...m.icons.slice(0,6),icon]:[icon]).map(v=>`<span>${v}</span>`).join('')}</div></div>`).join('')}</div>`:
+ `<div class="dice" aria-hidden="true"><span>${die(r?.left)}</span><span>${die(r?.right)}</span></div>`}
+ <div class="outcome ${!busy&&r?.delta>0?'won':''}" role=status>${busy?'Losowanie…':r?`<small>${m?r.reels.join(' '):r.left+' i '+r.right}</small> ${result}`:m?'Traf parę lub trzy takie same':'Traf dublet'}</div>
+ <p class=mut>${m?`Para ×2 · Trójka ×${m.triple} · Symboli: ${m.icons.length}`:'Dublet ×5 · Szansa 1/6'}<br>Wypłata zawiera stawkę. Brak trafienia oznacza jej utratę.</p>
+ <div class=bets>${stakes.map(b=>`<button data-a=stake data-bet=${b} aria-pressed="${UI.bet===b}" ${busy||G.p.money<b?'disabled':''}>${walletE(b)}</button>`).join('')}</div>
+ <button class="btn g" data-a=wager ${busy||G.p.money<UI.bet?'disabled':''}>${busy?'Losowanie…':G.p.money<100?'Minimum 100 €':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(UI.bet)}</button>
+ </section>`;
+}
+function shopScr(){
+ const P=G.p;
+ return `<button class="btn sm s" data-a=back>‹ Kariera</button>
+ <div class="card balance"><h3>Saldo zawodnika</h3><strong>${UI.spinning?"••• €":walletE(P.money)}</strong></div>
+ ${casinoScr()}
+ <h2>Sklep i styl życia</h2><p class=mut>Luksus zwiększa dochody z reklam, a sztab pomaga w rozwoju.</p>${SHOP.map(x=>{const own=(G.items||{})[x[0]];return `<div class=card><h3>${x[1]} ${x[2]}</h3><p class=mut>${x[5]}</p><p>${fmtE(x[3])}</p>${own?'<p>✅ Kupione</p>':`<button class="btn ${P.money>=x[3]?'':'s'}" data-a=buy data-k=${x[0]} ${P.money>=x[3]?'':'disabled'}>Kup</button>`}</div>`;}).join('')}<button class="btn s" data-a=back>Wróć</button>`;}
 function cmpCard(){if(!G)return '';const P=G.p,me={name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,g:P.cs.g,a:P.cs.a,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
  const src=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid);const o=src.slice().sort((a,b)=>careerScore(b)-careerScore(a))[0];
  if(!o)return `<div class=card><h3>⚖️ Porównanie karier</h3><p class=mut>Nikt inny jeszcze nie gra. Wpiszcie ten sam kod świata przy nowej karierze.</p></div>`;
@@ -80,7 +126,16 @@ function overlay(){if(!UI.celeb.length)return'';const c=UI.celeb[0];const still=
  if(c.task)return `<div class="ov${still}">${cf}<div class="bx taskdone">${c.art}<div class=lgt>${c.t}</div><h2>${esc(c.sub||'')}</h2><p class=mut>💬 ${esc(c.story||'')}</p><button class=btn data-a=cel>Super!</button></div></div>`;
  return `<div class="ov${still}">${cf}<div class=bx><div class=big>${c.icon}</div><h2>${c.t}</h2><p>${c.sub||''}</p><button class=btn data-a=cel>Super!</button></div></div>`;}
 // ===== EKRANY =====
-function home(){const h=hofGet();return `<h1>⚽ Kariera Piłkarza</h1><p class=lead>Od Klasy B do Złotej Piłki. Graj sam albo ze znajomymi we wspólnym świecie.</p>${roomCard()}
+function home(){const h=hofGet();return `<header class=hero>
+ <div class=eyebrow>● &nbsp; TRYB KARIERY</div>
+ <h1>Kariera<br><em>Piłkarza</em></h1>
+ <p>Od Klasy B do Złotej Piłki</p>
+ <svg viewBox="0 0 200 240" aria-hidden="true">
+ <g fill="none" stroke="currentColor" stroke-width="2" opacity=".4" transform="rotate(22 100 120)">
+ <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
+ <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
+ <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Galeria sław</h3>${h.map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.g} goli · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<h3 style="margin-top:18px">🎯 Zadania</h3>${dailyCard(true)}<button class="btn s" data-a=tasksopen>🎯 Zobacz wszystkie zadania (${TASKS.length})</button><h3 style="margin-top:18px">🏆 Ranking karier</h3><div class=card>${homeRank()}</div>`;}
 function townHint(t){t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
@@ -96,7 +151,7 @@ function create(){const c=UI.cr,cu=custGet();return `<h2>Stwórz piłkarza</h2><
  <button class=btn data-a=start>Rozpocznij karierę</button><button class="btn s" data-a=home>Wróć</button>`;}
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><div class=row><button class="btn s" data-a=xfer>🔄 Zmień klub</button><button class="btn s" data-a=xcut>✂️ Rozwiąż kontrakt</button></div><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}</div>${stats()}`;}
+ ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button><button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><div class=row><button class="btn s" data-a=xfer>🔄 Zmień klub</button><button class="btn s" data-a=xcut>✂️ Rozwiąż kontrakt</button></div><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}</div>${stats()}`;}
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div><div><b>${g}</b><small>gole</small></div><div><b>${a}</b><small>asysty</small></div><div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
  ${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${mateGoals(m)}${m.inj?'🩹 kontuzja':m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g):''}${m.a?'🅰️'.repeat(m.a):''} ocena ${m.r.toFixed(1)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
@@ -147,7 +202,7 @@ function worldRank(){const me=G&&G.p?{name:G.p.name,sub:'Twoja kariera (w trakci
 // ===== RENDER =====
 function render(){let h='';const inGame=!!G&&G.phase;
  if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='tasks')h=tasksScr();else if(UI.tab==='rank')h=rankScr();
- else{const f={hub,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?f():UI.sub==='xfer'?xferScr():f();}
+ else{const f={hub,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():UI.sub==='xfer'?xferScr():f();}
  const nav=G&&G.p&&UI.screen!=='home'&&UI.screen!=='create'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
  const cl=app.querySelector('select');app.innerHTML=(UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:'')+h+nav+overlay();const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),y=UI.sk===k?(UI.sy||0):0;UI.sk=k;window.scrollTo(0,y);}
 function startPlay(){UI.play={i:0};clearInterval(UI.tm);UI.tm=setInterval(()=>{if(!UI.play||UI.tab!=='game'||UI.celeb.length||LIVE.on)return;if(liveCheck())return;UI.play.i++;if(UI.play.i>=G.S.m.length)clearInterval(UI.tm);const y=window.scrollY;render();window.scrollTo(0,y);},90);}
@@ -190,18 +245,31 @@ function act(a,d,el){
  go(UI.cr.region,cu);break;}
  case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
- case'shop':break;
- case'tasksopen':UI.screen='tasks';window.scrollTo(0,0);break;
- case'taskpick':{let n=[1,2,3].find(k=>!loadN(k));if(!n){UI.toast='Wszystkie 3 zapisy zajęte — usuń jeden na ekranie startowym';setTimeout(()=>{UI.toast='';render();},3500);break;}act('new',{n:String(n)});UI.cr.task=d.k;break;}
- case'taskback':UI.screen='home';break;
- case'xfer':if(!G.xf||G.xf.y!==G.year)G.xf={y:G.year,offers:anyOffers(G,false)};UI.sub='xfer';save();break;
- case'xcut':if(UI.cutAsk!==G.year){UI.cutAsk=G.year;UI.toast='Kliknij jeszcze raz „Rozwiąż kontrakt”, żeby potwierdzić';setTimeout(()=>{UI.toast='';render();},3500);break;}UI.cutAsk=null;G.xf={y:G.year,offers:anyOffers(G,true),free:true};UI.sub='xfer';save();break;
- case'xpick':{const o=G.xf&&G.xf.offers[+d.i];if(o){const old=clubOf().name;G.cid=o.cid;G.cy=o.yrs;G.xf=null;UI.sub=null;UI.sel={lg:clubOf().lg,club:null};save();mpPublish();mpEmit('przechodzi z '+old+' do '+clubOf().name);UI.toast='✍️ Podpisano kontrakt: '+clubOf().name;setTimeout(()=>{UI.toast='';render();},3500);}break;}
- case'xback':if(G.xf&&G.xf.free){UI.toast='Jesteś wolnym zawodnikiem — wybierz nowy klub';setTimeout(()=>{UI.toast='';render();},3000);break;}UI.sub=null;break;
- case'room':UI.room='P'+Math.random().toString(36).slice(2,8).toUpperCase();break;
- case'share':shareLink(d.c);break;
- case'joinnew':{let n=[1,2,3].find(k=>!loadN(k));if(!n){UI.toast='Wszystkie 3 zapisy zajęte — usuń jeden, żeby dołączyć';setTimeout(()=>{UI.toast='';render();},3500);break;}act('new',{n:String(n)});UI.cr.code=d.c;UI.join=null;break;}
- case'buy':{const x=SHOP.find(y=>y[0]===d.k);if(x&&G.p.money>=x[3]&&!G.items[x[0]]){G.p.money-=x[3];G.items[x[0]]=true;save();UI.toast=x[1]+' '+x[2]+' — kupione!';setTimeout(()=>{UI.toast='';render();},2500);}break;}
+ case'shop':UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
+ case'machine':
+   if(!UI.spinning&&[0,1,2,3].includes(+d.k)){UI.machine=+d.k;UI.roll=null;}
+   break;
+ case'stake':
+   if(!UI.spinning&&stakes.includes(+d.bet)&&G.p.money>=+d.bet)UI.bet=+d.bet;
+   break;
+ case'wager':{
+   if(UI.sub!=='shop'||G.phase!=='hub'||UI.spinning)break;
+   const result=UI.machine===3?playDice(G.p,UI.bet):spinSlots(G.p,UI.bet,machines[UI.machine]);
+   if(!result)break;
+   UI.roll=result;
+   if(G.p.money<UI.bet)UI.bet=100;
+   save();
+   if(result.reels&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+     UI.spinning=true;
+     setTimeout(()=>{
+       if(UI.roll!==result)return;
+       UI.spinning=false;
+       if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
+     },1150);
+   }
+   break;
+ }
+  case'buy':{const x=SHOP.find(y=>y[0]===d.k);if(x&&G.p.money>=x[3]&&!G.items[x[0]]){G.p.money-=x[3];G.items[x[0]]=true;if(G.p.money<UI.bet)UI.bet=100;save();UI.toast=x[1]+' '+x[2]+' — kupione!';setTimeout(()=>{UI.toast='';render();},2500);}break;}
  case'play':if(G.p.age>=45){retire(G);hofAdd(G.career);mpPublish(true);UI.sub=null;save();break;}if(mpWait()){UI.toast='Poczekaj na '+mpWait().name;render();setTimeout(()=>{UI.toast='';render();},2500);break;}UI.waitT=0;beginSeason();break;
  case'skip':{const nb=nextBig(UI.play.i);if(nb>=0){UI.play.i=nb;}else{UI.play.i=G.S.m.length;clearInterval(UI.tm);}break;}
  case'sum':toSummary();break;
