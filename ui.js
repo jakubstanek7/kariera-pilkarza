@@ -241,7 +241,31 @@ function turbo(n,stop){const rows=[],log=[];let note='';
 function act(a,d,el){
  switch(a){
  case'cel':UI.celeb.shift();break;
- case'new':UI.slot=+d.n;UI.screen='create';UI.cr={name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:UI.join||'',town:'',task:null};break;
+ case'room':
+   UI.room=Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>n.toString(16).padStart(2,'0')).join('');
+   UI.join=null;
+   break;
+ case'closeRoom':
+   UI.room=UI.join=null;
+   if(location.search.includes('pokoj=')){
+     const url=new URL(location.href);
+     url.searchParams.delete('pokoj');
+     history.replaceState(null,'',url);
+   }
+   break;
+ case'share':shareLink(d.c);return;
+ case'joinnew':
+ case'new':{
+   const slot=a==='joinnew'?[1,2,3].find(n=>!loadN(n)?.p):+d.n;
+   if(!slot){
+     UI.toast='Wszystkie 3 zapisy są zajęte. Zwolnij miejsce, żeby dołączyć.';
+     setTimeout(()=>{UI.toast='';render();},4500);
+     break;
+   }
+   UI.slot=slot;
+   UI.screen='create';UI.cr={name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:a==='joinnew'?d.c:'',town:'',task:null};
+   break;
+ }
  case'del':UI.dl=+d.n;break;case'del2':delN(+d.n);UI.dl=0;break;
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
@@ -405,11 +429,11 @@ function xferScr(){const f=G.xf&&G.xf.free,P=G.p;return `<h2>${f?'✂️ Kontrak
 // ===== POKÓJ ZE ZNAJOMYMI (link) =====
 const roomUrl=c=>'https://karierapilkarza.pl/?pokoj='+encodeURIComponent(c);
 function shareLink(c){const url=roomUrl(c),txt='Zagraj ze mną w Karierę Piłkarza! Pokój: '+c;
- if(navigator.share){navigator.share({title:'Kariera Piłkarza',text:txt,url}).catch(()=>{});return;}
+ if(navigator.share){navigator.share({title:'Kariera Piłkarza',text:txt,url}).catch(e=>{if(e.name!=='AbortError')prompt('Skopiuj link i wyślij znajomym:',url);});return;}
  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{UI.toast='📋 Link skopiowany — wyślij go znajomym';render();setTimeout(()=>{UI.toast='';render();},3500);}).catch(()=>{prompt('Skopiuj link i wyślij znajomym:',url);});}
 function roomCard(){const j=UI.join,r=UI.room;
- if(j)return `<div class="card room"><h3>📨 Zaproszenie</h3><p class=big2>Pokój <b>${esc(j)}</b></p><p>Znajomy zaprasza Cię do wspólnego świata. Stwórz zawodnika i grajcie razem.</p><button class="btn g" data-a=joinnew data-c="${esc(j)}">⚽ Dołącz do pokoju</button></div>`;
- if(r)return `<div class="card room"><h3>🌍 Twój pokój</h3><p class=big2>Kod: <b>${esc(r)}</b></p><p class=mut>${esc(roomUrl(r))}</p><button class="btn g" data-a=share data-c="${esc(r)}">📤 Wyślij link znajomym</button><button class=btn data-a=joinnew data-c="${esc(r)}">⚽ Stwórz swojego zawodnika w pokoju</button></div>`;
+ if(j)return `<div class="card room"><h3>📨 Zaproszenie</h3><p class=big2>Pokój <b>${esc(j)}</b></p><p>Znajomy zaprasza Cię do wspólnego świata. Stwórz zawodnika i grajcie razem.</p><button class="btn g" data-a=joinnew data-c="${esc(j)}">⚽ Dołącz do pokoju</button><button class="btn s" data-a=closeRoom>Wróć</button></div>`;
+ if(r)return `<div class="card room"><h3>🌍 Twój pokój</h3><p class=big2>Kod: <b>${esc(r)}</b></p><p class=mut>${esc(roomUrl(r))}</p><button class="btn g" data-a=share data-c="${esc(r)}">📤 Wyślij link znajomym</button><button class=btn data-a=joinnew data-c="${esc(r)}">⚽ Stwórz swojego zawodnika w pokoju</button><button class="btn s" data-a=closeRoom>Wróć</button></div>`;
  return `<div class="card room"><h3>👥 Graj ze znajomymi</h3><p>Stwórz pokój i wyślij link. Każdy, kto wejdzie z linku, gra w tym samym świecie.</p><button class="btn g" data-a=room>➕ Stwórz pokój</button></div>`;}
 
 // ===== CZEKANIE: licznik =====
