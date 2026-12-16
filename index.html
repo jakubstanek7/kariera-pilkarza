@@ -1204,7 +1204,7 @@ function xferScr(){const f=G.xf&&G.xf.free,P=G.p;return `<h2>${f?'✂️ Kontrak
  ${f?'':'<button class="btn s" data-a=xback>Wróć — zostaję</button>'}`;}
 
 // ===== POKÓJ ZE ZNAJOMYMI (link) =====
-const roomUrl=c=>location.origin+location.pathname+'?pokoj='+encodeURIComponent(c);
+const roomUrl=c=>'https://karierapilkarza.pl/?pokoj='+encodeURIComponent(c);
 function shareLink(c){const url=roomUrl(c),txt='Zagraj ze mną w Karierę Piłkarza! Pokój: '+c;
  if(navigator.share){navigator.share({title:'Kariera Piłkarza',text:txt,url}).catch(()=>{});return;}
  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{UI.toast='📋 Link skopiowany — wyślij go znajomym';render();setTimeout(()=>{UI.toast='';render();},3500);}).catch(()=>{prompt('Skopiuj link i wyślij znajomym:',url);});}
