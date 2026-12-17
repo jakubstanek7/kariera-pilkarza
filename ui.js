@@ -18,9 +18,18 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
     load();const iv=setInterval(load,20000);
     return ()=>{alive=false;clearInterval(iv);sb.removeChannel(ch);};}};}
  const db={collection:c=>query(c,null),
+  async saveWorld(code,data,previous){
+   const row={coll:'worlds',id:code,world:code,data,updated_at:new Date(Math.max(Date.now(),previous?Date.parse(previous)+1:0)).toISOString()};
+   const docs=sb.from('docs');
+   const write=previous?docs.update(row).eq('coll','worlds').eq('id',code).eq('updated_at',previous):docs.insert(row);
+   const result=await write.select('id');
+   if(result.error?.code==='23505')return false;
+   if(result.error)throw result.error;
+   return result.data.length===1;
+  },
   doc(path){const [coll,id]=path.split('/');return {
    set:d=>sb.from('docs').upsert({coll,id,world:d&&d.world!=null?String(d.world):null,data:d,updated_at:new Date().toISOString()}).then(({error})=>{if(error)throw error;}),
-   get:()=>sb.from('docs').select('data').eq('coll',coll).eq('id',id).maybeSingle().then(({data,error})=>{if(error)throw error;return {exists:!!data,data:()=>data&&data.data};})};}};
+   get:()=>sb.from('docs').select('data,updated_at').eq('coll',coll).eq('id',id).maybeSingle().then(({data,error})=>{if(error)throw error;return {exists:!!data,stamp:data?.updated_at,data:()=>data&&data.data};})};}};
  const user={id:async()=>uid};
  const ch=sb.channel('kp-room',{config:{presence:{key:uid},broadcast:{self:true}}});const hs={},ph=[];let joined=false,pend=null;
  ch.on('broadcast',{event:'feed'},m=>(hs.feed||[]).forEach(f=>f(m.payload)));ch.on('broadcast',{event:'live'},m=>(hs.live||[]).forEach(f=>f(m.payload)));
@@ -47,7 +56,7 @@ async function initMP(){try{if(!(window.claude&&claude.use))return;
  if(room){room.on('feed',m=>{const d=m&&m.data?m.data:m;if(!d||!d.t)return;MP.feed.unshift(d);MP.feed=MP.feed.slice(0,30);if(!G||!G.p||d.n!==G.p.name){UI.toast='📣 '+d.n+' '+d.t;setTimeout(()=>{UI.toast='';render();},5000);}render();});
   room.onPeers(p=>{MP.peers=p;if(UI.tab==='rank'&&UI.rk==='mp')render();});mpPresence();}
  if(G&&G.p)mpPublish();}catch(e){MP.err=String(e);}}
-function mpWorldSub(){try{if(!MP.ok||!G||!G.wcode)return;if(MP.wsub){try{MP.wsub();}catch(e){}}
+function mpWorldSub(){try{if(MP.wsub)MP.wsub();MP.wsub=null;MP.wl=[];if(!MP.ok||!G||!G.wcode)return;
  MP.wsub=MP.db.collection('wplayers').where('world','==',G.wcode).onSnapshot(s=>{MP.wl=s.docs.map(d=>d.data());mpGhosts();if(UI.tab==='rank'||UI.tab==='game')render();},()=>{});}catch(e){}}
 function mpGhosts(){if(!G)return;G.ghosts=G.wcode?MP.wl.filter(x=>x.uid!==MP.uid&&!x.ret).map(x=>({name:x.name+' 👤',pos:x.pos,ovr:x.ovr,age:x.age,club:x.club,y:x.y,t:x.t,h:x.h||{},my:x.my,mg:x.mg||{},inj:x.inj||null,injY:x.injY||null})):[];}
 const ACT=70000,WMAX=120000,isAct=x=>Date.now()-(x.t||0)<ACT;
@@ -149,17 +158,17 @@ function home(){const h=hofGet();return `<header class=hero>
  <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Galeria sław</h3>${h.map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.g} goli · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<h3 style="margin-top:18px">🎯 Zadania</h3>${dailyCard(true)}<button class="btn s" data-a=tasksopen>🎯 Zobacz wszystkie zadania (${TASKS.length})</button><h3 style="margin-top:18px">🏆 Ranking karier</h3><div class=card>${homeRank()}</div>`;}
-function townHint(t){t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
+function townHint(t){if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
  if(ex){const r=REGIONS[ex[1]],i=r.towns.indexOf(ex[0]),near=[];for(let d=1;d<=5;d++)near.push(r.towns[(i+d)%r.towns.length]);return '✅ '+ex[0]+' — '+r.n+'. Rywale z okolicy: '+near.join(', ')+'. Klub dostaniesz losowo.';}
  const sg=all.filter(([x])=>x.toLowerCase().startsWith(t.toLowerCase())).slice(0,5).map(([x])=>x);return sg.length?'Podpowiedzi: '+sg.join(', '):'Tej miejscowości nie mam na liście — wpiszę ją jako Twoje miasto, a okolicę dobiorę z wybranego regionu.';}
 function create(){const c=UI.cr,cu=custGet();return `<h2>Stwórz piłkarza</h2><div class=card><p class=mut>Imię i nazwisko</p><input id=nm value="${esc(c.name)}" maxlength=24 placeholder="np. Jan Kowalski"></div>
  <div class=card><p class=mut>Pozycja</p><div class=seg>${['ATT','MID','DEF'].map(k=>`<button class="${c.pos===k?'on':''}" data-a=pos data-k=${k}>${POS[k].n}</button>`).join('')}</div></div>
- <div class=card><p class=mut>📍 Skąd zaczynasz? Wpisz miasto lub wieś — dostaniesz klub z tej miejscowości, a rywalami będą kluby z okolicy.</p><input id=tw list=twl value="${esc(c.town||'')}" maxlength=30 placeholder="np. Trzcianka"><datalist id=twl>${[...new Set(Object.values(REGIONS).flatMap(r=>r.towns))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist><p class=mut id=twh style="margin-top:6px">${townHint(c.town||'')}</p></div>
- <div class=card><p class=mut>🎓 Start w akademii — zacznij jako junior w drużynie U17 dużego klubu (liga CLJ U17). Od 17 lat możesz przejść do pierwszej drużyny.</p><select data-a=acad><option value=''>— nie, zaczynam w lokalnym klubie —</option>${ACAD.map(n=>`<option ${c.acad===n?'selected':''}>${n} U17</option>`).join('')}</select></div>
+ <div class=card><p class=mut>📍 Wpisz miasto lub wieś</p><input id=tw list=twl value="${esc(c.town||'')}" maxlength=30 placeholder="np. Trzcianka"><datalist id=twl>${[...new Set(Object.values(REGIONS).flatMap(r=>r.towns))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist><p class=mut id=twh style="margin-top:6px">${townHint(c.town||'')}</p></div>
+ <div class=card id=academy ${c.code?"hidden":""}><p class=mut>🎓 Start w akademii — zacznij jako junior w drużynie U17 dużego klubu (liga CLJ U17). Od 17 lat możesz przejść do pierwszej drużyny.</p><select data-a=acad><option value=''>— nie, zaczynam w lokalnym klubie —</option>${ACAD.map(n=>`<option ${c.acad===n?'selected':''}>${n} U17</option>`).join('')}</select></div>
  <div class=card><p class=mut>Region — stąd pochodzą nazwy lokalnych klubów z niższych lig</p><select data-a=reg>${Object.entries(REGIONS).map(([k,r])=>`<option value=${k} ${k===c.region?'selected':''}>${r.n}</option>`).join('')}</select></div>
- <div class=card><p class=mut>🌍 Wspólny świat — wpiszcie ten sam kod (np. nazwa), a będziecie grać w jednym świecie: te same kluby, ligi, puchary i gwiazdy; kolega/koleżanka gra w Waszej lidze jako zawodnik drużyny. Zostaw puste, by grać solo.</p><input id=wc value="${esc(c.code)}" maxlength=20 placeholder="kod świata, np. kasia-jakub"></div>
+ <div class=card><p class=mut>🌍 Wpiszcie ten sam kod pokoju, żeby wylosować wspólny klub. Zostaw puste, żeby grać solo.</p><input id=wc value="${esc(c.code)}" maxlength=20 placeholder="kod świata, np. kasia-jakub"></div>
  <div class=card><p>Punkty startowe: <b>${c.left}</b></p>${SK.map(([k,n])=>{const sk=baseSkills(c.pos,c.ex);return `<div class=al><span>${n}</span><button data-a=cm data-k=${k}>−</button><div class=v>${sk[k]}</div><button data-a=cp data-k=${k}>+</button></div>`;}).join('')}<p class=mut>Start: 16 lat. Ocena początkowa ${ovrOf(baseSkills(c.pos,c.ex),c.pos)}.</p></div>
- <button class=btn data-a=start>Rozpocznij karierę</button><button class="btn s" data-a=home>Wróć</button>`;}
+ <button class=btn data-a=start>${c.code?"Przejdź do poczekalni":"Rozpocznij karierę"}</button><button class="btn s" data-a=home>Wróć</button>`;}
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
  ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><div class=row><button class="btn s" data-a=xfer>🔄 Zmień klub</button><button class="btn s" data-a=xcut>✂️ Rozwiąż kontrakt</button></div><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
@@ -212,9 +221,9 @@ function worldRank(){const me=G&&G.p?{name:G.p.name,sub:'Twoja kariera (w trakci
  <div class=card><h3>Ostatni plebiscyt Złotej Piłki</h3>${G&&G.rank?G.rank.map((c,i)=>`<p class="${c.you?'pl':''}">${i+1}. ${esc(c.name)} <span class=mut>${esc(c.club)}</span></p>`).join(''):'<p class=mut>Pierwszy plebiscyt po sezonie.</p>'}</div>`;}
 // ===== RENDER =====
 function render(){let h='';const inGame=!!G&&G.phase;
- if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='tasks')h=tasksScr();else if(UI.tab==='rank')h=rankScr();
+ if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='tasks')h=tasksScr();else if(UI.tab==='rank')h=rankScr();
  else{const f={hub,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():UI.sub==='xfer'?xferScr():f();}
- const nav=G&&G.p&&UI.screen!=='home'&&UI.screen!=='create'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
+ const nav=G&&G.p&&UI.screen!=='home'&&UI.screen!=='create'&&UI.screen!=='lobby'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
  const cl=app.querySelector('select');app.innerHTML=(UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:'')+h+nav+overlay();const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),y=UI.sk===k?(UI.sy||0):0;UI.sk=k;window.scrollTo(0,y);}
 function startPlay(){UI.play={i:0};clearInterval(UI.tm);UI.tm=setInterval(()=>{if(!UI.play||UI.tab!=='game'||UI.celeb.length||LIVE.on)return;if(liveCheck())return;UI.play.i++;if(UI.play.i>=G.S.m.length)clearInterval(UI.tm);const y=window.scrollY;render();window.scrollTo(0,y);},90);}
 function beginSeason(){G.S=runSeason(G);G.phase='playing';save();startPlay();}
@@ -239,6 +248,7 @@ function turbo(n,stop){const rows=[],log=[];let note='';
  mpPublish(G.phase==='retired');mpPresence();
  UI.tbr={rows,log:log.slice(-14),note:note||`Przewinięto ${rows.length} sezon(y).`};UI.sub=G.phase==='retired'?null:'tbres';save();}
 function act(a,d,el){
+ if(UI.connecting)return;
  switch(a){
  case'cel':UI.celeb.shift();break;
  case'room':
@@ -274,11 +284,21 @@ function act(a,d,el){
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;
  case'cm':if((UI.cr.ex[d.k]||0)>0){UI.cr.ex[d.k]--;UI.cr.left++;}break;
- case'start':{const nm=($('#nm')?$('#nm').value:UI.cr.name).trim()||'Gracz',cn='',town=($('#tw')?$('#tw').value:'').trim().slice(0,30),code=($('#wc')?$('#wc').value:UI.cr.code).trim().toLowerCase().replace(/[^a-z0-9ąćęłńóśźż_-]/g,'');let cu=[];
- const rgn=town?(Object.keys(REGIONS).find(k=>REGIONS[k].towns.some(t=>t.toLowerCase()===town.toLowerCase()))||UI.cr.region):UI.cr.region;UI.cr.region=rgn;const go=(region,customs,wtown)=>{G=newCareer(nm,UI.cr.pos,UI.cr.ex,{region,customs,code:code||null,town:(wtown!==undefined?wtown:town)||null,st:town||null,startCustom:cn&&UI.cr.cstart?cn:null,acad:UI.cr.acad||null});autoAlloc(G.p,UI.cr.left);G.goal=UI.cr.task||null;UI.screen='game';UI.tab='game';UI.sel={lg:G.clubs[G.cid].lg,club:null};UI.sub=null;save();mpWorldSub();mpPublish();mpPresence();render();};
- if(code&&MP.ok){UI.toast='Łączę ze światem '+code+'…';render();MP.db.doc('worlds/'+code).get().then(s=>{UI.toast='';if(s.exists){const w=s.data();go(w.region,w.customs||[],w.town||null);UI.toast='Dołączono do świata '+code;}else{MP.db.doc('worlds/'+code).set({region:UI.cr.region,customs:cu,town:town||null,by:nm,t:Date.now()}).catch(()=>{});go(UI.cr.region,cu);UI.toast='Utworzono świat '+code;}setTimeout(()=>{UI.toast='';render();},4000);}).catch(()=>{UI.toast='Nie udało się połączyć — gram solo.';go(UI.cr.region,cu);setTimeout(()=>{UI.toast='';render();},4000);});break;}
- go(UI.cr.region,cu);break;}
- case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
+ case'start':{
+   const player=UI.cr;
+   const nm=($('#nm')?.value??player.name).trim()||'Gracz';
+   const town=($('#tw')?.value??player.town).trim().replace(/\s+/g,' ').slice(0,30);
+   const code=($('#wc')?.value??player.code).trim().toLowerCase().replace(/[^a-z0-9ąćęłńóśźż_-]/g,'');
+   const region=Object.keys(REGIONS).find(k=>REGIONS[k].towns.some(t=>t.toLowerCase()===town.toLowerCase()))||player.region;
+   if(!code){startPlayer({town,region},nm,null);break;}
+   if(!town||/[<>&]/.test(town)){lobbyNotice('Wpisz swoją miejscowość.');break;}
+   if(!MP.ok){lobbyNotice('Brak połączenia z pokojem. Spróbuj ponownie.');break;}
+   UI.lobby={code,me:{uid:MP.uid,name:nm,pos:player.pos,town,region}};
+   lobbyAction('join');break;
+ }
+ case'draw':lobbyAction('draw');break;
+ case'leaveLobby':lobbyAction('leave');break;
+  case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
  case'shop':UI.casino=false;UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
  case'casino':if(!UI.spinning){UI.casino=!UI.casino;UI.sy=0;}break;
@@ -336,7 +356,7 @@ window.addEventListener('scroll',()=>{UI.sy=window.scrollY;},{passive:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT'||b.type==='checkbox')return;act(b.dataset.a,b.dataset,b);});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.a==='tbstop'){UI.tb.stop=t.checked;return;}if(t.dataset.a==='nowait'){UI.nowait=t.checked;render();return;}if(t.dataset.a==='reg'){UI.cr.region=t.value;return;}if(t.dataset.a==='acad'){UI.cr.acad=t.value.replace(/ U17$/,'');return;}if(t.dataset.a==='clg'){UI.cr.clg=t.value;return;}if(t.dataset.a==='cstart'){UI.cr.cstart=t.checked;return;}
  if(t.dataset.a==='lgsel'){UI.sel.lg=t.value;render();}if(t.dataset.a==='lgsel2'){UI.sel.lg=t.value;UI.sel.club=null;render();}if(t.dataset.a==='clsel'){UI.sel.club=+t.value;render();}});
-document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name=e.target.value;if(i==='wc')UI.cr.code=e.target.value;if(i==='tw'){UI.cr.town=e.target.value;const h=$('#twh');if(h)h.textContent=townHint(e.target.value);}});
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name=e.target.value;if(i==='wc'){UI.cr.code=e.target.value;$('#academy').hidden=!!UI.cr.code.trim();$('[data-a=start]').textContent=UI.cr.code.trim()?'Przejdź do poczekalni':'Rozpocznij karierę';$('#twh').textContent=townHint(UI.cr.town);}if(i==='tw'){UI.cr.town=e.target.value;const h=$('#twh');if(h)h.textContent=townHint(e.target.value);}});
 
 
 // ===== SYMULACJA WAŻNYCH MECZÓW NA ŻYWO =====
@@ -427,6 +447,80 @@ function xferScr(){const f=G.xf&&G.xf.free,P=G.p;return `<h2>${f?'✂️ Kontrak
  ${f?'':'<button class="btn s" data-a=xback>Wróć — zostaję</button>'}`;}
 
 // ===== POKÓJ ZE ZNAJOMYMI (link) =====
+function lobbyNotice(text){
+ UI.toast=text;
+ setTimeout(()=>{if(UI.toast===text){UI.toast='';render();}},4000);
+}
+function startPlayer(w,name,code){
+ const p=UI.cr;
+ const town=w.town||null;
+ G=newCareer(name,p.pos,p.ex,{region:w.region,customs:w.customs||[],code,town,st:town,sharedStart:!!w.drawn,acad:code?null:p.acad});
+ autoAlloc(G.p,p.left);G.goal=p.task||null;
+ UI.screen='game';UI.tab='game';UI.sel={lg:G.clubs[G.cid].lg,club:null};UI.sub=null;
+ save();mpWorldSub();mpPublish();mpPresence();
+ if(w.drawn)lobbyNotice('Wylosowano: '+town+' · '+clubOf().name);
+ render();
+}
+function lobbyScr(){
+ const {code,players}=UI.lobby;
+ return `<div class="card room"><h3>Pokój ${esc(code)}</h3><h2>Losowanie klubu</h2>
+ <p>Gdy wszyscy dołączą, kliknijcie „Losuj klub”. Zaczniecie razem, każdy na swojej pozycji.</p>
+ ${players.map(p=>`<div class="card"><b>${esc(p.name)}</b> · ${esc(POS[p.pos]?.n)}<p class=mut>📍 ${esc(p.town)}</p></div>`).join('')}
+ <button class=btn data-a=draw ${players.length<2||UI.connecting?'disabled':''}>${players.length<2?'Czekam na drugiego gracza…':'Losuj klub'}</button>
+ <button class="btn s" data-a=share data-c="${esc(code)}">Wyślij link znajomym</button>
+ <button class="btn s" data-a=leaveLobby>Wróć</button></div>`;
+}
+function showLobby(room,w){
+ if(UI.lobby!==room)return;
+ if(!w.pending){
+   if(w.drawn&&(typeof w.town!=='string'||/[<>&]/.test(w.town)))throw Error('town');
+   clearInterval(room.timer);UI.lobby=null;
+   startPlayer(w,room.me.name,room.code);return;
+ }
+ if(JSON.stringify(room.players)!==JSON.stringify(w.players)){
+   room.players=w.players;UI.screen='lobby';render();
+ }
+ if(!room.timer)room.timer=setInterval(async()=>{
+   if(UI.connecting||room.reading)return;
+   room.reading=true;
+   try{
+     const snap=await MP.db.doc('worlds/'+room.code).get();
+     if(!UI.connecting&&snap.exists)showLobby(room,snap.data());
+   }catch{lobbyNotice('Przywracam połączenie z pokojem…');render();}
+   finally{room.reading=false;}
+ },2000);
+}
+// Compare timestamps so concurrent joins and draws cannot overwrite each other.
+async function lobbyAction(action){
+ const room=UI.lobby,{code,me}=room;
+ UI.connecting=true;
+ try{
+   for(let i=0;i<10;i++){
+     const doc=MP.db.doc('worlds/'+code),snap=await doc.get();
+     const w=snap.exists?snap.data():{pending:true,players:[]};
+     if(!w.pending){showLobby(room,w);return;}
+     const others=w.players.filter(p=>p.uid!==me.uid);
+     if(action==='join')w.players=[...others,me];
+     if(action==='leave')w.players=others;
+     if(action==='draw'){
+       if(w.players.length<2){showLobby(room,w);return;}
+       const towns=[...new Map(w.players.map(p=>[p.town.toLowerCase(),p])).values()];
+       const winner=towns[Math.floor(Math.random()*towns.length)];
+       w.region=winner.region;w.town=winner.town;w.drawn=true;w.pending=false;
+       delete w.players;
+     }
+     if(MP.db.saveWorld){
+       if(!await MP.db.saveWorld(code,w,snap.stamp))continue;
+     }else await doc.set(w);
+     if(action==='leave'){
+       clearInterval(room.timer);UI.lobby=null;UI.screen='create';
+     }else showLobby(room,w);
+     return;
+   }
+   throw Error('busy');
+ }catch{lobbyNotice('Nie udało się połączyć z pokojem. Spróbuj ponownie.');}
+ finally{UI.connecting=false;render();}
+}
 const roomUrl=c=>'https://karierapilkarza.pl/?pokoj='+encodeURIComponent(c);
 function shareLink(c){const url=roomUrl(c),txt='Zagraj ze mną w Karierę Piłkarza! Pokój: '+c;
  if(navigator.share){navigator.share({title:'Kariera Piłkarza',text:txt,url}).catch(e=>{if(e.name!=='AbortError')prompt('Skopiuj link i wyślij znajomym:',url);});return;}

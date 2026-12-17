@@ -186,8 +186,18 @@ function squad0(G,c){const rg=seeded(c.name+G.year),L=LGBY[c.lg],pool=NM[L.c];
  if(G.cid===c.id)arr.push({name:G.p.name,pos:G.p.pos,ovr:G.p.ovr,age:G.p.age,you:true});
  return arr.sort((a,b)=>b.ovr-a.ovr);}
 function baseSkills(pos,extra){const sk={};SK.forEach(([k])=>sk[k]=30);POS[pos].key.forEach(k=>sk[k]+=8);for(const k in extra)sk[k]+=extra[k];return sk;}
+function sharedClub(clubs,town){
+ const key=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+ const local=clubs.filter(c=>['klb','kla','okr'].includes(c.lg));
+ const match=local.find(c=>key(c.name).endsWith(' '+key(town)));
+ if(match)return match;
+ const slot=local.find(c=>c.home)||local[0];
+ const real=realFor(town);
+ slot.name=real&&!clubs.some(c=>c.name===real)?real:'KS '+town;
+ return slot;
+}
 function newCareer(name,pos,extra,o){o=o||{};const clubs=buildWorld(o.region||'wlkp_n',o.customs,o.code,o.town),sk=baseSkills(pos,extra),start=clubs.filter(c=>c.lg==='klb');
- const sc=(o.startCustom&&clubs.find(c=>c.custom&&c.name===o.startCustom))||(o.acad&&clubs.find(c=>c.lg==='u17'&&c.name===o.acad+' U17'));
+ const sc=(o.sharedStart&&o.town&&sharedClub(clubs,o.town))||(o.startCustom&&clubs.find(c=>c.custom&&c.name===o.startCustom))||(o.acad&&clubs.find(c=>c.lg==='u17'&&c.name===o.acad+' U17'));
  const G={v:2,region:o.region||'wlkp_n',year:2026,p:{name,pos,age:16,sk,ovr:ovrOf(sk,pos),money:0,nat:'PL',caps:0,capsG:0,cs:{m:0,g:0,a:0,cs:0,min:0},peak:0,balls:0,titles:0,traits:[]},cid:sc?sc.id:((o.st&&clubs.find(c=>['klb','kla','okr'].includes(c.lg)&&c.name.toLowerCase().endsWith(' '+o.st.toLowerCase())))||clubs.find(c=>c.home)||pick(start)).id,clubs,tables:{},hist:[],cab:[],phase:'hub',S:null,sum:null,pend:null,ev:[],offers:[],agent:false,euro:{},ntw:null,rank:null,friends:[],lastB:0};
  G.stars=buildStars(2026);G.wcode=o.code||null;G.cy=2;G.items={};G.p.peak=G.p.ovr;return G;}
 // ===== MECZE =====
