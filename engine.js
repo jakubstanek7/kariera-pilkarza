@@ -248,6 +248,9 @@ function runKO(teams,meId,rec,s0,s1){let size=2;while(size<teams.length)size*=2;
   wr(KOK+'s'+r);cur=shuffle(next);wb();bye=[];}
 }
 function ordered(G,id){return G.clubs.filter(c=>c.lg===id).sort((a,b)=>a.lastPos-b.lastPos);}
+function euroEntry(pools,id){
+ return pools.cl.includes(id)?'CL':pools.el.includes(id)?'EL':pools.ecl.includes(id)?'ECL':null;
+}
 function euroPools(G){const cl=new Set(),el=new Set();BIG5.forEach(l=>ordered(G,l).slice(0,3).forEach(c=>cl.add(c.id)));cl.add(ordered(G,'ekl')[0].id);
  BIG5.forEach(l=>ordered(G,l).slice(3,5).forEach(c=>el.add(c.id)));ordered(G,'por').slice(0,2).forEach(c=>el.add(c.id));ordered(G,'ere').slice(0,2).forEach(c=>el.add(c.id));ordered(G,'ekl').slice(1,3).forEach(c=>el.add(c.id));
  const ecl=new Set();BIG5.forEach(l=>ordered(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ordered(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ordered(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
@@ -266,7 +269,7 @@ function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null
  const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1);
  if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:true};S.hl.push('🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){const sv=rand()<.15;S.inj={s:rint(0,rr-4),d:sv?rint(20,30):rint(3,14),sv};S.hl.push(sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
  // ligi
- const pools=euroPools(G);const eu=pools.cl.includes(C.id)?'CL':pools.el.includes(C.id)?'EL':pools.ecl.includes(C.id)?'ECL':null;
+ const pools=euroPools(G);const eu=euroEntry(pools,C.id);
  for(const lg of LG){const ids=G.clubs.filter(c=>c.lg===lg.id).map(c=>c.id),T={};ids.forEach(i=>T[i]={id:i,w:0,d:0,l:0,gf:0,ga:0,pts:0});
   const isMe=lg.id===L.id;
   fixtures(ids).forEach((rd,ri)=>rd.forEach(([h,a])=>{const H=G.clubs[h],A=G.clubs[a];wr(G.year+'|'+lg.id+'|'+ri+'|'+h+'|'+a);const[gh,ga]=score(H.str,A.str,lg.t<=3.5);wb();

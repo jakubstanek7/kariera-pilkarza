@@ -337,3 +337,8 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
  .shopBar{gap:4px;padding:6px;font-size:14px}
  .shopBar .btn.sm{font-size:13px}
 }
+
+.kv .cup-CL{color:var(--go)}
+.kv .cup-EL{color:#ffac6b}
+.kv .cup-ECL{color:#82ceff}
+.kv .cup-none{color:var(--mu);font-weight:500}
