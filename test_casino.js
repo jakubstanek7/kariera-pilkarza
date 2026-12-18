@@ -16,7 +16,10 @@ for (const m of machines) {
     const player = {money:100};
     const result = spinSlots(player,100,m);
     const [a,b,c] = indices;
-    const payout = a===b && b===c ? m.triple : a===b || b===c || a===c ? 2 : 0;
+    let payout=0;
+    if(a===b && b===c)payout=m.triple;
+    else if(m.name==='Wulkan')payout=indices.filter(x=>x===0).length===2?4:0;
+    else if(a===b || b===c || (m.name!=='Ocean' && a===c))payout=2;
     assert.equal(player.money, payout*100);
     assert.equal(result.delta, player.money-100);
     assert.deepEqual([...result.reels],indices.map(x=>m.icons[x]));
@@ -35,4 +38,23 @@ for(const play of [spinSlots,playDice]){
     assert.equal(player.money,100);
   }
 }
+for(const m of machines){
+  const player={money:12345};
+  assert.equal(spinSlots(player,12345,m),null);
+  assert.equal(spinSlots(player,12344,m,true),null);
+  random=[0,0,0];
+  assert.equal(spinSlots(player,12345,m,true).mult,m.triple);
+  assert.equal(player.money,12345*m.triple);
+  random=[0,.2,.4];
+  spinSlots(player,player.money,m,true);
+  assert.equal(player.money,0);
+  assert.equal(spinSlots(player,0,m,true),null);
+  assert.equal(spinSlots({money:Number.MAX_SAFE_INTEGER},Number.MAX_SAFE_INTEGER,m,true),null);
+}
+const dicePlayer={money:57};
+random=[0,0,0,.8];
+playDice(dicePlayer,57,true);
+assert.equal(dicePlayer.money,285);
+playDice(dicePlayer,285,true);
+assert.equal(dicePlayer.money,0);
 console.log('Casino OK');

@@ -296,26 +296,38 @@ th{background:#07152188}
 tr.me td{color:#adffda}
 .card:has(>table){overflow-x:auto}
 button:focus-visible{outline:2px solid white;outline-offset:2px}
-.card.casino{--light:#62ffc6;--shade:#105553;background:radial-gradient(ellipse at 50% 35%,var(--shade),#0b1323 76%);border:1px solid var(--light);box-shadow:inset 0 0 24px #ffffff08,0 12px 38px #0005;padding:clamp(10px,3.8vw,22px)}
-.casino.theme1{--light:#ff94ec;--shade:#702282}
-.casino.theme2{--light:#ffda79;--shade:#7b3525}
-.casino.theme3{--light:#a0bdff;--shade:#314990}
-.casino h3{color:var(--light);letter-spacing:.22em;margin:4px 0 16px}
-.games,.bets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.games button,.bets button{font:700 clamp(12px,3.3vw,15px) system-ui;color:#e3edf6;background:#070c1eaa;border:1px solid #ffffff26;border-radius:11px;padding:11px 1px;cursor:pointer}
-.casino [aria-pressed=true]{color:#091626;background:var(--light);border-color:transparent}
-.bets button:disabled{opacity:.42;cursor:default}
-.marquee{font-size:clamp(30px,8vw,44px);color:white;text-shadow:0 0 20px var(--light);margin:24px 0 18px}
+.theme0{--light:#62ffc6;--shade:#105553}
+.theme1{--light:#ff94ec;--shade:#702282}
+.theme2{--light:#ffda79;--shade:#7b3525}
+.theme3{--light:#83e7ff;--shade:#095692}
+.theme4{--light:#ff9e67;--shade:#9c271b}
+.theme5{--light:#c2b2ff;--shade:#44308a}
+.card.casino{background:radial-gradient(ellipse at 50% 36%,var(--shade),transparent 62%),repeating-linear-gradient(130deg,#ffffff04 0 1px,transparent 1px 14px),#090f20;border:1px solid var(--light);box-shadow:inset 0 0 24px #ffffff08,0 12px 38px #0005;padding:clamp(10px,3.8vw,22px)}
+.casino h3{display:flex;align-items:center;gap:14px;color:var(--light);letter-spacing:.25em;margin:4px 0 14px}
+.casino h3:before,.casino h3:after{content:'';flex:1;background:radial-gradient(circle,var(--light) 1.5px,transparent 2px) center/12px 100%;height:8px}
+.games,.bets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.games{grid-template-columns:repeat(3,minmax(0,1fr))}
+.games button,.bets button,.allIn{font:700 clamp(12px,3.3vw,15px) system-ui;color:#e3edf6;background:#070c1eaa;border:1px solid #ffffff26;border-radius:11px;padding:11px 1px;cursor:pointer}
+.games button{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 0;background:linear-gradient(125deg,var(--shade),#0b1124 85%)}
+.games span{font-size:clamp(17px,4.7vw,23px)}
+.games [aria-pressed=true],.bets [aria-pressed=true]{color:#091626;background:var(--light);border-color:transparent;box-shadow:0 2px 14px #0004}
+.bets button:disabled,.allIn:disabled{opacity:.42;cursor:default}
+.marquee{font-size:clamp(30px,8vw,44px);color:white;text-shadow:0 0 20px var(--light);margin:18px 0 14px}
 .marquee i{color:var(--light)}
+.payline{display:inline-block;border:1px solid #ffffff20;background:#080b1c88;padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700;color:var(--light);margin-top:8px}
+.allIn{width:100%;display:flex;justify-content:center;align-items:center;gap:10px;background:#351929;border-color:#ad536d;color:#ffafbb;letter-spacing:.1em}
+.allIn span{letter-spacing:0;font-weight:500}
+.allIn[aria-pressed=true]{background:#ffadba;color:#360e1b}
+.risk{font-size:13px;color:#ffb6be;margin:9px 0;font-weight:600}
 .reels{--size:clamp(74px,21vw,116px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;border-radius:20px;background:#070d19;border:2px solid var(--light);box-shadow:0 0 20px #0005}
 .reels>div{height:var(--size);overflow:hidden;border-radius:11px;background:linear-gradient(#b8b2c4,#fffdf1 26% 74%,#c2bbcb)}
 .reels span{height:var(--size);display:grid;place-items:center;font-size:calc(var(--size)*.57);line-height:1}
 .spinning>div>div{animation:rollReel calc(.65s + var(--i)*.22s) cubic-bezier(.15,.55,.3,1) both}
 @keyframes rollReel{0%{transform:translateY(0)}40%{filter:blur(3px)}100%{transform:translateY(calc(-6 * var(--size)))}}
-.outcome{font-size:17px;font-weight:800;margin-top:16px}
+.outcome{font-size:17px;font-weight:800;margin-top:14px;overflow-wrap:anywhere}.outcome small{font-weight:500;margin-right:6px}
 .outcome.won{color:var(--light);animation:pop .4s}
 .casino .mut{font-size:13px;line-height:1.55}
-.bets{margin:16px 0 10px}
+.bets{margin:10px 0 6px}
 .casino .btn.g{margin-bottom:2px;background:linear-gradient(110deg,#fff1ad,#ffbc4c);font-size:18px}
 @media(max-width:440px){.bets{grid-template-columns:repeat(2,1fr)}.hero svg{right:-5%;width:41%}}
 
