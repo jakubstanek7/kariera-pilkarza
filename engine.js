@@ -266,8 +266,9 @@ function runSeason(G){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS=G.wcode||null
  const rr=2*(L.sz-1);S.rr=rr;
  const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;S.goalPos=rank<=2?2:rank<=Math.ceil(L.sz/2)?Math.ceil(L.sz/2):L.sz-2;
  S.goalTxt=rank<=2?'walka o czołówkę':rank<=Math.ceil(L.sz/2)?'górna połowa tabeli':'utrzymanie';
- const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1);
+ const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1)*(activeService(G,'diet')?.85:1);
  if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:true};S.hl.push('🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){const sv=rand()<.15;S.inj={s:rint(0,rr-4),d:sv?rint(20,30):rint(3,14),sv};S.hl.push(sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
+ if(S.inj&&activeService(G,'physio'))S.inj.d=Math.max(1,S.inj.d-(S.inj.d>=12?2:1));
  // ligi
  const pools=euroPools(G);const eu=euroEntry(pools,C.id);
  for(const lg of LG){const ids=G.clubs.filter(c=>c.lg===lg.id).map(c=>c.id),T={};ids.forEach(i=>T[i]={id:i,w:0,d:0,l:0,gf:0,ga:0,pts:0});
@@ -322,8 +323,55 @@ function runNT(G,S,C){const P=G.p,ey=G.year+1;G.ntw=null;if(ey<2028||ey%2)return
  if(me0)S.nt={name,stage:meOutG?'odpadasz w grupie':r.meWon?'MISTRZ!':r.meOut||'?',won:!meOutG&&r.meWon};}
 // ===== PODSUMOWANIE =====
 const AWARDS={};
-function naturalDev(P){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
- d=Math.round(d);P.sk[k]=clamp(P.sk[k]+d,20,99);ch[k]=d;});P.ovr=ovrOf(P.sk,P.pos);return ch;}
+const SERVICE_LIMIT=2;
+const SERVICES=[
+ {id:'psy',group:'Rozwój',icon:'🧠',name:'Psycholog',price:1500000,desc:'+1 pkt przy średniej ocenie poniżej 6,5'},
+ {id:'coach',group:'Rozwój',icon:'🏋️',name:'Trener personalny',price:3000000,desc:'+1 pkt do rozdania'},
+ {id:'tech',group:'Rozwój',icon:'⚽',name:'Trener techniki',price:4000000,skill:'dri',desc:'+1 do dryblingu, maks. 85'},
+ {id:'speed',group:'Rozwój',icon:'🏃',name:'Trener szybkości',price:4500000,skill:'spd',desc:'+1 do szybkości, maks. 85'},
+ {id:'pitch',group:'Rozwój',icon:'🏟️',name:'Prywatne boisko',price:10000000,desc:'+1 pkt lub +2 pkt za co najmniej 20 występów'},
+ {id:'diet',group:'Zdrowie',icon:'🥗',name:'Dietetyk',price:1000000,desc:'O 15% mniejsze ryzyko losowej kontuzji'},
+ {id:'physio',group:'Zdrowie',icon:'💆',name:'Fizjoterapeuta',price:2500000,desc:'Kontuzja krótsza o 1 mecz, od 12 meczów o 2'},
+ {id:'clinic',group:'Zdrowie',icon:'🏥',name:'Prywatna klinika',price:15000000,desc:'Od 33 lat łagodzi największy spadek o 1 pkt'}
+];
+const activeService=(G,id)=>G.services?.[id]===G.year;
+const activeServices=G=>SERVICES.filter(x=>activeService(G,x.id));
+function serviceBlock(G,x){
+ if(G.p.age>=45)return 'Koniec kariery';
+ const active=activeServices(G);
+ if(active.length>=SERVICE_LIMIT)return 'Limit 2/2';
+ if(active.some(item=>item.group===x.group))return 'Limit grupy';
+ if(x.id==='clinic'&&G.p.age<33)return 'Od 33 lat';
+ if(x.skill&&G.p.sk[x.skill]>=85)return 'Limit 85';
+ return '';
+}
+function trainingPoints(item,st,avg){
+ if(item.id==='psy')return st.rn&&avg<6.5?1:0;
+ if(item.id==='coach')return 1;
+ if(item.id==='pitch')return st.m>=20?2:1;
+ return 0;
+}
+function subscribe(G,id){
+ const x=SERVICES.find(s=>s.id===id);
+ if(!x||G.phase!=='hub'||activeService(G,id)||serviceBlock(G,x)||!(G.p.money>=x.price))return false;
+ G.p.money-=x.price;
+ (G.services??={})[id]=G.year;
+ return true;
+}
+function naturalDev(P,services=[]){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
+ ch[k]=Math.round(d);});
+ if(a>=33&&services.some(x=>x.id==='clinic')){
+   const losses=Object.keys(ch).filter(k=>ch[k]<0).sort((x,y)=>ch[x]-ch[y]);
+   if(losses.length)ch[losses[0]]++;
+ }
+ for(const x of services)if(x.skill&&P.sk[x.skill]+ch[x.skill]<85)ch[x.skill]++;
+ for(const [k] of SK){
+   const before=P.sk[k];
+   P.sk[k]=clamp(before+ch[k],20,99);
+   ch[k]=P.sk[k]-before;
+ }
+ P.ovr=ovrOf(P.sk,P.pos);return ch;
+}
 const salaryOf=(c,P,agent)=>Math.round(3000*Math.exp((c.s0-35)/6.6)*clamp(1+(P.ovr-c.s0)/50,.6,1.6)*(agent?1.1:1)/100)*100;
 function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY[S.lg],st=S.st,avg=st.rn?Math.round(st.rs/st.rn*100)/100:0;
  const row=S.table.find(r=>r.id===S.club);
@@ -359,8 +407,12 @@ function finishSeason(G,S){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((avg-6.5)*5),-3,8):0);
  if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
- if(age>=31){const f=age>=34?.45:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}tot=Math.min(tot,50);sum.pts={tot:Math.max(tot,4),lines};
- sum.dev=naturalDev(P);
+ if(age>=31){const f=age>=34?.45:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
+ const services=activeServices(G);
+ for(const x of services)ln(x.name,Math.min(50-tot,trainingPoints(x,st,avg)));
+ sum.pts={tot,lines};
+ sum.dev=naturalDev(P,services);
+ sum.serviceCost=services.reduce((n,x)=>n+x.price,0);
  // finanse i statystyki
  const sal0=salaryOf(C,P,G.agent),prem=Math.round((st.g*1+st.a*.5)*Math.max(0,C.s0-28)*35),img=Math.round(valOf(P)*.02*imgMult(G)),sal=sal0+prem+img;P.money+=sal;P.vmod=(P.vmod&&P.vmod<1)?Math.min(1,P.vmod+.12):1;sum.sal=sal;sum.sal0=sal0;sum.prem=prem;sum.img=img;
  const cs=P.cs;cs.m+=st.m;cs.g+=st.g;cs.a+=st.a;cs.cs+=st.cs;cs.min+=st.min;

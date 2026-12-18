@@ -116,6 +116,22 @@ function casinoScr(){
  <button class="btn g" data-a=wager ${busy||G.p.money<UI.bet?'disabled':''}>${busy?'Losowanie…':G.p.money<100?'Minimum 100 €':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(UI.bet)}</button>
  </section>`;
 }
+function serviceShop(){
+ const active=activeServices(G);
+ return `<button class="btn s serviceToggle" data-a=services aria-expanded="${!!UI.servicesOpen}">
+ <span>★ Premium · ${sy(G.year)}</span><span>${active.length}/${SERVICE_LIMIT} ${UI.servicesOpen?'−':'+'}</span></button>
+ ${UI.servicesOpen?`<p class=mut>Maksymalnie 2 usługi na sezon — jedna z rozwoju i jedna ze zdrowia. Odnawiasz je sam. Limit rozwoju to 50 pkt.</p>
+ ${SERVICES.map((x,i)=>{
+   const activeNow=activeService(G,x.id),blocked=serviceBlock(G,x);
+   const heading=SERVICES[i-1]?.group!==x.group?`<h3 style="margin-top:18px">${x.group}</h3>`:'';
+   const verb=G.services?.[x.id]===G.year-1?'Odnów':'Kup';
+   return `${heading}<article class="card offer service">
+     <span aria-hidden="true">${x.icon}</span>
+     <div><b>${x.name}</b><p class=mut>${x.desc}</p><small>${walletE(x.price)} / sezon</small></div>
+     ${activeNow?'<strong>✓ Opłacono</strong>':`<button class=btn data-a=subscribe data-k=${x.id} ${blocked||G.p.money<x.price?'disabled':''}>${blocked||verb}</button>`}
+   </article>`;
+ }).join('')}<h3>Zakupy na stałe</h3>`:''}`;
+}
 function shopScr(){
  const money=G.p.money;
  const header=`<div class=shopBar>
@@ -124,7 +140,7 @@ function shopScr(){
  <button class="btn sm s" data-a=casino ${UI.spinning?'disabled':''}>${UI.casino?'Sklep':'Kasyno'}</button>
  </div>`;
  if(UI.casino)return header+casinoScr();
- return header+`<h2>Sklep</h2>`+SHOP.map(([id,icon,name,price])=>{
+ return header+`<h2>Sklep</h2>`+serviceShop()+SHOP.map(([id,icon,name,price])=>{
    const owned=G.items[id];
    return `<article class="card offer">
      <span aria-hidden="true">${icon}</span>
@@ -176,7 +192,7 @@ function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.m
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div><div><b>${g}</b><small>gole</small></div><div><b>${a}</b><small>asysty</small></div><div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
  ${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${mateGoals(m)}${m.inj?'🩹 kontuzja':m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g):''}${m.a?'🅰️'.repeat(m.a):''} ocena ${m.r.toFixed(1)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
  ${i<ms.length?`<button class=btn data-a=skip>⏭ Pomiń do końca sezonu</button>`:`<button class=btn data-a=sum>Podsumowanie sezonu →</button>`}`;}
-function sumScr(){const s=G.sum,st=s.st;return `<h2>Sezon ${sy(s.y)} — podsumowanie</h2><p class=mut>${s.club} · ${s.lg}</p><div class=card><h3>💶 Zarobki w sezonie: ${fmtE(s.sal||0)}</h3><p class=mut>pensja ${fmtE(s.sal0||0)} · premie za gole i asysty ${fmtE(s.prem||0)} · reklamy ${fmtE(s.img||0)}</p></div>
+function sumScr(){const s=G.sum,st=s.st;return `<h2>Sezon ${sy(s.y)} — podsumowanie</h2><p class=mut>${s.club} · ${s.lg}</p><div class=card><h3>💶 Zarobki w sezonie: ${fmtE(s.sal||0)}</h3><p class=mut>pensja ${fmtE(s.sal0||0)} · premie za gole i asysty ${fmtE(s.prem||0)} · reklamy ${fmtE(s.img||0)}</p>${s.serviceCost?`<p class=mut>Rozwój · zapłacono przed sezonem: ${walletE(s.serviceCost)}. Usługi wygasły.</p>`:''}</div>
  <div class=card><h3>Liga</h3><p>Miejsce <b>${s.pos}.</b> z ${s.sz} · ${s.row.w}Z ${s.row.d}R ${s.row.l}P · ${s.row.pts} pkt${s.promo?' · <span class=pl>AWANS ⬆</span>':''}${s.rel?' · <span class=mi>SPADEK ⬇</span>':''}</p><p class=mut>Cel zarządu: ${s.goalTxt} — ${s.goalOk?'✅ wykonany':'❌ niewykonany'}</p>${s.cup?`<p>${s.cup.name}: ${s.cup.won?'🥇 zwycięstwo!':s.cup.out?'odpadasz: '+s.cup.out:'odpadasz'}</p>`:''}${s.eu?`<p>${s.eu.name}: ${s.eu.won?'⭐ zwycięstwo!':s.eu.out?'odpadasz: '+s.eu.out:'udział'}</p>`:''}${s.ntt&&s.nt?ntCard(s.ntt,s.nt):''}${false?`<p>🌍 ${s.nt.name}: ${s.nt.stage}</p>`:s.called?`<p>${flag("PL")} Kadra: ${s.caps} meczów</p>`:''}</div>
  <div class=card><h3>Twoje liczby</h3><div class=grid><div><b>${st.m}</b><small>mecze</small></div><div><b>${st.g}</b><small>gole</small></div><div><b>${st.a}</b><small>asysty</small></div><div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.sv?'Poważna kontuzja':'Kontuzja'} — ${s.inj.d} kolejek przerwy</p>`:''}</div>
  ${s.tro.length||s.aw.length?`<div class=card><h3>Trofea i nagrody</h3>${[...s.tro,...s.aw].filter(t=>!(t.gold&&(s.ballon.pending||RV.on||UI.goldPending))).map(t=>`<span class=bd>${tIcon(t.t,t.i)} ${t.t}</span>`).join('')}</div>`:''}
@@ -185,18 +201,28 @@ function sumScr(){const s=G.sum,st=s.st;return `<h2>Sezon ${sy(s.y)} — podsumo
  ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.g} goli w karierze</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
  ${(s.news||[]).length?`<div class=card><h3>📰 Prasa</h3>${s.news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
- <div class=card><h3>Punkty do rozdania: <span class=pl>${s.pts.tot}</span></h3>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" style="float:right">${v>0?'+':''}${v}</b></p>`).join('')}<p class=mut style="margin-top:6px">Naturalny rozwój (wiek): ${SK.map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></div>
+ <div class=card><h3>Punkty do rozdania: <span class=pl>${s.pts.tot}</span></h3>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" style="float:right">${v>0?'+':''}${v}</b></p>`).join('')}<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${SK.map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></div>
  ${UI.bw||RV.on?'<button class=btn disabled>⏳ Czekamy na plebiscyt Złotej Piłki…</button>':'<button class=btn data-a=toev>Dalej →</button>'}`;}
 function evScr(){const id=G.ev[UI.evi],e=EV[id];if(!e)return'';return `<div class=card><h2>${e.t}</h2><p>${e.x}</p>${UI.evr?`<p class=pl style="margin:12px 0">${UI.evr}</p><button class=btn data-a=evn>Dalej →</button>`:e.o.map((o,i)=>`<button class="btn s" data-a=evo data-i=${i}>${o[0]}</button>`).join('')}</div>`;}
 function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrOf(A.sk,P.pos)}</b> <small class=${ovrOf(A.sk,P.pos)>P.ovr?'pl':'mut'}>(${ovrOf(A.sk,P.pos)-P.ovr>=0?'+':''}${ovrOf(A.sk,P.pos)-P.ovr})</small></p><p class=mut>Powyżej 72 koszt +1 rośnie do 2, od 86 do 3, od 93 do 4 punktów.</p>
  ${SK.map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
  <button class="btn s" data-a=aauto>🪄 Rozdaj automatycznie</button><button class=btn data-a=adone>Zatwierdź</button>`;}
+function transferPlace(club,year){
+ // The finished table still belongs to the league before promotion or relegation.
+ for(const [league,rows] of Object.entries(G.tables||{})){
+   const index=rows.findIndex(row=>row.id===club.id);
+   if(index<0)continue;
+   const previous=club.lg===league?'':' · '+LGBY[league].n;
+   return `<span>Sezon ${sy(year)}</span><b>${index+1}. miejsce${previous}</b>`;
+ }
+ return '<span>Ostatni sezon</span><b>Brak wyników</b>';
+}
 function transferEurope(pools,id){
  const code=euroEntry(pools,id);
  const label={CL:'⭐ Liga Mistrzów',EL:'🔶 Liga Europy',ECL:'🔷 Liga Konferencji'}[code];
  return `<span>Europa</span><b class="cup-${code||'none'}">${label||'Bez pucharów'}</b>`;
 }
-function offScr(){const ow=offWait();if(ow)return ow;const pools=euroPools(G);return `<h2>🔄 Okno transferowe</h2><div class=card><p class=lead>Sezon ${sy(G.year+1)}: zostań albo wybierz nowy klub.</p><p class=mut>⬆ = wyższa liga (trudniej, więcej kasy) · ⬇ = niższa liga (łatwiej o grę)</p></div>${!G.asstUsed&&G.offers.length>1?`<button class="btn s" data-a=asst>🧑‍💼 Zapytaj asystenta (raz w karierze)</button>`:''}${G.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of"><h3>${o.ct?'Kontrakt trwa — jeszcze '+o.yrs+' '+(o.yrs===1?'rok':'lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':'Nowa oferta'}${o.tip?' <span class=tag>🧑‍💼 polecany: +25% szans na gole</span>':''}</h3>${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon</b><span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div><button class=btn data-a=pickoff data-i=${i}>${o.stay?'Zostaję':'Podpisz kontrakt'}</button></div>`;}).join('')}`;}
+function offScr(){const ow=offWait();if(ow)return ow;const pools=euroPools(G);return `<h2>🔄 Okno transferowe</h2><div class=card><p class=lead>Sezon ${sy(G.year+1)}: zostań albo wybierz nowy klub.</p><p class=mut>⬆ = wyższa liga (trudniej, więcej kasy) · ⬇ = niższa liga (łatwiej o grę)</p></div>${!G.asstUsed&&G.offers.length>1?`<button class="btn s" data-a=asst>🧑‍💼 Zapytaj asystenta (raz w karierze)</button>`:''}${G.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of"><h3>${o.ct?'Kontrakt trwa — jeszcze '+o.yrs+' '+(o.yrs===1?'rok':'lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':'Nowa oferta'}${o.tip?' <span class=tag>🧑‍💼 polecany: +25% szans na gole</span>':''}</h3>${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon</b><span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div><button class=btn data-a=pickoff data-i=${i}>${o.stay?'Zostaję':'Podpisz kontrakt'}</button></div>`;}).join('')}`;}
 function retScr(){const c=G.career;return `${legendCard()}${watchCard()}${winnerCard()}${roomCmp()}<div class=card style="text-align:center"><div style="font-size:60px">🎖</div><h1>${c.name}</h1><p>Koniec kariery w wieku ${c.age} lat</p></div><div class=card><div class=grid><div><b>${c.seasons}</b><small>sezonów</small></div><div><b>${c.m}</b><small>mecze</small></div><div><b>${c.g}</b><small>gole</small></div><div><b>${c.a}</b><small>asysty</small></div></div><div class=grid style="margin-top:8px"><div><b>${c.balls}</b><small>Złote Piłki</small></div><div><b>${c.titles}</b><small>trofea</small></div><div><b>${c.peak}</b><small>max ocena</small></div><div><b>${c.caps}</b><small>kadra</small></div></div><p class=mut style="margin-top:8px">Kluby: ${c.clubs.join(', ')}</p><p>Zarobiłeś ${fmtE(c.money)}</p></div><button class=btn data-a=home2>Nowa kariera</button>`;}
 function tbCfg(){const t=UI.tb;return `<h2>⏩ Tryb turbo</h2><div class=card><p class=mut>Symuluje sezony jeden po drugim: punkty rozdawane automatycznie, wydarzenia i oferty wybierane przez grę.</p><div class=seg style="margin:10px 0">${[1,3,5,10,40].map(n=>`<button class="${t.n===n?'on':''}" data-a=tbn data-n=${n}>${n===40?'do końca':n}</button>`).join('')}</div>
  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type=checkbox style="width:22px" ${t.stop?'checked':''} data-a=tbstop> Zatrzymaj, gdy wygram Złotą Piłkę lub mistrzostwo świata</label></div>
@@ -305,7 +331,7 @@ function act(a,d,el){
  case'leaveLobby':lobbyAction('leave');break;
   case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
- case'shop':UI.casino=false;UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
+ case'shop':UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
  case'casino':if(!UI.spinning){UI.casino=!UI.casino;UI.sy=0;}break;
  case'machine':
    if(!UI.spinning&&[0,1,2,3].includes(+d.k)){UI.machine=+d.k;UI.roll=null;}
@@ -330,6 +356,13 @@ function act(a,d,el){
    }
    break;
  }
+ case'services':UI.servicesOpen=!UI.servicesOpen;break;
+ case'subscribe':
+   if(UI.sub==='shop'&&!UI.casino&&subscribe(G,d.k)){
+     if(G.p.money<UI.bet)UI.bet=100;
+     save();
+   }
+   break;
  case'buy':{
    const item=SHOP.find(x=>x[0]===d.k);
    if(!item||UI.sub!=='shop'||UI.casino||G.phase!=='hub'||G.items[d.k]||G.p.money<item[3])break;
@@ -448,7 +481,7 @@ function anyOffers(G,free){const P=G.p,C=G.clubs[G.cid],lo=P.ovr-14,hi=P.ovr+(fr
  if(!all.length){const w=G.clubs.filter(c=>c.id!==C.id&&c.lg!=='u17').sort((a,b)=>Math.abs(a.s0-P.ovr)-Math.abs(b.s0-P.ovr))[0];all=[w];}
  return all.map(c=>({cid:c.id,role:roleOf(P,c),sal:Math.round(salaryOf(c,P,G.agent)*(free?.85:1)),yrs:rint(1,4)}));}
 function xferScr(){const f=G.xf&&G.xf.free,P=G.p,pools=euroPools(G);return `<h2>${f?'✂️ Kontrakt rozwiązany':'🔄 Zmiana klubu'}</h2><div class=card><p class=lead>${f?'Jesteś wolnym zawodnikiem. Wybierz nowy klub, żeby grać dalej.':'Te kluby chcą Cię od razu. Zmiana działa od tego sezonu. Nowe oferty pojawią się po sezonie.'}</p><p class=mut>Twoja ocena: <b>${P.ovr}</b></p></div>
- ${G.xf.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of">${lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Siła klubu</span><b>${Math.round(c.s0)}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon</b><span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div><button class=btn data-a=xpick data-i=${i}>✍️ Podpisz</button></div>`;}).join('')}
+ ${G.xf.offers.map((o,i)=>{const c=G.clubs[o.cid],L=LGBY[c.lg];return `<div class="card of">${lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year-1)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Siła klubu</span><b>${Math.round(c.s0)}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon</b><span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div><button class=btn data-a=xpick data-i=${i}>✍️ Podpisz</button></div>`;}).join('')}
  ${f?'':'<button class="btn s" data-a=xback>Wróć — zostaję</button>'}`;}
 
 // ===== POKÓJ ZE ZNAJOMYMI (link) =====
