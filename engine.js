@@ -205,11 +205,16 @@ function fixtures(ids){const arr=ids.slice(),m=arr.length,rounds=[];
  for(let r=0;r<m-1;r++){const rd=[];for(let i=0;i<m/2;i++){const a=arr[i],b=arr[m-1-i];rd.push(r%2?[b,a]:[a,b]);}rounds.push(rd);arr.splice(1,0,arr.pop());}
  return rounds.concat(rounds.map(rd=>rd.map(([a,b])=>[b,a])));}
 function score(sh,sa,low){const d=(sh-sa)/24,tf=low?1.2:1;return[pois(clamp(1.38*tf*Math.exp(d+.08),.15,6)),pois(clamp(1.08*tf*Math.exp(-d-.04),.15,6))];}
+// Share of team goals for a full match, before form and playing time.
+function strikerBonus(ovr=0){
+ return .022*clamp(ovr-80,0,15)+.01*clamp(ovr-95,0,4);
+}
 function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;let min=0;
  if(!inj){if(rand()<rp)min=rint(70,90);else if(rand()<.4)min=rint(8,30);}
  const o={min,g:0,a:0,r:0,cs:false,inj:!!inj};if(!min)return o;
  const q=clamp(P.ovr/s0,.6,1.8),f=min/90,ps=POS[P.pos];
- const tr=P.traits||[],pg=clamp(ps.gs*Math.pow(q,1.5)*f*S.hot*(tr.includes('snajper')?1.08:1),0,.62),pa=clamp(ps.as*Math.pow(q,1.3)*f*(tr.includes('wizjoner')?1.1:1),0,.45);
+ const bonus=P.pos==='ATT'?strikerBonus(P.ovr):0;
+ const tr=P.traits||[],pg=clamp((ps.gs*Math.pow(q,1.5)+bonus)*f*S.hot*(tr.includes('snajper')?1.08:1),0,.62+bonus*.65),pa=clamp(ps.as*Math.pow(q,1.3)*f*(tr.includes('wizjoner')?1.1:1),0,.45);
  for(let i=0;i<gf;i++){if(rand()<pg)o.g++;else if(rand()<pa)o.a++;}
  o.cs=gA===0&&min>=60;
  const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)-(min<35?.2:0);
@@ -217,17 +222,26 @@ function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&sl
 // Wspólne gole: gdy w Twoim klubie gra kumpel z pokoju, minuty, gole i asysty wszystkich graczy-ludzi
 // losuje jedno wspólne ziarno (kod świata + sezon + mecz), więc każdy widzi ten sam podział goli.
 const SH_G={ATT:.30,MID:.14,DEF:.05},SH_A={ATT:.12,MID:.20,DEF:.07};
-function shAlloc(key,club,hs,goals,slot){hs.forEach(h=>{wr(key+'|min|'+h.name);h.min=rand()<.85?rint(70,90):rand()<.4?rint(8,30):0;wb();h.g=0;h.a=0;});
- wr(key+'|goals|'+club);for(let i=0;i<goals;i++){const pick1=(W,ex)=>{let r=rand();for(const h of hs){if(h===ex)continue;const w=W[h.pos]*h.min/90;if(r<w)return h;r-=w;}return null;};
+function shAlloc(key,club,hs,goals,slot,year){hs.forEach(h=>{wr(key+'|min|'+h.name);h.min=rand()<.85?rint(70,90):rand()<.4?rint(8,30):0;wb();h.g=0;h.a=0;});
+ // Shared form must be identical for both teams, even when viewed by an opponent.
+ let total=0;
+ for(const h of hs){
+  const bonus=h.pos==='ATT'?strikerBonus(h.ovr):0;
+  const form=bonus?1+(seeded([WS,year,club,h.name,'form'].join('|'))()-.5)*.5:1;
+  h.weight=(SH_G[h.pos]+bonus)*form*h.min/90;
+  total+=h.weight;
+ }
+ // If the players' combined share exceeds 100%, scale all shares equally.
+ wr(key+'|goals|'+club);for(let i=0;i<goals;i++){const pick1=(W,ex)=>{let r=rand()*(W===SH_G?Math.max(1,total):1);for(const h of hs){if(h===ex)continue;const w=W===SH_G?h.weight:W[h.pos]*h.min/90;if(r<w)return h;r-=w;}return null;};
   const sc=pick1(SH_G,null);if(sc){sc.g++;const as=pick1(SH_A,sc);if(as)as.a++;}else{const as=pick1(SH_A,null);if(as)as.a++;}}wb();
  hs.forEach(h=>{if(h.inj&&slot>=h.inj.s&&slot<h.inj.s+h.inj.d){h.min=0;h.g=0;h.a=0;}});return hs;}
 function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub,nationalKey,matchKey){
  const national=!!nationalKey;
  const inj=!national&&S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;
  const key=WS+'|'+S.year+'|'+(nationalKey||matchKey||slot),srt=a=>a.sort((x,y)=>x.name<y.name?-1:x.name>y.name?1:0);
- const players=national?S.squadPL.map(x=>({...x})):[{name:P.name,pos:P.pos,inj:inj?{s:slot,d:1}:null},...(S.hum[myClub]||[]).map(x=>({...x}))];
- const hs=shAlloc(key,myClub,srt(players),gf,slot);
- const os=national?[]:shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>({...x}))),gA,slot);
+ const players=national?S.squadPL.map(x=>({...x})):[{name:P.name,pos:P.pos,ovr:P.ovr,inj:inj?{s:slot,d:1}:null},...(S.hum[myClub]||[]).map(x=>({...x}))];
+ const hs=shAlloc(key,myClub,srt(players),gf,slot,S.year);
+ const os=national?[]:shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>({...x}))),gA,slot,S.year);
  const me=hs.find(h=>h.name===(national?S.myPL:P.name));
  const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a,min:h.min};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a,min:h.min};});
  if(!o.min)return o;const tr=P.traits||[];o.cs=gA===0&&o.min>=60;
@@ -338,8 +352,8 @@ function runSeason(G,roster,europe){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS
  G.clubs.forEach(c=>Object.assign(c,strengths[c.id]));
  (G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};
  const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
- S.hum={};if(WS)(G.ghosts||[]).forEach(x=>{const xc=ghClub(x,G.year);(S.hum[xc]=S.hum[xc]||[]).push({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null});});
- S.mates=WS?(G.ghosts||[]).filter(x=>ghClub(x,G.year)===C.name).map(x=>({name:x.name.replace(/ 👤$/,''),pos:x.pos,inj:(x.inj&&x.injY===G.year)?x.inj:null})):[];
+ S.hum={};if(WS)(G.ghosts||[]).forEach(x=>{const xc=ghClub(x,G.year);(S.hum[xc]=S.hum[xc]||[]).push({name:x.name.replace(/ 👤$/,''),pos:x.pos,ovr:x.h?.[G.year]?.ovr??x.ovr,inj:(x.inj&&x.injY===G.year)?x.inj:null});});
+ S.mates=WS?(G.ghosts||[]).filter(x=>ghClub(x,G.year)===C.name).map(x=>({name:x.name.replace(/ 👤$/,''),pos:x.pos,ovr:x.h?.[G.year]?.ovr??x.ovr,inj:(x.inj&&x.injY===G.year)?x.inj:null})):[];
  S.role=roleOf(P,C);S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){S.hot=Math.min(1.5,S.hot*1.25);S.tip=true;G.tipOn=false;}if(G.nextHot){S.hot=clamp(S.hot*G.nextHot,.6,1.5);S.hl.push(G.nextHot>1?'🔥 Wchodzisz w sezon z pewnością siebie':'🥶 Słabszy start sezonu');G.nextHot=null;}
  const rr=2*(L.sz-1);S.rr=rr;
  const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;S.goalPos=rank<=2?2:rank<=Math.ceil(L.sz/2)?Math.ceil(L.sz/2):L.sz-2;
