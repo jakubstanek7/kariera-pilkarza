@@ -849,8 +849,11 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  // punkty
  const m=L.m,lines=[],age=P.age;let tot=0;const ln=(t,v)=>{if(v!==0){lines.push([t,v]);tot+=v;}};
  ln('Bazowe punkty za sezon',5+Math.max(0,L.t-6));ln('Młody wiek — szybki rozwój',age<=18?8:age<=21?5:age<=24?3:age<=27?1:0);
- ln(`Gole (${st.g}) × poziom ligi`,Math.round(st.g*m*.54));ln(`Asysty (${st.a})`,Math.round(st.a*(P.pos==='MID'?.6:.4)*m*.6));
- if(P.pos==='DEF')ln(`Czyste konta (${st.cs})`,Math.round(st.cs*.6*m));
+ ln(`Gole (${st.g}) × poziom ligi`,Math.round(st.g*m*.54));
+ ln(`Asysty (${st.a})`,Math.round(P.pos==='MID'?st.a*m*.74:st.a*.4*m*.6));
+ if(P.pos==='DEF')ln(`Czyste konta (${st.cs})`,Math.round(st.cs*.65*m));
+ if(P.pos==='MID')ln('Regularna gra w pomocy',Math.min(3,Math.floor(st.min/720)));
+ if(P.pos==='DEF')ln('Regularna gra w obronie',st.min>=1350?1:0);
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((avg-6.5)*5),-3,8):0);
  if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
