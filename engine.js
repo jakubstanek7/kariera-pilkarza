@@ -229,10 +229,38 @@ function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub,nationalKey,match
  const hs=shAlloc(key,myClub,srt(players),gf,slot);
  const os=national?[]:shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>({...x}))),gA,slot);
  const me=hs.find(h=>h.name===(national?S.myPL:P.name));
- const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a};});
+ const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a,min:h.min};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a,min:h.min};});
  if(!o.min)return o;const tr=P.traits||[];o.cs=gA===0&&o.min>=60;
  const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)-(o.min<35?.2:0);
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
+// Assign goals in the same scorer order on both clients and in the live feed.
+function setGoalTimes(m,pname,code,year){
+ const home=m.hn!=null?m.hn===m.me:m.home!==false;
+ const rnd=seeded([code,year,m.comp,m.label,home?m.me:m.opp,home?m.opp:m.me].join('|'));
+ const used=new Set(),mine={...m.mg,[pname]:{g:m.min?m.g:0,min:m.min}};
+ m.goalMinutes=[];
+ function side(ours,count){
+  const times=[],roster=ours?mine:(m.og||{});
+  function add(minutes=90){
+   const lo=minutes<45?91-minutes:1,hi=minutes<45?90:minutes;
+   let t=lo+Math.floor(rnd()*(hi-lo+1));
+   for(let j=lo;j<=hi&&used.has(t);j++)t=t===hi?lo:t+1;
+   used.add(t);times.push(t);return t;
+  }
+  for(const name of Object.keys(roster).sort()){
+   const h=roster[name];
+   for(let i=0;i<h.g&&times.length<count;i++){
+    const t=add(h.min||90);if(ours&&name===pname)m.goalMinutes.push(t);
+   }
+  }
+  while(times.length<count)add();
+  return times;
+ }
+ m.homeMinutes=side(home,home?m.gf:m.ga);
+ m.awayMinutes=side(!home,home?m.ga:m.gf);
+ m.goalMinutes.sort((a,b)=>a-b);
+ for(const roster of [m.mg,m.og])if(roster)for(const h of Object.values(roster))delete h.min;
+}
 function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp){
  const ntKey=comp==='N'?'PL|'+label+'|'+oppName:null;
  const shared=WS&&(ntKey?S.squadPL?.length:S.hum[meName]?.length||S.hum[oppName]?.length);
@@ -362,7 +390,9 @@ function runSeason(G,roster,europe){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS
  wb();
  runNT(G,S,C);
  if(WS){P.caps+=S.st.ntM;P.capsG+=S.st.ntG;S.caps+=S.st.ntM;}
- S.m.sort((a,b)=>a.slot-b.slot);return S;}
+ S.m.sort((a,b)=>a.slot-b.slot);
+ S.m.forEach(m=>setGoalTimes(m,m.comp==='N'&&S.myPL?S.myPL:P.name,G.wcode,S.year));
+ return S;}
 function ntCalled(name,ovr,y){if(ovr<64)return false;const r=WS?seeded(WS+'|call|'+y+'|'+name)():rand();return r<clamp((ovr-61)/18,0,.97);}
 function runNT(G,S,C){const P=G.p,ey=G.year+1;G.ntw=null;if(ey<2028||ey%2)return;const wc=(ey-2030)%4===0,name=(wc?'Mistrzostwa Świata ':'Euro ')+ey;
  KOK=G.year+'nt';wr(KOK+'q');const pol=rand()<.72;wb();

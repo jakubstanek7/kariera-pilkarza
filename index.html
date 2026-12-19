@@ -605,10 +605,38 @@ function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub,nationalKey,match
  const hs=shAlloc(key,myClub,srt(players),gf,slot);
  const os=national?[]:shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>({...x}))),gA,slot);
  const me=hs.find(h=>h.name===(national?S.myPL:P.name));
- const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a};});
+ const o={min:me.min,g:me.g,a:me.a,r:0,cs:false,inj:!!inj,mg:{},og:{}};hs.forEach(h=>{if(h!==me&&(h.g||h.a))o.mg[h.name]={g:h.g,a:h.a,min:h.min};});os.forEach(h=>{if(h.g||h.a)o.og[h.name]={g:h.g,a:h.a,min:h.min};});
  if(!o.min)return o;const tr=P.traits||[];o.cs=gA===0&&o.min>=60;
  const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)-(o.min<35?.2:0);
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
+// Assign goals in the same scorer order on both clients and in the live feed.
+function setGoalTimes(m,pname,code,year){
+ const home=m.hn!=null?m.hn===m.me:m.home!==false;
+ const rnd=seeded([code,year,m.comp,m.label,home?m.me:m.opp,home?m.opp:m.me].join('|'));
+ const used=new Set(),mine={...m.mg,[pname]:{g:m.min?m.g:0,min:m.min}};
+ m.goalMinutes=[];
+ function side(ours,count){
+  const times=[],roster=ours?mine:(m.og||{});
+  function add(minutes=90){
+   const lo=minutes<45?91-minutes:1,hi=minutes<45?90:minutes;
+   let t=lo+Math.floor(rnd()*(hi-lo+1));
+   for(let j=lo;j<=hi&&used.has(t);j++)t=t===hi?lo:t+1;
+   used.add(t);times.push(t);return t;
+  }
+  for(const name of Object.keys(roster).sort()){
+   const h=roster[name];
+   for(let i=0;i<h.g&&times.length<count;i++){
+    const t=add(h.min||90);if(ours&&name===pname)m.goalMinutes.push(t);
+   }
+  }
+  while(times.length<count)add();
+  return times;
+ }
+ m.homeMinutes=side(home,home?m.gf:m.ga);
+ m.awayMinutes=side(!home,home?m.ga:m.gf);
+ m.goalMinutes.sort((a,b)=>a-b);
+ for(const roster of [m.mg,m.og])if(roster)for(const h of Object.values(roster))delete h.min;
+}
 function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp){
  const ntKey=comp==='N'?'PL|'+label+'|'+oppName:null;
  const shared=WS&&(ntKey?S.squadPL?.length:S.hum[meName]?.length||S.hum[oppName]?.length);
@@ -738,7 +766,9 @@ function runSeason(G,roster,europe){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.lg];WS
  wb();
  runNT(G,S,C);
  if(WS){P.caps+=S.st.ntM;P.capsG+=S.st.ntG;S.caps+=S.st.ntM;}
- S.m.sort((a,b)=>a.slot-b.slot);return S;}
+ S.m.sort((a,b)=>a.slot-b.slot);
+ S.m.forEach(m=>setGoalTimes(m,m.comp==='N'&&S.myPL?S.myPL:P.name,G.wcode,S.year));
+ return S;}
 function ntCalled(name,ovr,y){if(ovr<64)return false;const r=WS?seeded(WS+'|call|'+y+'|'+name)():rand();return r<clamp((ovr-61)/18,0,.97);}
 function runNT(G,S,C){const P=G.p,ey=G.year+1;G.ntw=null;if(ey<2028||ey%2)return;const wc=(ey-2030)%4===0,name=(wc?'Mistrzostwa Świata ':'Euro ')+ey;
  KOK=G.year+'nt';wr(KOK+'q');const pol=rand()<.72;wb();
@@ -1329,7 +1359,7 @@ function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>
  ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><div class=row><button class="btn s" data-a=xfer>🔄 Zmień klub</button><button class="btn s" data-a=xcut>✂️ Rozwiąż kontrakt</button></div><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div><div><b>${g}</b><small>gole</small></div><div><b>${a}</b><small>asysty</small></div><div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
- ${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${mateGoals(m)}${m.inj?'🩹 kontuzja':m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g):''}${m.a?'🅰️'.repeat(m.a):''} ocena ${m.r.toFixed(1)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
+ ${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${mateGoals(m)}${m.inj?'🩹 kontuzja':m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ocena ${m.r.toFixed(1)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
  ${i<ms.length?`<button class=btn data-a=skip>⏭ Pomiń do końca sezonu</button>`:`<button class=btn data-a=sum>Podsumowanie sezonu →</button>`}`;}
 function sumScr(){const s=G.sum,st=s.st;
  const announced=!s.ballon.pending&&!s.ballon.deferred&&!RV.on;
@@ -1431,7 +1461,7 @@ function toEvents(){UI.evi=0;UI.evr=null;if(G.ev.length)G.phase='events';else to
 function toAlloc(){G.phase='alloc';UI.al={pts:Math.max(0,G.pend.pts),sk:{...G.p.sk}};}
 async function turbo(n,stop){const rows=[],log=[];let note='';
  for(let i=0;i<n;i++){if(G.phase==='retired')break;if(i>0&&mpWait()){note='Turbo zatrzymane — czekasz na '+mpWait().name+'.';break;}try{G.S=await simulateSeason();}catch{note='Turbo zatrzymane — nie udało się zsynchronizować sezonu.';break;}
-  G.friends=mpFriends();const sum=finishFlow(G);friendRivalSum(sum);mpAnnounce(sum);
+  G.friends=mpFriends();const sum=finishFlow(G);checkTasks(sum,true);friendRivalSum(sum);mpAnnounce(sum);
   G.ev.forEach(id=>EV[id].o[0][1](G));G.ev=[];autoAlloc(G.p,Math.max(0,G.pend.pts));
   const t=[...sum.tro,...sum.aw].map(x=>x.i).join('');rows.push({y:sy(sum.y),club:sum.club,m:sum.st.m,g:sum.st.g,o:G.p.ovr,t});
   sum.tro.concat(sum.aw).filter(x=>x.big).forEach(x=>log.push(`${sy(sum.y)}: ${x.i} ${x.t}`));if(sum.promo)log.push(`${sy(sum.y)}: ⬆️ awans (${sum.newLg})`);
@@ -1477,7 +1507,7 @@ function act(a,d,el){
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';break;case'home2':UI.screen='home';delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();mpPublish();mpPresence();UI.screen='game';UI.tab='game';if(G.phase==='playing'){startPlay();UI.play.i=G.S.m.length;}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);resetCareerTasks(G);UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();mpPublish();mpPresence();UI.screen='game';UI.tab='game';if(G.phase==='playing'){startPlay();UI.play.i=G.S.m.length;}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;
  case'cm':if((UI.cr.ex[d.k]||0)>0){UI.cr.ex[d.k]--;UI.cr.left++;}break;
@@ -1585,10 +1615,9 @@ function liveStart(m,title,sk){const meName=m.me,hasHN=m.hn!=null;
  const pname=m.comp==='N'&&G.S.myPL?G.S.myPL:G.p.name,humans=new Set([pname,...(G.ghosts||[]).map(x=>x.name.replace(/ 👤$/,''))]);
  const ghost=(G.ghosts||[]).find(x=>x.club===(meHome?away:home))||(G.rival&&G.rival.club===(meHome?away:home)?{name:G.rival.name+' ⚔️'}:null);
  let mates=[];if(meName!=='Polska')try{mates=squad(G,clubOf()).filter(x=>!x.ghost&&!humans.has(x.name)).slice(0,11).map(x=>x.name);}catch(e){}
- const mins=new Set(),rm=()=>{let x;do{x=1+Math.floor(rnd()*maxMin);}while(mins.has(x));mins.add(x);return x;};
+ if(!m.homeMinutes)setGoalTimes(m,pname,G.wcode,G.S.year);
  const lbl=n=>n===pname?n+' (TY)':n+' 👤';
- // minuty najpierw (to samo losowanie u każdego), potem imiona — osobne losowanie dla każdej drużyny
- const mH=[],mA=[];for(let i=0;i<hs;i++)mH.push(rm());for(let i=0;i<as;i++)mA.push(rm());
+ const mH=m.homeMinutes,mA=m.awayMinutes;
  const teamList=(team,mine,n)=>{const nr=sk?seeded(String(G.wcode)+'|live|'+sk+'|n|'+team):Math.random,np=a=>a[Math.floor(nr()*a.length)],l=[];
   const hm=mine?Object.assign({[pname]:{g:m.min?(m.g||0):0}},m.mg||{}):(m.og||{});
   Object.keys(hm).sort().forEach(k=>{for(let i=0;i<(hm[k].g||0)&&l.length<n;i++)l.push(lbl(k));});
@@ -1665,7 +1694,7 @@ function startPlayer(w,name,code){
  const p=UI.cr;
  const town=w.town||null;
  G=newCareer(name,p.pos,p.ex,{region:w.region,customs:w.customs||[],code,town,st:town,sharedStart:!!w.drawn,acad:code?null:p.acad});
- autoAlloc(G.p,p.left);G.goal=p.task||null;
+ resetCareerTasks(G);autoAlloc(G.p,p.left);G.goal=p.task||null;
  UI.screen='game';UI.tab='game';UI.sel={lg:G.clubs[G.cid].lg,club:null};UI.sub=null;
  save();mpWorldSub();mpPublish();mpPresence();
  if(w.drawn)lobbyNotice('Wylosowano: '+town+' · '+clubOf().name);
@@ -1790,54 +1819,89 @@ function watchCard(){if(!G.wcode)return'';const fr=MP.wl.filter(x=>x.uid!==MP.ui
 
 // ===== ZADANIA: legendarne momenty =====
 const isFinal=(m,re)=>re.test(m.label||'')&&/— Finał$/.test(m.label||'');
+function timedGoals(m){
+ const times=m.goalMinutes||[];
+ return m.g>=5&&times.length===m.g&&times.some((t,i)=>i>=4&&t-times[i-4]<=9);
+}
+function comebackFinal(m){
+ if(m.comp!=='E'||!isFinal(m,/Liga Mistrzów/)||m.pen!=='k+'||m.gf!==3||m.ga!==3||!m.min)return false;
+ const home=m.hn!=null?m.hn===m.me:m.home!==false;
+ const ours=home?m.homeMinutes:m.awayMinutes,theirs=home?m.awayMinutes:m.homeMinutes;
+ return ours?.length===3&&theirs?.length===3&&theirs.every(t=>t<=45)&&Math.min(...ours)>45&&Math.max(...ours)-Math.min(...ours)<=6;
+}
+const trophyRun=(c,title,n)=>Array.from({length:n},(_,i)=>c.sum.y-i).every(y=>c.cab.some(x=>x.y===y&&x.t===title));
 const TASKS=[
  {id:'first',i:'🌱',t:'Pierwsze trafienie',d:'Strzel pierwszego gola w karierze.',l:'Każda legenda kiedyś zaczynała.',lv:1,ok:c=>c.st.g>0},
  {id:'promo',i:'⬆️',t:'Awans!',d:'Awansuj z drużyną do wyższej ligi.',l:'Fiesta w całym mieście.',lv:1,ok:c=>!!c.sum.promo},
- {id:'lewy9',i:'🎯',t:'Szalone 9 minut',d:'Strzel 4 gole w jednym meczu.',l:'Lewandowski, Bayern–Wolfsburg 2015: 5 goli w 9 minut.',lv:2,pl:true,h:{w:'22 września 2015 · Monachium, Allianz Arena',s:'Bayern przegrywał z Wolfsburgiem 0:1. Pep Guardiola wpuścił Roberta Lewandowskiego po przerwie, a ten w niecałe 9 minut strzelił 5 goli. Bayern wygrał 5:1, a Lewy pobił przy tym kilka rekordów Guinnessa, m.in. najszybszego hat-tricka w historii Bundesligi.'},ok:c=>c.ms.some(m=>m.g>=4)},
+ {id:'lewy9',i:'🎯',t:'Szalone 9 minut',d:'Strzel 5 goli w jednym meczu. Od pierwszego do piątego może minąć najwyżej 9 minut.',l:'Lewandowski, Bayern–Wolfsburg 2015: 5 goli w 9 minut.',lv:5,pl:true,h:{w:'22 września 2015 · Monachium, Allianz Arena',s:'Bayern przegrywał z Wolfsburgiem 0:1. Pep Guardiola wpuścił Roberta Lewandowskiego po przerwie, a ten w niecałe 9 minut strzelił 5 goli. Bayern wygrał 5:1, a Lewy pobił przy tym kilka rekordów Guinnessa, m.in. najszybszego hat-tricka w historii Bundesligi.'},ok:c=>c.ms.some(timedGoals)},
  {id:'climb',i:'🏟️',t:'Z okręgówki na szczyt',d:'Zagraj w Klasie A lub B, a potem w jednej z 5 topowych lig.',l:'Lewandowski: ze Znicza Pruszków do Bayernu.',lv:2,pl:true,h:{w:'2006–2014 · Pruszków, Poznań, Dortmund, Monachium',s:'Lewandowski grał w III lidze w Zniczu Pruszków, gdzie był królem strzelców. Potem przeszedł do Lecha Poznań, Borussii Dortmund i Bayernu Monachium, a w 2020 r. został najlepszym piłkarzem świata według FIFA.'},ok:c=>c.hist.some(h=>/^Klasa [AB]$/.test(h.lg))&&c.hist.some(h=>BIG5.some(b=>LGBY[b].n===h.lg))},
  {id:'wunder',i:'👶',t:'Cudowne dziecko',d:'Zagraj w Ekstraklasie albo wyżej przed 18. urodzinami.',l:'Debiuty Messiego i Lamine Yamala.',lv:2,ok:c=>c.age<=17&&c.L.t>=8&&c.st.m>0},
  {id:'derby3',i:'🔥',t:'Hat-trick w derbach',d:'Strzel 3 gole w meczu derbowym.',l:'Mecz, o którym miasto mówi latami.',lv:2,ok:c=>c.ms.some(m=>m.derby&&m.g>=3)},
  {id:'g40',i:'💯',t:'Maszyna do goli',d:'Strzel 40 goli w jednym sezonie.',l:'Messi 2012: 91 goli w roku kalendarzowym.',lv:3,ok:c=>c.st.g>=40},
  {id:'leicester',i:'🦊',t:'Bajka Leicester',d:'Zdobądź mistrzostwo ligi z klubem z dolnej połowy siły ligi.',l:'Leicester City 2016, kurs 5000:1.',lv:3,ok:c=>c.sum.pos===1&&c.weak},
  {id:'oneclub',i:'🏴',t:'Legenda jednego klubu',d:'Zagraj 10 sezonów w jednym klubie.',l:'Totti w Romie, Maldini w Milanie.',lv:3,ok:c=>{const n={};c.hist.forEach(h=>n[h.club]=(n[h.club]||0)+1);return Object.values(n).some(v=>v>=10);}},
-{id:'lewyreal',i:'🐝',t:'Cztery gole Realowi',d:'Strzel co najmniej 3 gole w półfinale Ligi Mistrzów.',l:'Lewandowski, Borussia–Real 2013: 4 gole.',lv:4,pl:true,h:{w:'24 kwietnia 2013 · Dortmund, Signal Iduna Park',s:'W pierwszym meczu półfinału Ligi Mistrzów Borussia Dortmund rozbiła Real Madryt 4:1, a wszystkie 4 gole strzelił Robert Lewandowski. Real prowadził wtedy José Mourinho, a w składzie był Cristiano Ronaldo. Dortmund awansował do finału na Wembley.'},ok:c=>c.ms.some(m=>/Liga Mistrzów — Półfinał$/.test(m.label||'')&&m.g>=3)},
- {id:'lewy41',i:'💪',t:'Rekord Gerda Müllera',d:'Strzel 41 goli w lidze w jednym sezonie.',l:'Lewandowski 2020/21: 41 goli w Bundeslidze.',lv:4,pl:true,h:{w:'22 maja 2021 · Monachium, ostatnia kolejka',s:'Rekord Gerda Müllera z sezonu 1971/72 (40 goli) przetrwał 49 lat. W ostatniej kolejce przeciw Augsburgowi Lewandowski długo nie mógł trafić i dopiero w 90. minucie strzelił 41. gola w sezonie. Pobił rekord, który uważano za nie do pobicia.'},ok:c=>(c.st.lgG||0)>=41},
- {id:'wembley',i:'🧤',t:'Mecz na Wembley',d:'Nie przegraj z Anglią w meczu reprezentacji.',l:'Polska–Anglia 1:1 w 1973: awans na mundial.',lv:3,pl:true,h:{w:'17 października 1973 · Londyn, Wembley',s:'Anglia musiała wygrać, żeby pojechać na mundial. Przez cały mecz atakowała, a Jan Tomaszewski, przez Anglików nazwany „klaunem”, bronił wszystko. Jan Domarski strzelił gola na 1:0, a mecz skończył się remisem 1:1. Polska awansowała na MŚ 1974, a Anglia odpadła.'},ok:c=>c.ms.some(m=>m.comp==='N'&&m.opp==='Anglia'&&m.gf>=m.ga)},
- {id:'boniek82',i:'🎩',t:'Hat-trick Bońka',d:'Strzel 3 gole w meczu Mistrzostw Świata.',l:'Boniek, Polska–Belgia 3:0 na MŚ 1982.',lv:4,pl:true,h:{w:'28 czerwca 1982 · Barcelona, Camp Nou',s:'W drugiej rundzie Mundialu w Hiszpanii Zbigniew Boniek strzelił Belgii wszystkie 3 gole i Polska wygrała 3:0. Drużyna Antoniego Piechniczka zajęła potem 3. miejsce na świecie, a Boniek trafił do Juventusu.'},ok:c=>c.ms.some(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label||'')&&m.g>=3)},
+{id:'lewyreal',i:'🐝',t:'Cztery gole Realowi',d:'Strzel 4 gole Realowi Madryt w jednym półfinale Ligi Mistrzów.',l:'Lewandowski, Borussia–Real 2013: 4 gole.',lv:4,pl:true,h:{w:'24 kwietnia 2013 · Dortmund, Signal Iduna Park',s:'W pierwszym meczu półfinału Ligi Mistrzów Borussia Dortmund rozbiła Real Madryt 4:1, a wszystkie 4 gole strzelił Robert Lewandowski. Real prowadził wtedy José Mourinho, a w składzie był Cristiano Ronaldo. Dortmund awansował do finału na Wembley.'},ok:c=>c.ms.some(m=>m.comp==='E'&&m.label==='Liga Mistrzów — Półfinał'&&m.opp==='Real Madrid'&&m.g>=4)},
+ {id:'lewy41',i:'💪',t:'Rekord Gerda Müllera',d:'Strzel 41 goli w jednym sezonie Bundesligi.',l:'Lewandowski 2020/21: 41 goli w Bundeslidze.',lv:4,pl:true,h:{w:'22 maja 2021 · Monachium, ostatnia kolejka',s:'Rekord Gerda Müllera z sezonu 1971/72 (40 goli) przetrwał 49 lat. W ostatniej kolejce przeciw Augsburgowi Lewandowski długo nie mógł trafić i dopiero w 90. minucie strzelił 41. gola w sezonie. Pobił rekord, który uważano za nie do pobicia.'},ok:c=>c.L.id==='bund'&&c.st.lgG>=41},
+ {id:'wembley',i:'🧤',t:'Mecz na Wembley',d:'Zagraj w meczu Polski z Anglią zakończonym remisem 1:1.',l:'Polska–Anglia 1:1 w 1973: awans na mundial.',lv:3,pl:true,h:{w:'17 października 1973 · Londyn, Wembley',s:'Anglia musiała wygrać, żeby pojechać na mundial. Przez cały mecz atakowała, a Jan Tomaszewski, przez Anglików nazwany „klaunem”, bronił wszystko. Jan Domarski strzelił gola na 1:0, a mecz skończył się remisem 1:1. Polska awansowała na MŚ 1974, a Anglia odpadła.'},ok:c=>c.ms.some(m=>m.comp==='N'&&m.min>0&&m.opp==='Anglia'&&m.gf===1&&m.ga===1&&!m.pen)},
+ {id:'boniek82',i:'🎩',t:'Hat-trick Bońka',d:'Strzel wszystkie 3 gole w wygranym 3:0 meczu z Belgią na mundialu.',l:'Boniek, Polska–Belgia 3:0 na MŚ 1982.',lv:4,pl:true,h:{w:'28 czerwca 1982 · Barcelona, Camp Nou',s:'W drugiej rundzie Mundialu w Hiszpanii Zbigniew Boniek strzelił Belgii wszystkie 3 gole i Polska wygrała 3:0. Drużyna Antoniego Piechniczka zajęła potem 3. miejsce na świecie, a Boniek trafił do Juventusu.'},ok:c=>c.ms.some(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label)&&m.opp==='Belgia'&&m.g===3&&m.gf===3&&m.ga===0)},
  {id:'lato74',i:'🦅',t:'Orły Górskiego',d:'Dojdź z Polską przynajmniej do półfinału Mistrzostw Świata.',l:'MŚ 1974: Polska 3. na świecie, Lato królem strzelców.',lv:4,pl:true,h:{w:'czerwiec–lipiec 1974 · RFN',s:'Drużyna Kazimierza Górskiego pokonała Argentynę, Włochy i Jugosławię. Odpadła dopiero po meczu z RFN rozegranym na zalanym deszczem boisku we Frankfurcie („mecz na wodzie”). W meczu o 3. miejsce Grzegorz Lato strzelił gola Brazylii, a z 7 golami został królem strzelców turnieju.'},ok:c=>c.sum.nt&&/Mistrzostwa Świata/.test(c.sum.nt.name)&&(c.sum.nt.won||/^(Finał|Półfinał)$/.test(c.sum.nt.stage))},
  {id:'euro16',i:'🇵🇱',t:'Ćwierćfinał Euro',d:'Dojdź z Polską przynajmniej do ćwierćfinału Euro.',l:'Euro 2016: Polska odpada dopiero po karnych z Portugalią.',lv:3,pl:true,h:{w:'25 i 30 czerwca 2016 · Saint-Étienne i Marsylia',s:'W 1/8 finału Polska po karnych pokonała Szwajcarię, a decydującego karnego strzelił Grzegorz Krychowiak. W ćwierćfinale z Portugalią Cristiano Ronaldo było 1:1 po golu Lewandowskiego w 2. minucie. Polska odpadła po karnych, a Portugalia wygrała całe Euro.'},ok:c=>c.sum.nt&&/^Euro/.test(c.sum.nt.name)&&(c.sum.nt.won||/^(Finał|Półfinał|Ćwierćfinał)$/.test(c.sum.nt.stage))},
  {id:'kuba',i:'🔁',t:'Wierny kibicom',d:'Zagraj 5 sezonów w jednym klubie i strzel w nich razem 50 goli.',l:'Błaszczykowski: Wisła, Borussia i powrót do Krakowa.',lv:3,pl:true,h:{w:'2019 · Kraków',s:'Jakub Błaszczykowski przez lata był kapitanem Borussii Dortmund i reprezentacji. W 2019 r. wrócił do Wisły Kraków, gdy klubowi groził upadek. Grał za symboliczne pieniądze i jeszcze pożyczył klubowi pieniądze, żeby go uratować.'},ok:c=>{const n={},g={};c.hist.forEach(h=>{n[h.club]=(n[h.club]||0)+1;g[h.club]=(g[h.club]||0)+(h.g||0);});return Object.keys(n).some(k=>n[k]>=5&&g[k]>=50);}},
- {id:'istanbul',i:'🌙',t:'Cud w Stambule',d:'Wygraj finał Ligi Mistrzów po rzutach karnych.',l:'Liverpool 2005: od 0:3 do pucharu po karnych.',lv:4,pl:true,h:{w:'25 maja 2005 · Stambuł, Stadion Olimpijski Atatürka',s:'Liverpool przegrywał z Milanem 0:3 do przerwy, ale w 6 minut doprowadził do 3:3. W serii rzutów karnych Jerzy Dudek tańczył na linii bramkowej, by rozproszyć rywali, i obronił decydujący strzał Andrija Szewczenki. Polski bramkarz wygrał Ligę Mistrzów.'},ok:c=>c.ms.some(m=>isFinal(m,/Liga Mistrzów/)&&m.pen==='k+')},
+ {id:'istanbul',i:'🌙',t:'Cud w Stambule',d:'Zagraj w finale LM. Od 0:3 do przerwy doprowadź z drużyną do 3:3 w ciągu 6 minut i wygraj po karnych.',l:'Liverpool 2005: od 0:3 do pucharu po karnych.',lv:4,pl:true,h:{w:'25 maja 2005 · Stambuł, Stadion Olimpijski Atatürka',s:'Liverpool przegrywał z Milanem 0:3 do przerwy, ale w 6 minut doprowadził do 3:3. W serii rzutów karnych Jerzy Dudek tańczył na linii bramkowej, by rozproszyć rywali, i obronił decydujący strzał Andrija Szewczenki. Polski bramkarz wygrał Ligę Mistrzów.'},ok:c=>c.ms.some(comebackFinal)},
  {id:'treble',i:'👑',t:'Potrójna korona',d:'W jednym sezonie: mistrzostwo, puchar kraju i Liga Mistrzów.',l:'Barcelona 2009, Bayern 2013 i 2020.',lv:4,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'},
  {id:'ballon23',i:'🥇',t:'Złota Piłka przed 23. urodzinami',d:'Wygraj Złotą Piłkę, mając najwyżej 22 lata.',l:'Ronaldo Nazário 1997, 21 lat.',lv:4,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age<=22},
  {id:'eurofinal',i:'🛡️',t:'Bohater Euro',d:'Strzel gola w finale Euro.',l:'Gole, które przechodzą do historii turnieju.',lv:4,ok:c=>c.ms.some(m=>isFinal(m,/^Euro \d/)&&m.g>0)},
- {id:'invinc',i:'🛡️',t:'Niezwyciężeni',d:'Cały sezon ligowy bez porażki w jednej z 5 topowych lig.',l:'Arsenal 2003/04: 38 meczów bez porażki.',lv:5,ok:c=>{const L=c.ms.filter(m=>m.comp==='L');return BIG5.includes(c.L.id)&&L.length>=30&&L.every(m=>m.gf>=m.ga);}},
- {id:'g60',i:'💥',t:'60 goli w sezonie',d:'Strzel 60 goli w jednym sezonie (wszystkie rozgrywki).',l:'Messi 2011/12: 73 gole dla Barcelony.',lv:5,ok:c=>c.st.g>=60},
- {id:'balls5',i:'🌟',t:'Pięć Złotych Piłek',d:'Wygraj Złotą Piłkę 5 razy w jednej karierze.',l:'Cristiano Ronaldo 5, Messi aż 8.',lv:5,ok:c=>(c.G.p.balls||0)>=5},
- {id:'g800',i:'🐐',t:'Klub 800',d:'Strzel 800 goli w karierze.',l:'Pełnoprawnie dokonali tego tylko Messi i Ronaldo.',lv:5,ok:c=>((c.G.p.cs||{}).g||0)>=800},
+ {id:'invinc',i:'🛡️',t:'Niezwyciężeni',d:'Cały sezon ligowy bez porażki w jednej z 5 topowych lig.',l:'Arsenal 2003/04: 38 meczów bez porażki.',lv:5,ok:c=>{const L=c.ms.filter(m=>m.comp==='L');return BIG5.includes(c.L.id)&&L.length===c.S.rr&&L.every(m=>m.gf>=m.ga);}},
+ {id:'g60',i:'💥',t:'73 gole w sezonie',d:'Strzel 73 gole dla klubu w jednym sezonie.',l:'Messi 2011/12: 73 gole dla Barcelony.',lv:5,ok:c=>c.st.g-(c.st.ntG||0)>=73},
+ {id:'balls5',i:'🌟',t:'Pięć Złotych Piłek',d:'Wygraj Złotą Piłkę 5 razy w jednej karierze.',l:'Cristiano Ronaldo 5, Messi aż 8.',lv:5,ok:c=>c.cab.filter(x=>x.t==='ZŁOTA PIŁKA').length>=5},
+ {id:'g800',i:'🐐',t:'Klub 800',d:'Strzel 800 goli w karierze.',l:'Pełnoprawnie dokonali tego tylko Messi i Ronaldo.',lv:5,ok:c=>c.hist.reduce((s,h)=>s+h.g,0)>=800},
  {id:'wchat',i:'🎆',t:'Hat-trick w finale mundialu',d:'Strzel 3 gole w finale Mistrzostw Świata.',l:'Mbappé 2022 i Geoff Hurst 1966.',lv:5,ok:c=>c.ms.some(m=>m.comp==='N'&&isFinal(m,/Mistrzostwa Świata/)&&m.g>=3)},
  {id:'grand',i:'💎',t:'Wielki szlem',d:'W jednym sezonie: mistrzostwo, puchar kraju, Liga Mistrzów, turniej z Polską i Złota Piłka.',l:'Takiego sezonu nie miał nikt w historii.',lv:5,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'&&c.sum.nt&&c.sum.nt.won&&c.sum.ballon&&c.sum.ballon.won},
- {id:'bToBall',i:'🪜',t:'Od Klasy B do Złotej Piłki',d:'Zacznij karierę w Klasie B i wygraj Złotą Piłkę.',l:'Podtytuł tej gry. Spróbuj go spełnić.',lv:5,ok:c=>c.hist.length&&c.hist[0].lg==='Klasa B'&&c.sum.ballon&&c.sum.ballon.won},
+ {id:'bToBall',i:'🪜',t:'Od Klasy B do Złotej Piłki',d:'Zacznij karierę w Klasie B i wygraj Złotą Piłkę.',l:'Podtytuł tej gry. Spróbuj go spełnić.',lv:5,ok:c=>c.G.hist.length&&c.G.hist[0].lg==='Klasa B'&&c.sum.ballon&&c.sum.ballon.won},
  {id:'oldball',i:'👴',t:'Wieczny geniusz',d:'Wygraj Złotą Piłkę, mając co najmniej 35 lat.',l:'Stanley Matthews: pierwsza Złota Piłka w 1956 r., w wieku 41 lat.',lv:5,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age>=35},
- {id:'pele1000',i:'👑',t:'Gol numer 1000',d:'Strzel 1000 goli w karierze.',l:'Pelé, Maracanã 1969.',lv:6,ok:c=>((c.G.p.cs||{}).g||0)>=1000,h:{w:'19 listopada 1969 · Rio de Janeiro, Maracanã',s:'Santos grał z Vasco da Gama. Pelé wykorzystał rzut karny i strzelił swojego, według własnych wyliczeń, 1000. gola. Kibice wbiegli na boisko, a mecz przerwano na kilkanaście minut. Pelé zadedykował gola biednym dzieciom Brazylii. Dzień 19 listopada w Santos do dziś nazywa się „Dniem Pelégo”.'}},
- {id:'messi91',i:'🐐',t:'91 goli w roku',d:'Strzel 91 goli w jednym sezonie.',l:'Messi 2012: pobity rekord Gerda Müllera (85).',lv:6,ok:c=>c.st.g>=91,h:{w:'rok kalendarzowy 2012 · Barcelona i reprezentacja Argentyny',s:'Gerd Müller w 1972 r. strzelił 85 goli i przez 40 lat nikt się do tego nie zbliżył. W 2012 r. Leo Messi strzelił 79 goli dla Barcelony i 12 dla Argentyny, razem 91. Rekord pobił w grudniu, golem z Betisem, a Müller osobiście mu pogratulował.'}},
+ {id:'pele1000',i:'👑',t:'Gol numer 1000',d:'Strzel 1000 goli w karierze.',l:'Pelé, Maracanã 1969.',lv:6,ok:c=>c.hist.reduce((s,h)=>s+h.g,0)>=1000},
+ {id:'messi91',i:'🐐',t:'91 goli w roku',d:'Strzel 91 goli w roku kalendarzowym (wiosna i jesień, klub i kadra).',l:'Messi 2012: pobity rekord Gerda Müllera (85).',lv:6,ok:c=>c.calendarGoals>=91},
  {id:'fontaine13',i:'🇫🇷',t:'13 goli na jednym mundialu',d:'Strzel 13 goli na jednych Mistrzostwach Świata.',l:'Just Fontaine, Szwecja 1958.',lv:6,ok:c=>c.ms.filter(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label||'')).reduce((s,m)=>s+(m.g||0),0)>=13,h:{w:'czerwiec 1958 · Szwecja',s:'Francuz Just Fontaine pojechał na mundial jako rezerwowy i grał w pożyczonych butach, bo jego własne się rozpadły. Strzelił 13 goli w 6 meczach, w tym 4 w meczu o 3. miejsce z RFN. Od ponad 65 lat nikt nie strzelił na jednym mundialu nawet 10 goli.'}},
- {id:'giggs13',i:'🏴',t:'13 mistrzostw ligi',d:'Zdobądź 13 mistrzostw ligi w karierze.',l:'Ryan Giggs: 13 tytułów Premier League z Manchesterem United.',lv:6,ok:c=>(c.G.cab||[]).filter(x=>/^Mistrzostwo/.test(x.t)).length>=13,h:{w:'1993–2013 · Manchester, Old Trafford',s:'Ryan Giggs grał w Manchesterze United 24 sezony, wszystkie u sir Alexa Fergusona i po nim. Zdobył 13 mistrzostw Anglii, 2 Ligi Mistrzów i 4 Puchary Anglii. Żaden inny piłkarz nie ma nawet 10 tytułów Premier League.'}},
- {id:'real3',i:'🤍',t:'Trzy Ligi Mistrzów z rzędu',d:'Wygraj Ligę Mistrzów 3 sezony z rzędu.',l:'Real Madryt Zidane’a 2016, 2017, 2018.',lv:6,ok:c=>{const w=c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL';c.G._clr=w?(c.G._clr||0)+1:0;return c.G._clr>=3;},h:{w:'2016–2018 · Mediolan, Cardiff, Kijów',s:'Od kiedy Puchar Europy zmienił się w Ligę Mistrzów (1992), nikt nie obronił tytułu. Real Madryt pod wodzą Zinédine’a Zidane’a wygrał trzy razy z rzędu: z Atlético po karnych, z Juventusem 4:1 i z Liverpoolem 3:1 po przewrotce Garetha Bale’a.'}},
- {id:'messi4',i:'✨',t:'Cztery Złote Piłki z rzędu',d:'Wygraj Złotą Piłkę 4 sezony z rzędu.',l:'Leo Messi 2009–2012.',lv:6,ok:c=>{const w=c.sum.ballon&&c.sum.ballon.won;c.G._bRun=w?(c.G._bRun||0)+1:0;return c.G._bRun>=4;},h:{w:'2009–2012 · Zurych, gale FIFA',s:'Leo Messi wygrał Złotą Piłkę cztery razy z rzędu, w wieku 22–25 lat. Wcześniej nikt nie wygrał jej więcej niż trzy razy w całej karierze. Ostatecznie Messi zdobył ich aż 8.'}},
+ {id:'giggs13',i:'🏴',t:'13 mistrzostw Anglii',d:'Wygraj Premier League 13 razy w jednej karierze.',l:'Ryan Giggs: 13 tytułów Premier League z Manchesterem United.',lv:6,ok:c=>c.cab.filter(x=>x.t==='Mistrzostwo — Premier League').length>=13},
+ {id:'real3',i:'🤍',t:'Trzy Ligi Mistrzów z rzędu',d:'Wygraj Ligę Mistrzów 3 sezony z rzędu.',l:'Real Madryt Zidane’a 2016, 2017, 2018.',lv:6,ok:c=>trophyRun(c,'Liga Mistrzów',3)},
+ {id:'messi4',i:'✨',t:'Cztery Złote Piłki z rzędu',d:'Wygraj Złotą Piłkę 4 sezony z rzędu.',l:'Leo Messi 2009–2012.',lv:6,ok:c=>trophyRun(c,'ZŁOTA PIŁKA',4)},
  {id:'wcpl',i:'🌍',t:'Mistrz świata z Polską',d:'Wygraj Mistrzostwa Świata z reprezentacją Polski.',l:'Marzenie, którego nie spełniło żadne pokolenie.',lv:5,ok:c=>c.sum.nt&&c.sum.nt.won&&/Mistrzostwa Świata/.test(c.sum.nt.name)}];
 const LVL=['','Łatwe','Średnie','Trudne','Legendarne','Niemożliwe?','👑 Rekord wszech czasów'];
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 function dailyTask(){const hard=TASKS.filter(t=>t.lv>=2&&t.lv<=5);let h=0;for(const ch of dayKey())h=(h*31+ch.charCodeAt(0))>>>0;return hard[h%hard.length];}
-const tGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-tasks')||'{}');}catch(e){return{};}};
-const tSet=o=>{try{localStorage.setItem(KEY+'-tasks',JSON.stringify(o));}catch(e){}};
-function checkTasks(sum){try{const S=G.S,C=G.clubs[S.club]||clubOf(),L=LGBY[S.lg]||LGBY[C.lg];
+const TASK_VERSION=2;
+function resetCareerTasks(game){
+ if(!game?.p||game.taskVersion===TASK_VERSION)return false;
+ game.tasks={};delete game.goal;delete game._clr;delete game._bRun;
+ game.taskFrom=game.year+(game.S?1:0);game.taskVersion=TASK_VERSION;
+ return true;
+}
+function migrateTasks(){
+ try{
+  if(localStorage.getItem(KEY+'-task-version')===String(TASK_VERSION))return;
+  localStorage.removeItem(KEY+'-tasks');
+  for(const n of [1,2,3]){
+   const game=loadN(n);
+   if(resetCareerTasks(game))localStorage.setItem(sk(n),JSON.stringify(game));
+  }
+  localStorage.setItem(KEY+'-task-version',String(TASK_VERSION));
+ }catch(e){}
+}
+const tGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-tasks-v'+TASK_VERSION)||'{}');}catch(e){return{};}};
+const tSet=o=>{try{localStorage.setItem(KEY+'-tasks-v'+TASK_VERSION,JSON.stringify(o));}catch(e){}};
+function checkTasks(sum,silent=false){try{
+ const from=G.taskFrom||0;if(sum.y<from)return;
+ const S=G.S,C=G.clubs[S.club]||clubOf(),L=LGBY[S.lg]||LGBY[C.lg];
  const lgClubs=G.clubs.filter(c=>c.lg===S.lg).sort((a,b)=>b.s0-a.s0),weak=lgClubs.findIndex(c=>c.id===S.club)>=lgClubs.length/2;
- const ctx={G,sum,S,st:sum.st,ms:S.m,hist:G.hist,age:G.p.age,L,weak};G.tasks=G.tasks||{};const all=tGet(),dt=dailyTask();
+ const hist=G.hist.filter(h=>h.y>=from&&h.m>0),cab=(G.cab||[]).filter(x=>x.y>=from);
+ const autumn=S.m.reduce((n,m)=>n+(m.slot<S.rr/2?m.g:0),0),spring=sum.st.g-autumn;
+ const current=hist.find(h=>h.y===sum.y);if(current)current.springGoals=spring;
+ const calendarGoals=Math.max(spring,autumn+(hist.find(h=>h.y===sum.y-1)?.springGoals||0));
+ const ctx={G,sum,S,st:sum.st,ms:S.m,hist,cab,calendarGoals,age:G.p.age,L,weak};G.tasks=G.tasks||{};const all=tGet(),dt=dailyTask();
  TASKS.forEach(t=>{if(G.tasks[t.id])return;let ok=false;try{ok=!!t.ok(ctx);}catch(e){}if(!ok)return;
   G.tasks[t.id]=sum.y;const was=!!all[t.id];if(was&&!(t.id===dt.id&&!all['daily:'+dayKey()]))return;all[t.id]=1;G.cab=G.cab||[];
   const daily=t.id===dt.id;if(daily){all['daily:'+dayKey()]=1;}
-  celebrate(daily?'⭐ ZADANIE DNIA WYKONANE!':'ZADANIE WYKONANE!',t.t,t.i,daily||t.lv>=4,{art:medalArt(t.i,daily?4:Math.min(5,t.lv)),story:t.h?('📜 '+t.h.w+' — '+t.h.s):t.l,task:true});mpEmit('zalicza zadanie: '+t.i+' '+t.t);});
+  if(silent)return;celebrate(daily?'⭐ ZADANIE DNIA WYKONANE!':'ZADANIE WYKONANE!',t.t,t.i,daily||t.lv>=4,{art:medalArt(t.i,daily?4:Math.min(5,t.lv)),story:t.h?('📜 '+t.h.w+' — '+t.h.s):t.l,task:true});mpEmit('zalicza zadanie: '+t.i+' '+t.t);});
  tSet(all);}catch(e){}}
 function dailyCard(home){const t=dailyTask(),all=tGet(),done=!!all['daily:'+dayKey()];
  return `<div class="card daily ${done?'done':''}"><h3>⭐ Zadanie dnia · ${new Date().toLocaleDateString('pl-PL')}</h3><div class=tk><div class=tki>${t.i}</div><div><div class=nm>${esc(t.t)}</div><p>${esc(t.d)}</p><p class=mut>💬 ${esc(t.l)}</p>${t.h?`<details class=hist><summary>📜 Wyjątkowe wydarzenie · ${esc(t.h.w)}</summary><p>${esc(t.h.s)}</p></details>`:''}</div></div>${done?'<p class=pl><b>✅ Zaliczone dzisiaj! Wróć jutro po nowe.</b></p>':`<p class=mut>Zalicz w dowolnej karierze dzisiaj. ${home?'Zalicza się samo, gdy dokonasz tego w karierze.':''}</p>`}</div>`;}
@@ -1848,7 +1912,7 @@ function tasksScr(){const all=tGet();
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
 try{const q=new URLSearchParams(location.search).get('pokoj');if(q)UI.join=q.trim().slice(0,24);}catch(e){}
-UI.screen='home';render();initMP();
+migrateTasks();UI.screen='home';render();initMP();
 
 // ===== TWOJE ZADANIE (mała karta w grze) =====
 function goalCard(){if(!G||!G.goal)return'';const t=TASKS.find(x=>x.id===G.goal);if(!t)return'';const d=(G.tasks||{})[t.id];
