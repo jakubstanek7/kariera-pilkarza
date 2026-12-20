@@ -22,7 +22,7 @@ function client(db,uid,town,pos,code='test'){
 async function test(pos,draw,simultaneous){
   let world,version=0;
   const db={
-    doc:()=>({get:async()=>({exists:!!world,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
+    doc:key=>({get:async()=>key.startsWith('europe/')?{exists:false}:({exists:!!world,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
     collection:()=>({where:()=>({onSnapshot:()=>()=>{}})}),
     async saveWorld(code,w,v){
       if(version!==v)return false;
@@ -54,7 +54,7 @@ async function test(pos,draw,simultaneous){
 async function creatorOnly(){
   let world,version=0,roomCode;
   const db={
-    doc:()=>({get:async()=>({exists:true,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
+    doc:key=>({get:async()=>key.startsWith('europe/')?{exists:false}:({exists:true,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
     collection:()=>({where:()=>({onSnapshot:()=>()=>{}})}),
     async saveWorld(code,data,previous){
       if(world&&version!==previous)return false;
@@ -78,12 +78,39 @@ async function creatorOnly(){
   assert.ok(guests[1]('lobbyScr()').includes('Adam'));
   await guests[1]("UI.lobby.hostUid=uid;lobbyAction('draw')");
   assert.equal(world.pending,true);
+  assert.ok(host('lobbyScr()').includes('data-a=kick'));
+  assert.ok(!guests[0]('lobbyScr()').includes('data-a=kick'));
+  await guests[1]("act('kick',{uid:'Jan'})");
+  await host("act('kick',{uid:'Adam'})");
+  assert.equal(world.players.length,3);
+  await host("act('kick',{uid:'Jan'})");
+  assert.equal(world.players.length,2);
+  await guests[0]('poll()');
+  assert.equal(guests[0]('UI.screen'),'home');
+  assert.ok(guests[0]('UI.toast').includes('usunął'));
+  const retry=client(db,'Jan','Lubasz','MID',roomCode);
+  await new Promise(setImmediate);
+  assert.equal(retry('UI.screen'),'home');
+  assert.equal(world.players.length,2);
+  await host("act('restoreGuest',{uid:'Jan'})");
+  guests[0]=client(db,'Jan','Lubasz','MID',roomCode);
+  await new Promise(setImmediate);
+  assert.equal(world.players.length,3);
   await host("lobbyAction('leave')");
   await guests[0]("lobbyAction('draw')");
   assert.equal(world.pending,true);
   host("act('start',{})");
   await new Promise(setImmediate);
+  const kicked=client(db,'Extra','Lubasz','ATT',roomCode);
+  await new Promise(setImmediate);
+  await host("act('kick',{uid:'Extra'})");
   await host("lobbyAction('draw')");
+  await kicked('poll()');
+  assert.equal(kicked('UI.screen'),'home');
+  assert.ok(!world.drawPlayers.some(p=>p.uid==='Extra'));
+  const rejoin=client(db,'Extra','Lubasz','ATT',roomCode);
+  await new Promise(setImmediate);
+  assert.equal(rejoin('UI.screen'),'home');
   assert.equal(world.drawn,true);
   for(const guest of guests){
     await guest('poll()');
@@ -110,7 +137,7 @@ async function largeRoom(){
     };
   }};
   const db={
-    doc:key=>({get:async()=>({exists:!!world,stamp:version,data:()=>structuredClone(world)}),
+    doc:key=>({get:async()=>key.startsWith('europe/')?{exists:docs.has(key.replace('/',''))}:({exists:!!world,stamp:version,data:()=>structuredClone(world)}),
       async set(x){if(key.startsWith('wplayers/'))members.set(x.uid,structuredClone(x));}}),
     collection:()=>({where:()=>({onSnapshot:()=>()=>{}})}),
     async saveWorld(code,w,v){
@@ -130,8 +157,13 @@ async function largeRoom(){
   assert.equal(new Set(clients.map(c=>c('clubOf().name'))).size,1);
   assert.equal(members.size,20);
   Object.assign(db,vm.runInNewContext('({'+ui.slice(ui.indexOf('async europe('),ui.indexOf('async saveWorld('))+'})',{sb}));
+  // The draw fallback must not add a retired player to a new lineup.
+  members.set('Gone',{uid:'Gone',ret:true});
+  const lineup=await db.clubRoster('test',2025,members.get('Player0'),[{uid:'Gone'}]);
+  assert.ok(!lineup.some(p=>p.uid==='Gone'));
+  members.delete('Gone');
   let matches=0;
-  for(const year of [2026,2027,2028]){
+  for(const year of [2026,2027,2028,2029]){
     clients.forEach((c,i)=>c('G.year='+year+';G.phase="hub";G.nextInj='+(i===0?'{d:5}':'null')+';mpPublish()'));
     const seasons=await Promise.all(clients.map(c=>c('(async()=>{G.S=await simulateSeason();return G.S})()')));
     assert.equal(seasons[0].inj.d,5);
@@ -157,10 +189,20 @@ async function largeRoom(){
       }
     }
   }
+  const fourth=client(db,'Late4','Lubasz','DEF');
+  await new Promise(setImmediate);
+  assert.equal(fourth('UI.screen'),'game');
+  members.delete('Late4');
   // Two squads, two players with the same name on each side.
   clients.forEach((c,i)=>c('G.year=2030;G.phase="hub";G.p.name="Twin"+'+Math.floor(i/2)+';'+
     (i>=10?'G.cid=G.clubs.find(x=>x.lg===clubOf().lg&&x.id!==G.cid).id;':'')+'mpPublish()'));
   const split=await Promise.all(clients.map(c=>c('simulateSeason()')));
+  const fifth=client(db,'Late5','Lubasz','DEF');
+  await new Promise(setImmediate);
+  assert.equal(fifth('UI.screen'),'home');
+  assert.ok(fifth('UI.toast').includes('5. sezon'));
+  assert.equal(fifth('loadN(1)'),null);
+  assert.ok(!members.has('Late5'));
   assert.equal(new Set(split.map(s=>s.myClubName)).size,20);
   const meetings=split[0].m.filter(m=>m.comp==='L'&&m.opp===clients[10]('clubOf().name'));
   assert.equal(meetings.length,2);
@@ -176,6 +218,41 @@ async function largeRoom(){
       assert.equal(rival?.a||0,g.a);
     }
   }
+  const viewer=clients[0],player=clients[1];
+  viewer(`MP.wl=Array.from({length:20},(_,i)=>({
+    uid:'Player'+i,name:'Name'+i,club:'FC',y:2029,g:10*i,world:G.wcode
+  }));
+  MP.wl.push({name:'OtherRoom',world:'other',balls:10},{name:'Retired',ret:true,balls:12});
+  UI.tab='rank';`);
+  const table=viewer('rankScr()');
+  assert.equal((table.match(/<tr class=/g)||[]).length,20);
+  assert.ok(table.includes('Name0 (Ty)'));
+  assert.ok(table.includes('<td><b>57</b></td><td>👑 Lider'));
+  assert.ok(table.includes('<td><b>0</b></td><td>57'));
+  assert.ok(!table.includes('OtherRoom')&&!table.includes('Retired'));
+  const tied=viewer('MP.wl[0].g=190;rankScr()');
+  assert.equal((tied.match(/👑 Lider/g)||[]).length,2);
+  assert.ok(tied.includes('<td>3</td>'));
+  assert.ok(viewer("UI.rk='world';rankScr().includes('Globalny ranking karier')"));
+  console.log('Room standings, ties and point gaps OK');
+  viewer(`MP.db={collection:()=>({where:()=>({onSnapshot(fn){globalThis.updateRoom=fn;}})})};
+    mpWorldSub();
+    globalThis.refreshRoom=ret=>{
+      const row={v:3,uid:'Player1',name:'RetirementTest',club:clubOf().name,ovr:70,y:G.year,ret};
+      MP.list=[row];MP.peers=[{...row,ret:false}];updateRoom({docs:[{data:()=>row}]});
+    };
+    refreshRoom(false)`);
+  assert.ok(viewer("mpScr().includes('RetirementTest')&&cmpCard().includes('RetirementTest')"));
+  player("MP.room={presence:data=>globalThis.presence=data};mpPresence()");
+  assert.ok(player('presence.name'));
+  player("act('retire',{})");
+  assert.equal(player('presence'),null);
+  assert.ok(members.get('Player1').ret);
+  viewer('refreshRoom(true)');
+  assert.ok(viewer("!mpScr().includes('RetirementTest')&&!cmpCard().includes('RetirementTest')&&!G.ghosts.length"));
+  viewer('refreshRoom(false)');
+  assert.equal(viewer('G.ghosts.length'),1);
+  console.log('Retirement and return OK');
   console.log('20 simultaneous joins, shared matches:',matches);
 }
 (async()=>{

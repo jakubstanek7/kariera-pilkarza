@@ -383,3 +383,10 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 @keyframes safariUp{to{transform:translateY(-7px) rotate(180deg)}}
 @media(prefers-reduced-motion:no-preference){.barTop .iosArrow{animation-name:safariUp}}
 body:has(.iosGuide){overflow:hidden}
+
+.hrt.roomRank{font-variant-numeric:tabular-nums}
+.roomRank .hn{overflow-wrap:anywhere}
+.roomRank td:last-child{white-space:nowrap}
+.roomRank .mine .hn b{color:var(--ac)}
+.roomRank .mine td:first-child{box-shadow:inset 3px 0 var(--ac)}
+.roomRank .p1 td:last-child{color:#ffd15c;font-weight:700}

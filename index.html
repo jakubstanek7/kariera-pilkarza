@@ -394,6 +394,13 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.barTop .iosArrow{animation-name:safariUp}}
 body:has(.iosGuide){overflow:hidden}
 
+.hrt.roomRank{font-variant-numeric:tabular-nums}
+.roomRank .hn{overflow-wrap:anywhere}
+.roomRank td:last-child{white-space:nowrap}
+.roomRank .mine .hn b{color:var(--ac)}
+.roomRank .mine td:first-child{box-shadow:inset 3px 0 var(--ac)}
+.roomRank .p1 td:last-child{color:#ffd15c;font-weight:700}
+
 </style></head><body><div id="app"></div>
 <script>
 // Składy: prawdziwi zawodnicy (Wikipedia, jesień 2026). Format 'Imię Nazwisko|poz' (G/D/M/F). Oceny w grze są orientacyjne.
@@ -1298,11 +1305,12 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    if(saved)return saved;
    const {data,error}=await sb.from('docs').select('data').eq('coll','wplayers').eq('world',code);
    if(error)throw error;
-   const members=data.map(row=>row.data).filter(x=>x.uid!==me.uid&&!x.ret);
+   const registered=data.map(row=>row.data);
+   const members=registered.filter(x=>x.uid!==me.uid&&!x.ret&&x.phase!=='retired');
    members.push(me);
    // A draw can precede the last player's first presence update.
    if(joining)for(const x of joining){
-     if(!members.some(y=>y.uid===x.uid))members.push({...x,club:me.club,ovr:x.ovr??me.ovr,inj:null});
+     if(x.uid!==me.uid&&!registered.some(y=>y.uid===x.uid))members.push({...x,club:me.club,ovr:x.ovr??me.ovr,inj:null});
    }
    const squad=members.map(x=>{
      const h=x.h?.[year]||x;
@@ -1334,10 +1342,10 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
  const user={id:async()=>uid};
  const ch=sb.channel('kp-room',{config:{presence:{key:uid},broadcast:{self:true}}});const hs={},ph=[];let joined=false,pend=null;
  ch.on('broadcast',{event:'feed'},m=>(hs.feed||[]).forEach(f=>f(m.payload)));ch.on('broadcast',{event:'live'},m=>(hs.live||[]).forEach(f=>f(m.payload)));
- ch.on('presence',{event:'sync'},()=>{const s=ch.presenceState(),a=Object.values(s).map(x=>x[0]).filter(Boolean);ph.forEach(f=>f(a));});
+ ch.on('presence',{event:'sync'},()=>{const s=ch.presenceState(),a=Object.entries(s).filter(([,entries])=>entries[0]).map(([uid,entries])=>({...entries[0],uid}));ph.forEach(f=>f(a));});
  ch.subscribe(st=>{if(st==='SUBSCRIBED'){joined=true;if(pend)ch.track(pend);}});
  const room={on:(ev,f)=>{(hs[ev]=hs[ev]||[]).push(f);},onPeers:f=>{ph.push(f);},
-  presence:s=>{pend=s;if(joined)ch.track(s);},emit:(ev,d)=>ch.send({type:'broadcast',event:ev,payload:d})};
+  presence:s=>{pend=s;if(joined){if(s)ch.track(s);else ch.untrack();}},emit:(ev,d)=>ch.send({type:'broadcast',event:ev,payload:d})};
  window.claude={use:async k=>({db,user,room})[k]||null};})();
 let G=null,UI={slot:1,rk:'world',tab:'game',toast:'',cr:{name:'',pos:'ATT',ex:{},left:15,region:'wlkp_n',cn:'',clg:'okr',cstart:true,code:''},al:null,celeb:[],evi:0,evr:null,sel:{lg:'klb',club:null},play:null,tb:{n:5,auto:true,stop:true},tbr:null,msg:''};
 const $=s=>document.querySelector(s),app=$('#app');
@@ -1357,14 +1365,20 @@ async function initMP(){try{if(!(window.claude&&claude.use))return;
  if(room){room.on('feed',m=>{const d=m&&m.data?m.data:m;if(!d||!d.t)return;MP.feed.unshift(d);MP.feed=MP.feed.slice(0,30);if(!G||!G.p||d.n!==G.p.name){UI.toast='📣 '+d.n+' '+d.t;setTimeout(()=>{UI.toast='';render();},5000);}render();});
   room.onPeers(p=>{MP.peers=p;if(UI.tab==='rank'&&UI.rk==='mp')render();});mpPresence();}
  if(G&&G.p)mpPublish();}catch(e){MP.err=String(e);}}
-function mpWorldSub(){try{if(MP.wsub)MP.wsub();MP.wsub=null;MP.wl=[];if(!MP.ok||!G||!G.wcode)return;
- MP.wsub=MP.db.collection('wplayers').where('world','==',G.wcode).onSnapshot(s=>{MP.wl=s.docs.map(d=>d.data());if(UI.bw)UI.bw.loading=false;mpGhosts();if(UI.tab==='rank'||UI.tab==='game')render();},()=>{});}catch(e){}}
+const playingCareer=x=>!x.ret&&x.phase!=='retired';
+function mpWorldSub(){try{if(MP.wsub)MP.wsub();MP.wsub=null;MP.wl=[];UI.rk=G?.wcode?'room':'world';
+ MP.roomStatus='offline';
+ if(!MP.ok||!G||!G.wcode)return;
+ MP.roomStatus='loading';
+ MP.wsub=MP.db.collection('wplayers').where('world','==',G.wcode).onSnapshot(s=>{MP.roomStatus='ready';MP.wl=s.docs.map(d=>d.data()).filter(playingCareer);if(UI.bw)UI.bw.loading=false;mpGhosts();if(UI.screen==='game')render();},()=>{
+   MP.roomStatus='offline';if(UI.tab==='rank')render();
+ });}catch(e){MP.roomStatus='offline';}}
 function mpGhosts(){if(!G)return;G.ghosts=G.wcode?MP.wl.filter(x=>x.uid!==MP.uid&&!x.ret).map(x=>({uid:x.uid,name:x.name+' 👤',pos:x.pos,ovr:x.ovr,age:x.age,club:x.club,y:x.y,t:x.t,h:x.h||{},my:x.my,phase:x.phase,mg:x.mg||{},inj:x.inj||null,injY:x.injY||null})):[];}
 const ACT=70000,WMAX=120000,isAct=x=>Date.now()-(x.t||0)<ACT;
 setInterval(()=>{try{if(G&&G.p&&G.wcode&&MP.ok&&G.phase!=='retired')mpPublish();}catch(e){}},20000);
 function mpWait(){if(!G||!G.wcode||UI.nowait)return null;const now=Date.now();const l=(G.ghosts||[]).filter(x=>isAct(x)&&!(x.h&&x.h[G.year])&&x.y<=G.year);if(!l.length){UI.waitT=0;return null;}if(!UI.waitT)UI.waitT=now;if(now-UI.waitT>WMAX)return null;const w=l.sort((a,b)=>a.y-b.y)[0];return Object.assign({},w,{left:Math.max(0,Math.ceil((WMAX-(now-UI.waitT))/1000)),end:UI.waitT+WMAX});}
 
-function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence({name:G.p.name,club:clubOf().name,ovr:G.p.ovr});}catch(e){}}
+function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence(G.phase==='retired'?null:{uid:MP.uid,name:G.p.name,club:clubOf().name,ovr:G.p.ovr});}catch(e){}}
 function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
  const d={v:3,careerId:G.career?.careerId,uid:MP.uid,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,g:P.cs.g,a:P.cs.a,m:P.cs.m,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,h:(G.phase==='hub'&&((G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,by:G.lastBy||null,my:G.S?G.S.year:null,phase:G.phase,inj:G.S&&G.S.inj?{s:G.S.inj.s,d:G.S.inj.d}:null,injY:G.S?G.S.year:null,mg:G.S?Object.fromEntries(G.S.m.filter(m=>m.g>0).map(m=>[String(m.slot),m.g])):{},pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret||G.phase==='retired',t:Date.now()};
  try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
@@ -1521,7 +1535,7 @@ function shopScr(){
  }).join('')+'<button class="btn s" data-a=back>Wróć do kariery</button>';
 }
 function cmpCard(){if(!G)return '';const P=G.p,me={name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,g:P.cs.g,a:P.cs.a,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
- const src=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid).sort((a,b)=>careerScore(b)-careerScore(a));
+ const src=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&playingCareer(x)).sort((a,b)=>careerScore(b)-careerScore(a));
  const o=(UI.cmpWorld===G.wcode&&src.find(x=>x.uid===UI.cmpUid))||src[0];
  if(!o)return `<div class=card><h3>⚖️ Porównanie karier</h3><p class=mut>Nikt inny jeszcze nie gra. Wpiszcie ten sam kod świata przy nowej karierze.</p></div>`;
  const label=x=>esc(x.name)+(x.club?' · '+esc(x.club):'');
@@ -1626,12 +1640,43 @@ const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],[
 function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
 
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th><th>G</th><th>A</th><th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td><td>${h.g}</td><td>${h.a}</td><td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
-function rankScr(){return `<div class=seg style="margin-bottom:10px"><button class="${UI.rk!=='mp'?'on':''}" data-a=rk data-k=world>🌍 Świat</button><button class="${UI.rk==='mp'?'on':''}" data-a=rk data-k=mp>👥 Znajomi</button></div>`+(UI.rk==='mp'?mpScr():worldRank());}
-function mpScr(){const me=MP.uid,l=MP.list.filter(x=>x.v>=3).sort((a,b)=>careerScore(b)-careerScore(a)),peers=(Array.isArray(MP.peers)?MP.peers:Object.values(MP.peers||{})).map(p=>p&&p.state?p.state:p).filter(p=>p&&p.name);
+function rankScr(){
+ const tabs=G?.wcode?[['room','🏆 Pokój']]:[];
+ tabs.push(['world','🌍 Świat'],['mp','👥 Znajomi']);
+ const selected=tabs.some(([id])=>id===UI.rk)?UI.rk:tabs[0][0];
+ return `<div class=seg style="margin-bottom:10px">${tabs.map(([id,label])=>`<button class="${selected===id?'on':''}" data-a=rk data-k="${id}">${label}</button>`).join('')}</div>`+
+   (selected==='room'?roomRank():selected==='mp'?mpScr():worldRank());
+}
+function roomRank(){
+ const rows=MP.wl.filter(x=>playingCareer(x)&&(!x.world||x.world===G.wcode))
+   .map(x=>({...x,points:careerScore(x)}))
+   .sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'pl')||String(a.uid).localeCompare(String(b.uid)));
+ const header=`<h2>🏆 Ranking pokoju · ${esc(G.wcode)}</h2>`;
+ const status=MP.roomStatus==='offline'?'Brak połączenia. Wyniki mogą być nieaktualne.':MP.roomStatus==='loading'?'Pobieram wyniki…':'';
+ if(!rows.length)return header+`<div class=card>${status||'Brak aktywnych karier w pokoju.'}</div>`;
+ const best=rows[0].points;
+ let place=0;
+ return header+`<div class=card>
+ ${status?`<p class=mut>${status}</p>`:''}
+ <table class="hrt roomRank" aria-label="Punkty kariery graczy w pokoju">
+ <thead><tr><th scope=col>#</th><th scope=col style="text-align:left">Zawodnik</th><th scope=col>Pkt</th><th scope=col>Strata</th></tr></thead>
+ <tbody>${rows.map((x,i)=>{
+   if(!i||x.points!==rows[i-1].points)place=i+1;
+   const me=x.uid===MP.uid;
+   return `<tr class="p${place}${me?' mine':''}"><td>${place}</td>
+   <td class=hn><b>${esc(x.name)}${me?' (Ty)':''}</b><small>${esc(x.club)} · ${esc(sy(x.y))}</small></td>
+   <td><b>${x.points}</b></td><td>${place===1?'👑 Lider':best-x.points}</td></tr>`;
+ }).join('')}</tbody></table>
+ <p class=mut>Liczą się punkty za całą karierę. Strata pokazuje, ile punktów brakuje do pierwszego miejsca.</p>
+ </div>`;
+}
+function mpScr(){
+ const retired=new Set(MP.list.filter(x=>!playingCareer(x)).map(x=>x.uid));
+ const me=MP.uid,l=MP.list.filter(x=>x.v>=3&&playingCareer(x)).sort((a,b)=>careerScore(b)-careerScore(a)),peers=(Array.isArray(MP.peers)?MP.peers:Object.values(MP.peers||{})).map(p=>p&&p.state?p.state:p).filter(p=>p&&p.name&&playingCareer(p)&&!retired.has(p.uid));
  return `<h2>Liga znajomych</h2>${MP.ok?'':`<div class=card><p>Multiplayer jest wyłączony (brak połączenia z serwerem). ${esc(MP.err)}</p><p class=mut>Wyślij znajomym link do gry i wpiszcie ten sam kod świata przy nowej karierze.</p></div>`}
 ${G&&G.wcode?`<div class=card><h3>🌍 Świat: ${esc(G.wcode)}</h3><p class=mut>Ten sam świat i ligi dla wszystkich z tym kodem. Gracze są zawodnikami swoich klubów (👤 w kadrach). Gdy ktoś online jest sezon za Tobą, gra czeka.</p>${MP.wl.map(x=>`<p><b>${esc(x.name)}</b> · ${esc(x.club)} · sezon ${esc(sy(x.y))} · OVR ${esc(x.ovr)}</p>`).join('')||'<p class=mut>Jesteś sam w tym świecie.</p>'}<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:22px" data-a=nowait ${UI.nowait?'checked':''}> Nie czekaj na innych</label></div>`:'<div class=card><p class=mut>Gra solo. Wspólny świat włączysz kodem przy tworzeniu nowej kariery.</p></div>'}
 <div class=card><h3>Na żywo teraz</h3>${peers.length?peers.map(p=>`<p>🟢 <b>${esc(p.name)}</b> · ${esc(p.club||'')} · ocena ${p.ovr|0}</p>`).join(''):'<p class=mut>Nikt inny nie jest teraz online.</p>'}</div>
-<div class=card><h3>Ranking karier</h3>${rankList(l.map(x=>Object.assign({},x,{me:x.uid===me,sub:x.club+(x.ret?' · 🎖 koniec kariery':'')})),'Brak graczy. Skończ sezon, żeby trafić do rankingu.')}</div>
+<div class=card><h3>Ranking karier</h3>${rankList(l.map(x=>Object.assign({},x,{me:x.uid===me,sub:x.club})),'Brak graczy. Skończ sezon, żeby trafić do rankingu.')}</div>
 <div class=card><h3>Wspólna Złota Piłka</h3><p class=mut>Wyniki sezonu znajomych wchodzą do Twojego plebiscytu (ikonka 👤). Wyższa ocena sezonu wygrywa.</p></div>
 <div class=card><h3>Dziennik</h3>${MP.feed.length?MP.feed.map(f=>`<p>📣 <b>${esc(f.n)}</b> ${esc(f.t)}</p>`).join(''):'<p class=mut>Cisza… zagraj sezon!</p>'}<div class=row><button class="btn s sm" data-a=react data-e=👏>👏</button><button class="btn s sm" data-a=react data-e=🔥>🔥</button><button class="btn s sm" data-a=react data-e=😮>😮</button></div></div>`;}
 function worldRank(){
@@ -1748,6 +1793,7 @@ function act(a,d,el){
    lobbyAction('join');break;
  }
  case'draw':lobbyAction('draw');break;
+ case'kick':case'restoreGuest':return lobbyAction(a,d.uid);
  case'leaveLobby':lobbyAction('leave');break;
   case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
@@ -1796,7 +1842,7 @@ function act(a,d,el){
    if(G.p.money<UI.bet)UI.bet=100;
    save();break;
  }
- case'play':if(G.p.age>=45){retire(G);hofAdd(G.career);mpPublish(true);UI.sub=null;save();break;}if(mpWait()){UI.toast='Poczekaj na '+mpWait().name;render();setTimeout(()=>{UI.toast='';render();},2500);break;}UI.waitT=0;seasonAction(beginSeason);break;
+ case'play':if(G.p.age>=45){retire(G);hofAdd(G.career);mpPublish(true);mpPresence();UI.sub=null;save();break;}if(mpWait()){UI.toast='Poczekaj na '+mpWait().name;render();setTimeout(()=>{UI.toast='';render();},2500);break;}UI.waitT=0;seasonAction(beginSeason);break;
  case'skip':{const nb=nextBig(UI.play.i);if(nb>=0){UI.play.i=nb;}else{UI.play.i=G.S.m.length;clearInterval(UI.tm);}break;}
  case'sum':toSummary();break;
  case'toev':if(UI.bw||RV.on)break;toEvents();break;
@@ -1810,7 +1856,7 @@ function act(a,d,el){
  case'adone':{G.p.sk=UI.al.sk;G.p.ovr=ovrOf(G.p.sk,G.p.pos);G.p.peak=Math.max(G.p.peak,G.p.ovr);G.offers=genOffers(G);G.phase='offers';save();break;}
  case'pickoff':{applyOffer(G,+d.i);UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
- case'retire':retire(G);recordActivity();hofAdd(G.career);mpPublish(true);UI.sub=null;save();break;
+ case'retire':retire(G);recordActivity();hofAdd(G.career);mpPublish(true);mpPresence();UI.sub=null;save();break;
  case'tbcfg':UI.sub='tbcfg';break;case'tbn':UI.tb.n=+d.n;break;
  case'tbgo':seasonAction(()=>turbo(UI.tb.n,UI.tb.stop));break;
  }
@@ -1943,24 +1989,44 @@ async function createRoom(){
  finally{UI.connecting=false;render();}
 }
 function lobbyScr(){
- const {code,players,me,hostUid}=UI.lobby;
+ const {code,players,me,hostUid,removed=[]}=UI.lobby;
  const host=players.find(p=>p.uid===hostUid),isHost=me.uid===hostUid;
  return `<div class="card room"><h3>Pokój ${esc(code)}</h3><h2>Losowanie klubu · ${players.length} w pokoju</h2>
  <p>${isHost?'Gdy wszyscy dołączą, rozpocznij grę. Wylosujemy jeden klub dla całego pokoju.':host?'Czekamy, aż grę rozpocznie '+esc(host.name)+'.':'Czekamy, aż założyciel pokoju dołączy i rozpocznie grę.'}</p>
- ${players.map(p=>`<div class="card"><b>${esc(p.name)}</b> · ${esc(POS[p.pos]?.n)}${p.uid===hostUid?' · 👑 Założyciel':''}<p class=mut>📍 ${esc(p.town)}</p></div>`).join('')}
+ ${players.map(p=>`<div class="card"><b>${esc(p.name)}</b> · ${esc(POS[p.pos]?.n)}${p.uid===hostUid?' · 👑 Założyciel':''}<p class=mut>📍 ${esc(p.town)}</p>
+ ${isHost&&p.uid!==hostUid?`<button class="btn s sm" data-a=kick data-uid="${esc(p.uid)}">Usuń z pokoju</button>`:''}</div>`).join('')}
+ ${isHost&&removed.length?`<div class="card"><h3>Usunięci gracze</h3>${removed.map(p=>`<p>${esc(p.name)} <button class="btn s sm" data-a=restoreGuest data-uid="${esc(p.uid)}">Zezwól na powrót</button></p>`).join('')}</div>`:''}
+ <p class=mut>Nowi gracze mogą dołączyć do rozpoczęcia 5. sezonu.</p>
  ${isHost?`<button class=btn data-a=draw ${players.length<2||UI.connecting?'disabled':''}>${players.length<2?'Czekam na drugiego gracza…':'⚽ Rozpocznij grę i losuj klub'}</button>`:''}
  <button class="btn s" data-a=share data-c="${esc(code)}">Wyślij link znajomym</button>
  <button class="btn s" data-a=leaveLobby>Wróć</button></div>`;
 }
-function showLobby(room,w){
+function denyRoom(room,message){
  if(UI.lobby!==room)return;
+ clearInterval(room.timer);UI.lobby=null;
+ UI.screen='home';UI.join=null;
+ lobbyNotice(message);render();
+}
+async function showLobby(room,w){
+ if(UI.lobby!==room)return;
+ if(w.removed?.some(p=>p.uid===room.me.uid)){
+   denyRoom(room,'Założyciel usunął Cię z pokoju.');return;
+ }
  if(!w.pending){
+   // The shared European bracket is persisted at kickoff, including in Turbo.
+   const fifth=await MP.db.doc('europe/'+room.code+'|2030').get();
+   if(UI.lobby!==room)return;
+   if(fifth.exists){
+     denyRoom(room,'Pokój zamknięty. Rozpoczął się już 5. sezon. Własną karierę możesz kontynuować z zapisu.');return;
+   }
    if(w.drawn&&(typeof w.town!=='string'||/[<>&]/.test(w.town)))throw Error('town');
    clearInterval(room.timer);UI.lobby=null;
    startPlayer(w,room.me.name,room.code);return;
  }
  const hostUid=w.hostUid||w.players[0]?.uid;
- if(room.hostUid!==hostUid||JSON.stringify(room.players)!==JSON.stringify(w.players)){
+ if(room.hostUid!==hostUid||JSON.stringify(room.players)!==JSON.stringify(w.players)||
+    JSON.stringify(room.removed)!==JSON.stringify(w.removed||[])){
+   room.removed=w.removed||[];
    room.hostUid=hostUid;
    room.players=w.players;UI.screen='lobby';render();
  }
@@ -1969,13 +2035,13 @@ function showLobby(room,w){
    room.reading=true;
    try{
      const snap=await MP.db.doc('worlds/'+room.code).get();
-     if(!UI.connecting&&snap.exists)showLobby(room,snap.data());
+     if(!UI.connecting&&snap.exists)await showLobby(room,snap.data());
    }catch{lobbyNotice('Przywracam połączenie z pokojem…');render();}
    finally{room.reading=false;}
  },2000);
 }
 // Compare timestamps so concurrent joins and draws cannot overwrite each other.
-async function lobbyAction(action){
+async function lobbyAction(action,targetUid){
  if(!UI.lobby||UI.connecting)return;
  const room=UI.lobby,{code,me}=room;
  UI.connecting=true;
@@ -1983,18 +2049,29 @@ async function lobbyAction(action){
    for(let i=0;i<40;i++){
      const doc=MP.db.doc('worlds/'+code),snap=await doc.get();
      const w=snap.exists?snap.data():{pending:true,players:[]};
-     if(!w.pending){showLobby(room,w);return;}
+     if(!w.pending||w.removed?.some(p=>p.uid===me.uid)){await showLobby(room,w);return;}
      // Older rooms and manually entered codes have no stored creator.
      w.hostUid??=w.players[0]?.uid||me.uid;
      const others=w.players.filter(p=>p.uid!==me.uid);
      if(action==='join')w.players=[...others,me];
      if(action==='leave')w.players=others;
+     if(action==='kick'||action==='restoreGuest'){
+       if(w.hostUid!==MP.uid||targetUid===w.hostUid||!w.players.some(p=>p.uid===MP.uid))return;
+       if(action==='kick'){
+         const guest=w.players.find(p=>p.uid===targetUid);
+         if(!guest)return;
+         (w.removed??=[]).push({uid:guest.uid,name:guest.name});
+         w.players=w.players.filter(p=>p.uid!==targetUid);
+       }else{
+         w.removed=(w.removed||[]).filter(p=>p.uid!==targetUid);
+       }
+     }
      if(action==='draw'){
        if(w.hostUid!==MP.uid||!w.players.some(p=>p.uid===MP.uid)){
          lobbyNotice('Tylko założyciel pokoju może rozpocząć grę.');
-         showLobby(room,w);return;
+         await showLobby(room,w);return;
        }
-       if(w.players.length<2){showLobby(room,w);return;}
+       if(w.players.length<2){await showLobby(room,w);return;}
        const towns=[...new Map(w.players.map(p=>[p.town.toLowerCase(),p])).values()];
        const winner=towns[Math.floor(Math.random()*towns.length)];
        w.region=winner.region;w.town=winner.town;w.drawn=true;w.pending=false;
@@ -2009,7 +2086,7 @@ async function lobbyAction(action){
      }else await doc.set(w);
      if(action==='leave'){
        clearInterval(room.timer);UI.lobby=null;UI.screen='create';
-     }else showLobby(room,w);
+     }else await showLobby(room,w);
      return;
    }
    throw Error('busy');
@@ -2041,7 +2118,7 @@ function trophyShelf(){const g={};(G.cab||[]).forEach(c=>{const k=c.t;(g[k]=g[k]
 
 // ===== KONIEC KARIERY: kto wygrał =====
 function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak}];
- const fr=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid);fr.forEach(x=>ppl.push({name:x.name,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,fr:true}));
+ const fr=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&playingCareer(x));fr.forEach(x=>ppl.push({name:x.name,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,fr:true}));
  if(G.rival&&!fr.length)ppl.push({name:G.rival.name+' (rywal)',g:G.rival.g,a:G.rival.a,titles:G.rival.titles,balls:0,caps:0,peak:G.rival.peak});
  ppl.forEach(p=>p.sc=careerScore(p));ppl.sort((a,b)=>b.sc-a.sc);const w=ppl[0];if(ppl.length<2)return'';
  return `<div class="card win"><div style="font-size:54px">🏆</div><h3>Zwycięzca porównania</h3><h1>${esc(w.name)}</h1><p class=lead>${w.me?'To Ty! Najlepsza kariera w stawce.':'Tym razem lepszy był rywal.'}</p>${ppl.map((p,i)=>`<div class="wr ${p.me?'me':''}"><b>${i+1}.</b><span>${esc(p.name)}</span><b>${p.sc} pkt</b></div>`).join('')}</div>`;}
@@ -2404,7 +2481,7 @@ function rankList(list,empty){list=list.map(x=>Object.assign({sc:careerScore(x)}
 
 // ===== KONIEC KARIERY: porównanie z każdym w pokoju =====
 function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak,me:true};
- const ppl=[me,...(MP.wl||[]).filter(x=>x.uid!==MP.uid).map(x=>({name:x.name,sub:x.club+(x.ret?' · koniec kariery':' · gra dalej'),g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak}))];
+ const ppl=[me,...(MP.wl||[]).filter(x=>x.uid!==MP.uid).map(x=>({name:x.name,sub:x.club+' · gra dalej',g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak}))];
  return `<div class=card><h3>⚖️ Porównanie z każdym w pokoju</h3>${rankList(ppl,'Nikt inny nie grał w tym pokoju.')}
  <table class=cmpt><tr><th></th>${ppl.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr>${[['Gole','g'],['Asysty','a'],['Trofea','titles'],['Złote Piłki','balls'],['Mecze w kadrze','caps'],['Max ocena','peak']].map(([n,k])=>{const mx=Math.max(...ppl.map(p=>p[k]||0));return `<tr><td>${n}</td>${ppl.map(p=>`<td class="${(p[k]||0)===mx&&mx>0?'pl':''}"><b>${p[k]||0}</b></td>`).join('')}</tr>`;}).join('')}</table></div>`;}
 
