@@ -361,3 +361,25 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 .service .mut{font-size:13px;line-height:1.35;margin-top:4px}
 .service .btn,.service strong{max-width:39%;font-size:13px}
 .service + h3{margin-top:22px}
+
+/* Instrukcja instalacji w Safari */
+.iosGuide{position:fixed;inset:0;z-index:5000;background:rgba(2,10,18,.91);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:12px 14px max(10px,env(safe-area-inset-bottom));text-align:left}
+.iosGuide section{width:min(100%,410px);min-height:0;overflow:auto;overscroll-behavior:contain;background:#102633;border:1px solid #345365;border-radius:20px;padding:16px;color:#f1faf9}
+.iosGuide .iosTitle{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.iosTitle h2{margin:0;font:700 20px/1.2 system-ui}
+.iosTitle button{flex:none;width:44px;height:44px;border:0;border-radius:50%;color:inherit;background:#203d4c;font:26px system-ui}
+.iosGuide ol{padding-left:22px;margin:12px 0}
+.iosGuide li{margin:10px 0;font-size:16px;line-height:1.45}
+.iosGuide li::marker,.iosGuide svg{color:#70edb0}
+.iosGuide svg{vertical-align:middle}
+.iosGuide .btn{margin-bottom:0}
+.iosPointer,.iosPointer span{display:flex;align-items:center;gap:6px;color:#fff;font-weight:700}
+.iosPointer{flex-direction:column;pointer-events:none}
+.iosGuide.barTop{flex-direction:column-reverse;padding-top:max(12px,env(safe-area-inset-top))}
+.barTop .iosPointer{flex-direction:column-reverse}
+.barTop .iosArrow{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){.iosArrow{animation:safariPoint .8s ease-in-out infinite alternate}}
+@keyframes safariPoint{to{transform:translateY(7px)}}
+@keyframes safariUp{to{transform:translateY(-7px) rotate(180deg)}}
+@media(prefers-reduced-motion:no-preference){.barTop .iosArrow{animation-name:safariUp}}
+body:has(.iosGuide){overflow:hidden}

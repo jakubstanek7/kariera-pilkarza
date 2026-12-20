@@ -33,8 +33,9 @@ rand=()=>0.5;
 const normal=naturalDev(structuredClone(game.p));
 const paid=naturalDev(training.p,activeServices(training));
 assert.equal(paid.spd,normal.spd+2);
-assert.equal(paid.phy,normal.phy);
-assert.equal(paid.sta,normal.sta);
+// The deployed clinic halves total age losses after the speed bonus.
+const loss=changes=>Object.values(changes).reduce((n,x)=>n+Math.max(0,-x),0);
+assert.equal(loss(paid),Math.floor((loss(normal)-1)/2));
 wb();
 assert.ok(subscribe(game,'pitch'));
 assert.ok(subscribe(game,'physio'));
