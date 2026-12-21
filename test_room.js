@@ -230,8 +230,8 @@ async function largeRoom(){
   const table=viewer('rankScr()');
   assert.equal((table.match(/<tr class=/g)||[]).length,20);
   assert.ok(table.includes('Name0 (Ty)'));
-  assert.ok(table.includes('<td><b>57</b></td><td>👑 Lider'));
-  assert.ok(table.includes('<td><b>0</b></td><td>57'));
+  assert.ok(table.includes('<td><b>34</b></td><td>👑 Lider'));
+  assert.ok(table.includes('<td><b>0</b></td><td>34'));
   assert.ok(!table.includes('OtherRoom')&&!table.includes('Retired'));
   const tied=viewer('MP.wl[0].g=190;rankScr()');
   assert.equal((tied.match(/👑 Lider/g)||[]).length,2);

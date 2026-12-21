@@ -10,6 +10,19 @@ const ctx=vm.createContext({assert,location:{},navigator:{},URLSearchParams,
 const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 vm.runInContext(source+`
 revealRender=()=>{};
+const great={min:3150,cs:18,saves:128};
+const keeper=(best,st=great,avg=7.1,ovr=90,league=LGBY.epl)=>keeperBallonScore(ovr,st,avg,league,best,0);
+assert.ok(keeper(97)>97);
+assert.ok(keeper(104)<104);
+assert.equal(keeper(97),keeper(104));
+for(const [field,value] of [['min',2699],['cs',14],['saves',109]]){
+ assert.ok(keeperBallonScore(99,{...great,[field]:value},7.5,LGBY.epl,97,11.5)<97);
+}
+assert.ok(keeper(97,great,6.89,99)<97);
+assert.ok(keeper(97,great,7.5,85)<97);
+assert.ok(keeper(97,great,7.5,99,LGBY.ekl)<97);
+assert.ok(keeper(97,{min:2700,cs:15,saves:110},6.9)>97);
+
 for(const place of [1,2,3,6]){
  G=newCareer('Test','ATT',{},{code:'awards'});
  G.p.ovr=90;G.S=runSeason(G);G.phase='summary';

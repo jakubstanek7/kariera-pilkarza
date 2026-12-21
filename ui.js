@@ -333,9 +333,9 @@ function cmpCard(){if(!G)return '';const P=G.p,me={pos:P.pos,name:P.name,club:cl
  const picker=src.length<2?'':src.length<=4?
    `<div class=seg role=group aria-label="Wybierz gracza do porównania" style="flex-wrap:wrap">${src.map(x=>`<button data-a=cmpPlayer data-uid="${esc(x.uid)}" class="${x===o?'on':''}" aria-pressed="${x===o}" style="flex:1 1 40%;min-width:0;overflow-wrap:anywhere">${esc(x.name)}<br><small>${esc(x.club)}</small></button>`).join('')}</div>`:
    `<label>Porównaj z<select data-a=cmpPlayer>${src.map(x=>`<option value="${esc(x.uid)}" ${x===o?'selected':''}>${label(x)}</option>`).join('')}</select></label>`;
- const sm=careerScore(me),so=careerScore(o),rows=[['Klub',me.club,o.club],['Wiek',me.age,o.age],['Ocena',me.ovr,o.ovr],['Wartość',fmtV(me.val),fmtV(o.val||0)],['Mecze',me.m,o.m],['Gole',me.g,o.g],['Asysty',me.a,o.a||0],...(me.pos==='GK'||o.pos==='GK'?[['Obrony',me.saves||0,o.saves||0],['Czyste konta',me.clean||0,o.clean||0]]:[]),['Puchary i tytuły',me.titles,o.titles],['Złote Piłki',me.balls,o.balls],['Kadra',me.caps,o.caps],['Max ocena',me.peak,o.peak],['Max wartość',fmtV(me.pv),fmtV(o.pv||0)],['⭐ Punkty kariery',sm,so]];
+ const sm=careerScore(me),so=careerScore(o),rows=[['Klub',me.club,o.club],['Wiek',me.age,o.age],['Ocena',me.ovr,o.ovr],['Wartość',fmtV(me.val),fmtV(o.val||0)],['Mecze',me.m,o.m],['Gole',me.g,o.g],['Asysty',me.a,o.a||0],...(me.pos==='GK'||o.pos==='GK'?[['Obrony',me.saves||0,o.saves||0]]:[]),...([me,o].some(x=>x.pos==='GK'||x.pos==='DEF')?[['Czyste konta',me.clean||0,o.clean||0]]:[]),['Puchary i tytuły',me.titles,o.titles],['Złote Piłki',me.balls,o.balls],['Kadra',me.caps,o.caps],['Max ocena',me.peak,o.peak],['Max wartość',fmtV(me.pv),fmtV(o.pv||0)],['⭐ Punkty kariery',sm,so]];
  const done=me.ret&&o.ret,lead=sm===so?'Remis':sm>so?me.name:o.name;
- return `<div class=card><h3>⚖️ Porównanie karier</h3>${picker}<table><tr><th></th><th>${esc(me.name)}</th><th>${esc(o.name)}</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table><p style="margin-top:8px"><b>${done?'🏆 Wygrywa karierę: ':'Prowadzi: '}${esc(lead)}</b></p><p class=mut>Punkty: Złota Piłka ×100, tytuły i puchary ×12, gole ×0,3, asysty ×0,15, kadra ×0,8, szczyt formy i wartość rynkowa. ${done?'Obie kariery zakończone.':'Kariera trwa do 45. roku życia.'}</p></div>`;}
+ return `<div class=card><h3>⚖️ Porównanie karier</h3>${picker}<table><tr><th></th><th>${esc(me.name)}</th><th>${esc(o.name)}</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table><p style="margin-top:8px"><b>${done?'🏆 Wygrywa karierę: ':'Prowadzi: '}${esc(lead)}</b></p><p class=mut>Punkty: Złota Piłka ×${BALLON_POINTS}, tytuły i puchary ×12, kadra ×0,8, szczyt formy i wartość rynkowa. Do tego gole i asysty, a u obrońcy i bramkarza też czyste konta — przeliczniki zależą od pozycji. ${done?'Obie kariery zakończone.':'Kariera trwa do 45. roku życia.'}</p></div>`;}
 function skills(d){return `<div class=card>${skillsFor(G.p.pos).map(([k,n])=>bar(n,G.p.sk[k],d&&d[k])).join('')}</div>`;}
 function matchNumbers(st){
  const rows=G.p.pos==='GK'?[[st.saves,'obrony'],[st.clean??st.cs,'czyste konta']]:[[st.g,'gole'],[st.a,'asysty']];
@@ -418,9 +418,15 @@ function planCard(){
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
  ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}${profileExtras()}${styleCard()}${planCard()}${scoutCard()}${primeCard(G.primeGoal)}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
+function playReport(m){
+ const plays=m.plays||m.stops;
+ if(!plays?.length)return '';
+ const labels={GK:'🧤 Parada',DEF:'🛡️ Blok',ATT:'⚽ Wykończenie',MID:'🎯 Kluczowe podanie'};
+ return '<div class=mut>'+plays.map(x=>labels[x.pos]+' · '+esc(x.name)).join(' · ')+'</div>';
+}
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0,saves=0,cs=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;saves+=m.saves||0;cs+=Number(!!m.cs);if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div>${matchNumbers({g,a,saves,cs})}<div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
- ${scoutReport(S.scout,ms.slice(0,i))}${primeCard(G.primeGoal,ms.slice(0,i))}${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.whistles?'📢 Gwizdy trybun · ':''}${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${mateGoals(m)}${m.inj?'🩹 '+(S.inj?.name||'kontuzja'):m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ${G.p.pos==='GK'?'🧤 '+(m.saves||0)+(m.cs?' · czyste konto':'')+' · ':''}ocena ${m.r.toFixed(1)}${m.style?' ⚡':''}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
+ ${scoutReport(S.scout,ms.slice(0,i))}${primeCard(G.primeGoal,ms.slice(0,i))}${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.whistles?'📢 Gwizdy trybun · ':''}${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${playReport(m)}${mateGoals(m)}${m.inj?'🩹 '+(S.inj?.name||'kontuzja'):m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ${G.p.pos==='GK'?'🧤 '+(m.saves||0)+(m.cs?' · czyste konto':'')+' · ':''}ocena ${m.r.toFixed(1)}${m.style?' ⚡':''}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
  ${i<ms.length?`<button class=btn data-a=skip>⏭ Pomiń do końca sezonu</button>`:`<button class=btn data-a=sum>Podsumowanie sezonu →</button>`}`;}
 function sumScr(){const s=G.sum,st=s.st;
  const announced=!s.ballon.pending&&!s.ballon.deferred&&!RV.on;
@@ -465,11 +471,13 @@ function evScr(){
  e.o.map((o,i)=>`<button class="btn ${e.prime&&i===1?'g':'s'}" data-a=evo data-i=${i}>${label(o[0])}</button>`).join('')}</div>`;
 }
 function eliteInfo(P){
+ const k=KEEPER_BALLON;
  const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + dwukrotność asyst',DEF:'gole + asysty + 1,95 za każde czyste konto'};
  return `<details class=mut><summary>Jak przekroczyć 90 OVR?</summary>
  <p>O ocenie decydują umiejętności. Wybitny sezon do 32. roku życia włącznie przyspiesza ich rozwój lub łagodzi spadek formy.</p>
  <p>Potrzebujesz 86 OVR, 1800 minut w sezonie i gry w lidze zagranicznej. Twój wynik to ${formula[P.pos]}.</p>
- <p>Wybitny sezon to 43 punkty lub 36 punktów i zwycięstwo w lidze, europejskim pucharze albo turnieju kadry. Przy 86–89 OVR możesz wygrać Złotą Piłkę od 36 punktów, a przy 90+ od 22.</p></details>`;
+ <p>Wybitny sezon to 43 punkty lub 36 punktów i zwycięstwo w lidze, europejskim pucharze albo turnieju kadry.</p>
+ ${P.pos==='GK'?`<p>🧤 Złota Piłka dla bramkarza wymaga co najmniej 86 OVR, ligi na poziomie 9 lub wyższym, ${k.minutes} minut, ${k.clean} czystych kont, ${k.saves} obron i średniej ${k.avg.toFixed(2).replace('.',',')}. Nadal musisz pokonać rywali w głosowaniu.</p>`:'<p>Przy 86–89 OVR możesz wygrać Złotą Piłkę od 36 punktów, a przy 90+ od 22.</p>'}</details>`;
 }
 function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrOf(A.sk,P.pos)}</b> <small class=${ovrOf(A.sk,P.pos)>P.ovr?'pl':'mut'}>(${ovrOf(A.sk,P.pos)-P.ovr>=0?'+':''}${ovrOf(A.sk,P.pos)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${stylePreview({pos:P.pos,sk:A.sk})}${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
@@ -502,7 +510,7 @@ function farewellCard(){
 function retScr(){
  const c=G.career,hist=G.hist||[],rank=legendRank();
  const best=hist.filter(h=>h.m>0).sort((a,b)=>b.rt-a.rt||b.m-a.m)[0];
- const stats=[[c.m,'Mecze'],...(c.pos==='GK'?[[c.saves,'Obrony'],[c.clean,'Czyste konta']]:[[c.g,'Gole'],[c.a,'Asysty']]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],[c.peak,'Max OVR'],[c.seasons,'Sezony']];
+ const stats=[[c.m,'Mecze'],...(c.pos==='GK'?[[c.saves,'Obrony'],[c.clean,'Czyste konta']]:[[c.g,'Gole'],[c.a,'Asysty'],...(c.pos==='DEF'?[[c.clean||0,'Czyste konta']]:[])]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],[c.peak,'Max OVR'],[c.seasons,'Sezony']];
  const details=[['Kibice',(c.fans||0).toLocaleString('pl-PL')],['Najwyższa wartość',fmtV(c.pv||0)],['Stan konta',fmtE(c.money||0)]];
  return `<section class=careerEnd>
  <header class=endHero>
@@ -652,12 +660,13 @@ async function simulateSeason(){
  if(!G.wcode)return runSeason(G);
  if(!MP.ok||!MP.db.europe)throw Error('offline');
  const me={uid:MP.uid,name:G.p.name,pos:G.p.pos,...clubEntry(G)};
- const [roster,cups,players]=await Promise.all([seasonRoster(),MP.db.europe(G.wcode,G.year,()=>buildEurope(G)),
+ const [roster,players]=await Promise.all([seasonRoster(),
    MP.db.clubRoster?.(G.wcode,G.year,me,G.year===2026?G.drawPlayers:[])]);
- if(!players)return runSeason(G,roster,cups);
+ if(!players)return runSeason(G,roster,await MP.db.europe(G.wcode,G.year,()=>buildEurope(G)));
  const room=players.map((x,i)=>({...x,self:x.uid===MP.uid,
    name:players.some(y=>y.uid!==x.uid&&y.name===x.name)?x.name+' #'+(i+1):x.name}));
  if(!room.some(x=>x.self))room.push({...me,self:true});
+ const cups=await MP.db.europe(G.wcode,G.year,()=>buildEurope(G,room));
  const season=runSeason(G,roster,cups,room);
  season.roomNames=Object.fromEntries(room.map(x=>[x.uid,x.name]));
  return season;
@@ -974,6 +983,7 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
  el.dataset.m='';
  el.innerHTML=`<div class="lv ${L.flash?'goal':''} ${st}"><div class=lbx>
  <div class=lt>${esc(L.title)}</div>
+ ${L.done?playReport(L.match):''}
  ${L.done&&L.match.shootout?.shooter?`<p class=kickResult>${esc(L.match.shootout.shooter)} · strzał: ${kickSides[L.match.shootout.side]} · bramkarz: ${kickSides[L.match.shootout.keeper]} · ${L.match.shootout.winner===L.match.shootout.team?'GOL!':'OBRONA!'}</p>`:''}
  <div class=lsc><div class=ltm>${esc(L.home)}</div><div class=lsn><b>${L.h}</b><i>:</i><b>${L.a}</b></div><div class=ltm>${esc(L.away)}</div></div>
  <div class=lmin>${L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'KONIEC MECZU'):L.min+"'"}${L.min>90&&!L.done?' <small>dogrywka</small>':''}</div>
@@ -1001,7 +1011,7 @@ const flag=c=>c==='SA'?'🇸🇦':FLAGS[c]?`<svg class=flag viewBox="0 0 21 14" 
 // ===== RYWAL: kumpel z pokoju albo losowy =====
 function rivalView(){if(!G||!G.p)return null;const fr=(G.wcode&&MP.ok?MP.wl:[]).filter(x=>x.uid!==MP.uid&&!x.ret);
  if(fr.length){let x=fr.find(y=>y.uid===G.rivalUid);if(!x){x=fr.slice().sort((a,b)=>Math.abs(a.ovr-G.p.ovr)-Math.abs(b.ovr-G.p.ovr))[0];G.rivalUid=x.uid;}
-  return {friend:true,uid:x.uid,name:x.name,ovr:x.ovr,club:x.club,age:x.age,pos:x.pos,saves:x.saves||0,clean:x.clean||0,g:x.g||0,a:x.a||0,titles:x.titles||0,balls:x.balls||0,caps:x.caps||0,peak:x.peak||x.ovr};}
+  return {friend:true,uid:x.uid,name:x.name,ovr:x.ovr,club:x.club,age:x.age,pos:x.pos,m:x.m||0,saves:x.saves||0,clean:x.clean||0,g:x.g||0,a:x.a||0,titles:x.titles||0,balls:x.balls||0,caps:x.caps||0,peak:x.peak||x.ovr};}
  try{return rivalInit(G);}catch(e){return null;}}
 function friendRivalSum(sum){try{const R=rivalView();if(!R||!R.friend)return;const P=G.p,me={pos:P.pos,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,titles:P.titles,balls:P.balls,caps:P.caps,peak:P.peak},sm=careerScore(me),so=careerScore(R);
  sum.rival={friend:true,pos:R.pos,saves:R.saves,name:R.name,club:R.club,ovr:R.ovr,g:R.g,sm,so,beat:sm>=so};
@@ -1182,9 +1192,9 @@ function comparisonPlayers(){
  const past=G.phase==='retired'?roomHistory():[];
  return [...MP.wl,...past].filter(x=>x.uid!==MP.uid);
 }
-function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,pos:c.pos,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv}];
- const fr=comparisonPlayers();fr.forEach(x=>ppl.push({name:x.name,pos:x.pos,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv,fr:true}));
- if(G.rival&&!fr.length)ppl.push({name:G.rival.name+' (rywal)',g:G.rival.g,a:G.rival.a,titles:G.rival.titles,balls:0,caps:0,peak:G.rival.peak});
+function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv}];
+ const fr=comparisonPlayers();fr.forEach(x=>ppl.push({name:x.name,pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv,fr:true}));
+ if(G.rival&&!fr.length)ppl.push({name:G.rival.name+' (rywal)',pos:G.rival.pos,g:G.rival.g,a:G.rival.a,titles:G.rival.titles,balls:0,caps:0,peak:G.rival.peak});
  ppl.forEach(p=>p.sc=careerScore(p));ppl.sort((a,b)=>b.sc-a.sc);const w=ppl[0];if(ppl.length<2)return'';
  return `<div class="card win"><div style="font-size:54px">🏆</div><h3>Zwycięzca porównania</h3><h1>${esc(w.name)}</h1><p class=lead>${w.me?'To Ty! Najlepsza kariera w stawce.':'Tym razem lepszy był rywal.'}</p>${ppl.map((p,i)=>`<div class="wr ${p.me?'me':''}"><b>${i+1}.</b><span>${esc(p.name)}</span><b>${p.sc} pkt</b></div>`).join('')}</div>`;}
 
@@ -1545,8 +1555,8 @@ function rankList(list,empty){list=list.map(x=>Object.assign({sc:careerScore(x)}
  return `<div class=rkl>${list.map((x,i)=>`<div class="rk ${x.me?'me':''} ${i<3?'p'+(i+1):''}"><div class=rkp>${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class=rkn><b>${esc(x.name)}</b><small>${esc(x.sub||x.club||'')}</small><div class=chips><span>${x.pos==='GK'?'🧤 '+(x.saves||0):'⚽ '+(x.g||0)}</span><span>🏆 ${x.titles||0}</span>${x.balls?`<span>🌟 ${x.balls}</span>`:''}</div></div><div class=rks><b>${x.sc}</b><small>pkt</small></div></div>`).join('')}</div>`;}
 
 // ===== KONIEC KARIERY: porównanie z każdym w pokoju =====
-function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',pos:c.pos,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv,me:true};
- const ppl=[me,...comparisonPlayers().map(x=>({name:x.name,sub:x.club+(playingCareer(x)?' · gra dalej':' · koniec kariery'),pos:x.pos,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv}))];
+function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv,me:true};
+ const ppl=[me,...comparisonPlayers().map(x=>({name:x.name,sub:x.club+(playingCareer(x)?' · gra dalej':' · koniec kariery'),pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv}))];
  return `<div class=card><h3>⚖️ Porównanie z każdym w pokoju</h3>${rankList(ppl,'Nikt inny nie grał w tym pokoju.')}
  <table class=cmpt><tr><th></th>${ppl.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr>${[['Gole','g'],['Asysty','a'],['Trofea','titles'],['Złote Piłki','balls'],['Mecze w kadrze','caps'],['Max ocena','peak']].map(([n,k])=>{const mx=Math.max(...ppl.map(p=>p[k]||0));return `<tr><td>${n}</td>${ppl.map(p=>`<td class="${(p[k]||0)===mx&&mx>0?'pl':''}"><b>${p[k]||0}</b></td>`).join('')}</tr>`;}).join('')}</table></div>`;}
 

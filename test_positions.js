@@ -20,7 +20,7 @@ for(let i=0;i<count;i++){
   const sum=finishSeason(game,game.S);
   const bonus=sum.pts.lines.find(([label])=>label.startsWith('Regularna gra'))?.[1]||0;
   const min=sum.st.min;
-  assert.equal(bonus,k===0||k===3?0:k===1?Math.min(3,Math.floor(min/720)):Number(min>=1350));
+  assert.equal(bonus,k===0||k===3?0:k===1?Math.min(3,Math.floor(min/720)):Math.min(2,Math.floor(min/1350)));
   assert.ok(sum.pts.tot<=50);
   totals[k]+=sum.pts.tot;
   ratings[k]+=sum.avg;

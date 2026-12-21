@@ -21,7 +21,7 @@ for(const [m,delta] of [[14,0],[15,1],[29,1],[30,2],[45,3],[60,3]]){
  assert.equal(P.sk[k],initial+delta);
 }
 assert.ok(P.fans>0&&imgMult(G)>1);
-assert.ok(careerGrade({balls:10}).includes('GOAT'));
+assert.ok(careerGrade({balls:10,peak:97,caps:120,titles:12}).includes('GOAT'));
 assert.ok(careerGrade({}).includes('Drewno'));
 G.p.fans=10000;
 G.cid=G.clubs.find(c=>c.rv.length&&c.lg==='epl').id;
