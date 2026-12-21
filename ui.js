@@ -139,10 +139,12 @@ async function initMP(){try{if(!(window.claude&&claude.use))return;
  const db=await claude.use('db'),user=await claude.use('user'),room=await claude.use('room');MP.db=db;MP.room=room;
  if(user){try{MP.uid=await user.id();}catch(e){}}
  if(db&&MP.uid){MP.ok=true;initCareers(db);setTimeout(mpWorldSub,0);db.collection('players').onSnapshot(s=>{MP.list=s.docs.map(d=>d.data());syncCareers();if((UI.tab==='rank'&&UI.rk==='mp')||UI.screen==='home')render();},()=>{MP.err='Nie można odczytać listy graczy.';});}
- if(room){room.on('feed',m=>{const d=m&&m.data?m.data:m;if(!d||!d.t)return;MP.feed.unshift(d);MP.feed=MP.feed.slice(0,30);if(!G||!G.p||d.n!==G.p.name){UI.toast='📣 '+d.n+' '+d.t;setTimeout(()=>{UI.toast='';render();},5000);}render();});
+ if(room){room.on('feed',m=>{const d=m&&m.data?m.data:m;if(!d||!d.t)return;MP.feed.unshift(d);MP.feed=MP.feed.slice(0,30);if(fromRoom(d)){UI.toast='📣 '+d.n+' '+d.t;setTimeout(()=>{UI.toast='';render();},5000);}render();});
   room.onPeers(p=>{MP.peers=p;if(UI.tab==='rank'&&UI.rk==='mp')render();});mpPresence();}
  if(G&&G.p)mpPublish();}catch(e){MP.err=String(e);}}
 const playingCareer=x=>!x.ret&&x.phase!=='retired';
+// The feed reaches everyone online, but only people from this room pop up.
+const fromRoom=d=>!!d.uid&&d.uid!==MP.uid&&[...MP.wl,...MP.finished].some(x=>x.uid===d.uid);
 function mpWorldSub(){try{if(MP.wsub)MP.wsub();MP.wsub=null;MP.wl=[];MP.finished=[];MP.results=[];
  if(MP.unsubResults)MP.unsubResults();MP.unsubResults=null;
  UI.rk=G?.wcode?'room':'world';
@@ -169,7 +171,7 @@ function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence(G.phase==='retired
 function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
  const d={v:3,marks:seasonMarks(G),fans:P.fans||0,press:pressStats(G),careerId:G.career?.careerId,uid:MP.uid,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,m:P.cs.m,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,h:(G.phase==='hub'&&((G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,by:G.lastBy||null,my:G.S?G.S.year:null,phase:G.phase,inj:G.S&&G.S.inj?{s:G.S.inj.s,d:G.S.inj.d}:null,injY:G.S?G.S.year:null,mg:G.S?Object.fromEntries(G.S.m.filter(m=>m.g>0).map(m=>[String(m.slot),m.g])):{},pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret||G.phase==='retired',t:Date.now()};
  try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
-function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{n:G.p.name,t,ts:Date.now()});}catch(e){}}
+function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{uid:MP.uid,n:G.p.name,t,ts:Date.now()});}catch(e){}}
 const mpFriends=()=>(G&&G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&!x.ret&&x.bscore&&G&&x.by===G.year).map(x=>({name:x.name,club:x.club,bscore:x.bscore}));
 const hofGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-hof3')||'[]');}catch(e){return[];}};
 const archive={records:new Map(),ready:false,sending:false,error:false};

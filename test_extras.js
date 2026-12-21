@@ -53,7 +53,8 @@ assert.equal(playStyle(veteran.p)[0],'Wizjoner');
 upgradeShop(veteran);
 assert.equal(playStyle(JSON.parse(JSON.stringify(veteran)).p)[0],'Wizjoner');
 // The season gives the bonus, and choosing a contract at 28 announces the style once.
-veteran.S=runSeason(veteran);
+// Some seasons end without an assist, so play until there is one.
+do veteran.S=runSeason(veteran);while(!veteran.S.m.some(m=>m.style));
 assert.equal(veteran.S.st.styleName,'Wizjoner');
 veteran.p.age=27;const kept=veteran.p.styleSkill;delete veteran.p.styleSkill;
 {const saved=G;G=veteran;UI.al={pts:5,sk:{...veteran.p.sk},start:5};
@@ -133,5 +134,23 @@ const shared=players.map((x,i)=>{
 });
 assert.deepEqual(shared[0].m.map(x=>[x.gf,x.ga,x.opp]),shared[1].m.map(x=>[x.gf,x.ga,x.opp]));
 shared[0].m.forEach((m,i)=>assert.equal(m.g,shared[1].m[i].mg?.One?.g||0));
+// Only other people from the same room pop up in the feed.
+MP.uid='me';MP.finished=[{uid:'retired'}];MP.wl=[{uid:'me'},{uid:'friend'}];
+assert.equal(['friend','retired','me','stranger',undefined].map(uid=>fromRoom({uid})).join(),'true,true,false,false,false');
+MP.wl=[];MP.finished=[];
+assert.ok(!fromRoom({uid:'friend'}));
+G=newCareer('Ela','ATT',{},{});let sent;MP.room={emit:(event,data)=>sent=data};
+mpEmit('test');
+assert.ok(sent.uid==='me'&&!('world' in sent));
+MP.room=null;
+// A season never brings more than three events.
+for(const town of ['Trzcianka','Poznań']){
+ const g=newCareer('Limit','MID',{},{town});
+ while(g.p.age<38){
+  g.S=runSeason(g);finishFlow(g);
+  assert.ok(g.ev.length<=3);
+  g.offers=genOffers(g);applyOffer(g,autoPick(g));
+ }
+}
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);
