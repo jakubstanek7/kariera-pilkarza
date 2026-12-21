@@ -546,3 +546,83 @@ body:has(.iosGuide){overflow:hidden}
 .bronzeMark{margin:18px auto;padding:10px 20px;width:fit-content;background:#ffb77016;border:1px solid #d990555e;border-radius:14px;color:#ffca91;font-size:28px;font-weight:800}
 .bronzeMark small{font-size:14px;font-weight:500}
 .bronzeGala .lead{font-size:14px;color:#e0cbbb;line-height:1.5}
+
+.seasonMeter,.agentOption{padding:14px;border:1px solid #335677;background:linear-gradient(120deg,#132d43,#101d30);border-radius:15px;margin:12px 0}
+.seasonMeter>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seasonMeter strong{color:#8edbff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.seasonMeter p,.seasonMeter small,.agentOption small{font-size:13px;color:#bfcedd;line-height:1.45}
+.seasonMeter .pg u{background:#75cfff}
+.seasonMeter.met{border-color:#31865e}
+.seasonMeter.met strong,.seasonMeter.met small,.agentOption strong{color:#72e8ac}
+.seasonMeter.met .pg u{background:#72e8ac}
+.agentOption{display:grid;gap:6px;color:var(--tx);width:100%;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.agentOption b{font-size:18px}
+.agentOption span{padding-top:9px;border-top:1px solid var(--ln);font-size:14px}
+.agentOption strong{font-size:14px}
+.agentOption:hover,.agentOption:focus-visible{border-color:#72e8ac}
+.agentCall h3{margin-top:20px}
+
+/* Pamiątki kariery i oprawa finału */
+.immortal,.decade{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:24px 12px;border:1px solid #d5ab56;border-radius:22px;background:radial-gradient(ellipse at 50% 32%,#544327 0,transparent 58%),linear-gradient(155deg,#1d2737,#080e1a 72%);color:#fff3d5;margin:16px 0}
+.immortal:before,.immortal:after{content:"";position:absolute;inset:-10% 12% 0;z-index:-1;background:linear-gradient(120deg,transparent 16%,#fff5cd24 22%,transparent 42%);transform:skewX(-10deg)}
+.immortal:after{transform:scaleX(-1)}
+.immortal small,.decade small,.clutch small{color:#f7d38a;font-weight:800;letter-spacing:2px;font-size:11px}
+.immortal h2,.decade h2{color:#ffedbb;font-size:clamp(21px,5vw,32px);line-height:1.15;margin:12px auto}
+.immortal svg{display:block;width:min(78%,300px);margin:18px auto;filter:drop-shadow(0 10px 24px #000b);animation:raiseKit 1.3s ease-out}
+@keyframes raiseKit{from{transform:translateY(36%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.immortal svg{animation:none}}
+.immortal strong{display:block;font-size:24px}.immortal em{color:#eec577;font-family:Georgia,serif}
+.xiField{position:relative;isolation:isolate;background:repeating-linear-gradient(#155144 0 12.5%,#12483f 12.5% 25%);border:1px solid #89eac67a;border-radius:12px;margin:16px auto;padding:10px 0}
+.xiField:before,.xiField:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #ffffff36;z-index:-1;width:100%}
+.xiField:after{width:88px;height:88px;border-radius:50%}
+.xiField>div,.starDuel{display:flex;justify-content:space-evenly}
+.xiField b{width:24%;font-size:clamp(10px,2.4vw,14px);line-height:1.15;overflow-wrap:anywhere;padding:8px 1px;color:#fff;text-shadow:0 1px 3px #001c16}
+.xiField i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 6px;background:#112437;border:1px solid #acdbcd;border-radius:50%;font:800 11px system-ui}
+.xiField .xiMe,.xiField .xiFriend{color:#ffdf91}.xiMe i,.xiFriend i{background:#ffdf91;color:#372307;text-shadow:none;font-size:18px}
+.starDuel{gap:10px;width:100%;margin:14px auto}
+.starDuel>div{display:grid;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere;border:1px solid #57edc283;border-radius:16px;padding:12px 6px;background:linear-gradient(#12514d,#101926)}
+.starDuel>div+div{background:linear-gradient(#4b346d,#101926);border-color:#e4b7f5a1}
+.starDuel b{font-size:clamp(16px,4vw,24px)}.starDuel span{font-size:12px}.starDuel strong{color:#ffe09a}
+.clutch button{display:grid;gap:5px;width:100%;margin:8px 0;padding:13px;border-radius:14px;color:#fff;border:1px solid #5ae1c488;background:#143039;cursor:pointer}
+.clutch button:hover{background:#225547}.clutch button span{font-size:12px;color:#c1ddde}
+
+.moveLog{list-style:none;padding:0;text-align:left;font-size:13px;color:#c0e8d7}
+.moveLog li{padding:5px 10px;border-left:2px solid #5ae1c488;background:#ffffff07;margin:3px 0;overflow-wrap:anywhere}
+.moveLog li:last-child{color:#ffdc89;border-color:currentColor}
+.clutch h2{font-size:clamp(17px,5vw,24px);overflow-wrap:anywhere}
+
+/* Gala dekady, rywalizacja i transmisja */
+.superBall,.derbyBook{background:radial-gradient(ellipse at 50% 0,#483722,transparent 70%),#101c22;border:1px solid #c3954a;border-radius:18px;text-align:center;padding:18px 12px;color:#fff4cf;overflow-wrap:anywhere}
+.superBall{display:grid;gap:6px;margin:12px auto 22px}
+.superBall i{font-style:normal;font-size:52px;filter:drop-shadow(0 0 16px #f4bc4a80)}
+.superBall strong{font-size:clamp(22px,6vw,36px)}.superBall b,.derbyBook small{color:#ffdc89}
+.derbyBook p{font-size:13px;line-height:1.55}.derbyBook details{margin-top:12px}.derbyBook summary{cursor:pointer;color:#a6e3d0}
+.wStakes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px auto}
+.wStakes button[aria-pressed=true]{background:#f8cf78;color:#212111}
+.careerFilm,.videoReview{position:fixed;inset:0;z-index:500;display:grid;place-items:center;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(ellipse at 50% 105%,#376a55 0,#112435 43%,#050910 80%)}
+.filmLights{position:absolute;inset:0;background:linear-gradient(115deg,transparent 14%,#ffeaac25 21%,transparent 34%),linear-gradient(-115deg,transparent 14%,#ffeaac25 21%,transparent 34%);animation:floodlights 5s ease-in-out infinite alternate}
+.filmFrames article{position:absolute;inset:0;display:grid;place-content:center;padding:20px;opacity:0;animation:filmScene 2.35s ease both}
+.careerFilm small,.videoReview small{font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#ffda8b}
+.careerFilm h1{font-size:clamp(31px,9vw,88px);line-height:1.06;color:#fff5cb;margin:18px 0;overflow-wrap:anywhere;text-shadow:0 10px 38px #000}
+.careerFilm p{font-size:clamp(14px,3vw,24px)}
+.careerFilm .btn{position:absolute;bottom:10%;width:auto;padding:12px 25px}
+.filmTrack{position:absolute;top:10%;width:min(70%,600px);height:3px;background:#ffffff25}
+.filmTrack i{display:block;height:100%;background:#ffdf8a;transform-origin:left;animation:filmBar linear both}
+@keyframes filmScene{0%{opacity:0;transform:translateY(12px) scale(.93)}16%,84%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+@keyframes floodlights{to{transform:scale(1.35);opacity:.5}}
+@keyframes filmBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.videoReview{background:#020c12ef;animation:reviewFade 3.3s both}
+.videoReview>div{width:min(90%,420px);display:grid;gap:18px}
+.reviewPitch{height:170px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#144b41 0 10%,#185447 10% 20%);border:1px solid #aacdc2;border-radius:10px}
+.reviewPitch:before{content:"";position:absolute;inset:15% -2px 15% 70%;border:2px solid #ffffff99}
+.reviewPitch i,.reviewPitch b{position:absolute;width:16px;height:16px;background:#ffd473;left:52%;top:32%;border-radius:50%;box-shadow:0 0 0 4px #0004}
+.reviewPitch b{left:58%;top:64%;background:#fff}.denied .reviewPitch i{left:64%}
+.reviewPitch:after{content:"";position:absolute;left:60%;height:100%;width:2px;background:#67ffd3;box-shadow:0 0 12px #80fbee;animation:checkLine 1.65s both}
+.videoReview strong{grid-area:3/1;font-size:22px;animation:reviewText 1.75s steps(1,end) forwards}
+.videoReview strong+strong{color:#63ffc2;animation:reviewVerdict 1.75s steps(1,end) both}
+.denied strong+strong{color:#ff8787}
+@keyframes reviewFade{0%,100%{opacity:0}6%,92%{opacity:1}}
+@keyframes reviewText{to{opacity:0}}
+@keyframes reviewVerdict{from{opacity:0}to{opacity:1}}
+@keyframes checkLine{from{left:0}45%{left:95%}to{left:60%}}
+@media(prefers-reduced-motion:reduce){.filmLights,.reviewPitch:after,.videoReview{animation:none}.filmFrames article{transform:none!important}}
