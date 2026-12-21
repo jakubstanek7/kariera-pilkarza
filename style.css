@@ -390,3 +390,59 @@ body:has(.iosGuide){overflow:hidden}
 .roomRank .mine .hn b{color:var(--ac)}
 .roomRank .mine td:first-child{box-shadow:inset 3px 0 var(--ac)}
 .roomRank .p1 td:last-child{color:#ffd15c;font-weight:700}
+
+.seasonPlan{border-top:1px solid var(--ln);padding-top:12px;margin:12px 0}
+.seasonPlan .seg button{min-width:0;font-size:13px}
+.seasonPlan p{margin:8px 0 0;line-height:1.45}
+
+.primeCard{margin:12px 0;padding:14px;border:1px solid #83632d;border-radius:14px;background:linear-gradient(115deg,#332a19,#102331);color:#ffd681;font-size:14px}
+.primeCard p{color:var(--tx);margin:6px 0 10px}
+.primeCard .pg u{background:#ffcb60}
+
+.scouting .seg button{overflow-wrap:anywhere;line-height:1.25}
+.scouting strong,.scouting h3{color:#8edbff}
+.scouting small{display:block;color:var(--mu);line-height:1.45}
+
+.seasonPlan summary,.farewell summary,.paper summary{cursor:pointer;padding:7px 0}
+.farewell{background:linear-gradient(130deg,#352916,#102b32);border-color:#b59656}
+.farewell h3{color:#ffd681}
+.paper{background:#f4efdf;color:#1a2e30;overflow-wrap:anywhere}
+.paper header{font:900 28px Georgia,serif;text-align:center;border-block:3px double #243737;padding:7px 0;margin:0}
+.paper article{padding:12px 0;border-bottom:1px solid #c5bca3}
+.paper article h3{font:bold 18px/1.18 Georgia,serif;color:#172c30;margin:4px 0}
+.paper article:first-of-type h3{font-size:23px}
+.paper article small,.paper summary{color:#8e361d;font-weight:700}
+.paper p{font-size:13px;color:#37484a;margin:5px 0}
+@media(max-width:440px){.seg:has([data-k=paper]) button{font-size:12px;padding-inline:1px}}
+
+.grade,.wood{background:linear-gradient(120deg,#38281d,#142532);border-color:#ad844d}
+.grade{text-align:center}.grade h2,.wood b{color:#ffda8b}.grade small{letter-spacing:.16em}
+.kicks{text-align:center}.kicks .net{display:flex;gap:4px;padding:8px;margin:20px auto;border:5px solid white;border-bottom:3px solid #6cda90;background:repeating-linear-gradient(45deg,#153f34 0 9px,#386855 9px 10px)}
+.net button{flex:1;background:#102839d9;color:white;font-size:17px;font-weight:700;min-height:100px;border:1px solid #ffffff85;border-radius:6px;cursor:pointer}
+.net button:hover,.net button:focus-visible{background:#176a49}.kickResult{color:#ffda8b;text-align:center}
+
+/* Career summary */
+.careerEnd{--gold:#ffda8b;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.endHero{padding:20px;border:1px solid #987442;border-radius:20px;background:radial-gradient(ellipse at 95% 0,#90683555,transparent 58%),repeating-linear-gradient(120deg,#ffffff03 0 2px,transparent 2px 15px),linear-gradient(130deg,#102839,#10141e);color:#fff}
+.endTop,.endIdentity,.endBest,.endDetails>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.endTop{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.endTop span:last-child{white-space:nowrap;letter-spacing:0}
+.endIdentity{padding:20px 0}
+.endIdentity h1{font-size:clamp(24px,6vw,34px);line-height:1.08;letter-spacing:-.03em}
+.endIdentity p,.endRank{color:#c6d3df;font-size:14px}
+.endScore{display:grid;align-content:center;flex:none;text-align:center;border-radius:50%;width:82px;height:82px;box-shadow:0 0 0 4px #f4c66420,inset 0 0 18px #ffa72b23;border:2px solid #e8ba67;font-weight:bold;text-transform:uppercase;font-size:11px;color:var(--gold)}
+.endScore b{font-size:24px;line-height:1.2}
+.endGrade{border-top:1px solid #ffda8b45;padding-top:14px;color:var(--gold);font-size:20px;font-weight:800}
+.endRank{margin-top:8px}
+.endStats.card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;padding:0;overflow:hidden;background:var(--ln)}
+.endStats div{display:grid;text-align:center;align-content:start;gap:3px;background:var(--c);padding:14px 1px}
+.endStats b{font-size:22px}
+.endStats span,.endYear span,.endDetails>div span{color:var(--mu);font-size:13px}
+.endBest strong{font-size:25px;padding:8px 12px;border-radius:12px;background:#48da9920;color:#78edb4}
+.endBest h3{font-size:12px}
+.endBest b{font-size:18px}
+.endDetails>div,.endYear{padding:9px 0;border-bottom:1px solid var(--ln)}
+.endDetails summary{padding:14px 0 3px;cursor:pointer;font-weight:700}
+.endYear{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:12px;font-size:14px}
+.kickerName{display:block;color:#ffda8b;font-size:21px;margin:16px 0;overflow-wrap:anywhere}
+@media(max-width:390px){.endStats span{font-size:11px}.endHero{padding:14px}.endTop{letter-spacing:.03em}.endScore{width:70px;height:70px}.endScore b{font-size:20px}}
