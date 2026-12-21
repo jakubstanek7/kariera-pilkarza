@@ -584,10 +584,9 @@ function sumScr(){const s=G.sum,st=s.st;
  ${G.wagerResult?.year===s.y?wagerHistoryLine(G.wagerResult):''}
  ${s.decade&&announced?decadeCard(s.decade):''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
- ${s.ballon.pending?ballonCard():announced&&s.ballon.rank<=10&&s.ovr1>=70?`<section class="card galaResults">
+ ${s.ballon.pending?ballonCard():announced&&s.ballon.rank<=5?`<section class="card galaResults">
  <h3>Plebiscyt Złotej Piłki</h3>
- ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small></div>${c.you?'<b>Ty</b>':''}</div>`).join('')}
- ${s.ballon.rank>5?`<div class=mine><b>${s.ballon.rank}.</b><div>${esc(G.p.name)}</div><b>Ty</b></div>`:''}</section>`:''}
+ ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small></div>${c.you?'<b>Ty</b>':''}</div>`).join('')}</section>`:''}
  <div class="card seasonNumbers"><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
  <details class="card recapFold"><summary>Zarobki <b>${fmtE(s.sal||0)}</b></summary>
  ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
@@ -768,6 +767,8 @@ function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${latestDecade()}
 function seasonMarks(game){
  return game.hist.map(h=>[h.y,h.m,h.rt]);
 }
+// The Bronze Ball is only awarded for seasons played in the prime years.
+const primeSeason=y=>inPeak({age:G.p.age-(G.year-y)});
 function bronzeResult(targetYear){
  if(!G?.wcode)return null;
  const people=MP.wl.filter(p=>p.uid!==MP.uid&&playingCareer(p)&&(!p.world||p.world===G.wcode));
@@ -776,7 +777,7 @@ function bronzeResult(targetYear){
  for(const p of people){
   const marks=p.marks||(p.press?[[p.press.year,p.press.m,p.press.rt]]:[]);
   for(const [year,m,rt] of marks){
-   if(m<5||!Number.isFinite(rt))continue;
+   if(m<5||!Number.isFinite(rt)||!primeSeason(year))continue;
    if(!seasons.has(year))seasons.set(year,[]);
    seasons.get(year).push({name:p.name,rt});
   }
@@ -788,7 +789,7 @@ function bronzeResult(targetYear){
  return {year,low,count:list.length,names:list.filter(x=>x.rt===low).map(x=>x.name).sort()};
 }
 function bronzeCard(){
- if(!G?.wcode)return '';
+ if(!G?.wcode||!inPeak(G.p))return '';
  const b=G.sum?.ballon;
  if(b?.pending)return '<p class=mut>🥉 Brązową Piłkę poznamy tuż przed Złotą Piłką.</p>';
  const result=b?.bronze||bronzeResult();
@@ -1915,10 +1916,12 @@ function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.
  b.rank=rk;b.won=won;b.top=list.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr}));
  b.pending=false;UI.bw=null;
  b.bronze=bronzeResult(sum.y);
- if(b.bronze||b.top.slice(0,5).some(c=>c.you||c.fr)){
+ if(b.bronze||goldGala(b)){
    b.revealing=true;save();revealStart(sum.y,b.top.slice(0,5),b.bronze);
  }else publishBallon(sum);
 }
+// The Golden Ball ceremony is only for players who made the top five themselves.
+const goldGala=b=>b.top.slice(0,5).some(c=>c.you);
 function publishBallon(sum){
  const b=sum.ballon;
  if(!b.deferred)return;
@@ -1962,6 +1965,7 @@ function resumeBallon(){
    UI.bw={y:s.y,t0:Date.now(),sum:s,loading:true};
  }else if(b.xiShown!=null)revealXI(s);
  else if(b.superTop)revealSuper(s);
+ else if(b.revealing&&b.bronzeSeen&&!goldGala(b))publishBallon(s);
  else if(b.revealing)revealStart(s.y,b.top.slice(0,5),b.bronzeSeen?null:b.bronze);
 }
 function celebrateGold(){if(!UI.goldPending)return;UI.goldPending=false;celebrate('ZŁOTA PIŁKA!',`${G.p.name} jest najlepszym piłkarzem świata!`,trophyArt('ZŁOTA PIŁKA'),true);mpEmit('wygrywa ZŁOTĄ PIŁKĘ! 🌟');render();}
@@ -2011,7 +2015,8 @@ function advanceGala(){
  if(!RV.on)return;
  if(RV.bronze){
   G.sum.ballon.bronzeSeen=true;save();
-  revealStart(RV.y,RV.top);
+  if(goldGala(G.sum.ballon))return revealStart(RV.y,RV.top);
+  RV.on=false;revealRender();publishBallon(G.sum);render();
   return;
  }
  if(RV.i<RV.top.length)return;
@@ -2029,7 +2034,7 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
   <div class=bronzeNames>${b.names.map(n=>`<b>${esc(n)}</b>`).join('')}</div>
   <p class=bronzeMark>${b.low.toFixed(2).replace('.',',')} <small>średnia ocen</small></p>
   <p class=lead>Najniższa średnia w pokoju. W porównaniu wzięło udział ${b.count} graczy z minimum 5 występami.</p>
-  <div class=lbtn><button class=btn data-r=close>Przejdź do Złotej Piłki →</button></div></div></div>`;
+  <div class=lbtn><button class=btn data-r=close>${goldGala(G.sum.ballon)?'Przejdź do Złotej Piłki →':'Dalej →'}</button></div></div></div>`;
   return;
  }
  if(RV.xi){

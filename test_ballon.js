@@ -53,7 +53,8 @@ G=newCareer('Adam','MID',{},{code:'awards'});
 G.S=runSeason(G);G.phase='summary';
 const summary=finishFlow(G,true),year=summary.y;
 G.hist=[{y:year,m:12,rt:6.25}];
-summary.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===8,club:'FC'}));
+G.p.age=30;
+summary.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===3,club:'FC'}));
 MP.uid='a';
 MP.wl=[
  {uid:'b',world:'awards',name:'Ela',by:year,t:Date.now(),marks:[[year,5,6.25]]},
@@ -63,6 +64,10 @@ MP.wl=[
  {uid:'f',world:'elsewhere',name:'Other',marks:[[year,12,5]]}
 ];
 assert.equal(bronzeResult(year-1),null);
+for(const [age,given] of [[27,false],[28,true],[33,true],[34,false]]){
+ G.p.age=age;assert.equal(!!bronzeResult(year),given,String(age));
+}
+G.p.age=30;
 const screen={innerHTML:'',remove(){}};
 document.getElementById=()=>screen;
 revealRender=renderGala;
@@ -83,6 +88,26 @@ assert.ok(screen.innerHTML.includes('Gold0'));
 advanceGala();
 assert.ok(!G.sum.ballon.deferred&&sumScr().includes('Brązowa Piłka'));
 assert.equal(G.p.balls,0);
+
+// Outside the top five there is no Golden Ball ceremony, even if a friend made it.
+for(const [age,bronze] of [[30,true],[22,false]]){
+ G=newCareer('Adam','MID',{},{code:'awards'});
+ G.S=runSeason(G);G.phase='summary';
+ const s=finishFlow(G,true);
+ G.hist=[{y:s.y,m:12,rt:6.25}];G.p.age=age;
+ s.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===5,club:'FC'}));
+ MP.wl=[{uid:'b',world:'awards',name:'Ela',club:'FC',by:s.y,bscore:200,t:Date.now(),marks:[[s.y,5,6.5]]}];
+ ballonFinal(s);
+ assert.equal(!!RV.on,bronze);
+ if(bronze){
+  assert.match(screen.innerHTML,/Dalej →/);
+  assert.doesNotMatch(screen.innerHTML,/Przejdź do Złotej/);
+  advanceGala();
+ }
+ assert.ok(!RV.on&&!s.ballon.deferred);
+ assert.doesNotMatch(sumScr(),/Plebiscyt Złotej Piłki/);
+ assert.equal(sumScr().includes('Brązowa Piłka'),bronze);
+}
 
 for(const place of [1,8]){
  G=newCareer('Mistrz','ATT',{},{});
