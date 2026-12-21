@@ -473,3 +473,67 @@ body:has(.iosGuide){overflow:hidden}
 .quitAsk .btn{margin-bottom:0}
 .btn.quitYes{background:#4a1f29;border-color:#a5484f;color:#ffc2c2}
 .btn.quitYes:hover{background:#5c2632}
+
+/* Season and store */
+.market,.seasonRecap{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.market>h2{font-size:25px;margin:18px 0 12px}
+.marketHero,.seasonHero,.galaWait.card{position:relative;padding:17px;border-radius:18px;border:1px solid #337572;background:radial-gradient(ellipse at 98% 0,#1da38944,transparent 65%),linear-gradient(125deg,#102b36,#0c1929);margin:12px 0}
+.marketHero>small,.seasonHero>small,.galaWait header small{font-weight:800;font-size:11px;letter-spacing:.12em;color:#84e7cf}
+.marketHero h2,.marketTile>div,.marketItem footer,.seasonClub,.galaWait header,.galaCount,.recapFold summary,.recapFold>p:not(.mut):not(.pl){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.marketHero h2{margin:8px 0;font-size:19px}
+.marketHero h2 span,.marketTile small,.marketPaid,.marketItem footer>b,.galaReady{color:#71e6b0}
+.marketHero p,.marketItem p,.seasonClub p{color:#bfd0de;font-size:14px;line-height:1.45}
+.marketGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.marketTile,.marketItem{padding:14px;background:linear-gradient(145deg,#14283c,#0c1927);border:1px solid #294158;border-radius:16px}
+.marketTile{display:flex;flex-direction:column;gap:9px}
+.marketTile>div span,.marketItem>span{display:grid;place-items:center;font-size:28px;width:50px;height:50px;background:#ffffff09;border-radius:14px}
+.marketTile small{padding:4px 7px;background:#45e7a014;border-radius:8px;font-weight:800}
+.marketTile strong,.marketItem strong{color:#ffdc95;font-size:14px;margin-top:auto}
+.market .owned{border-color:#30715d;background:linear-gradient(150deg,#153832,#101e2b)}
+.market .btn:not(.s),.marketPaid{margin:0;padding:11px 6px;font-size:14px;box-shadow:none;border-radius:11px}
+.market .btn:disabled{opacity:1;color:#a8bcd0;background:#1a3043}
+.marketTile .marketPaid{justify-content:center}
+.marketItem{display:grid;grid-template-columns:auto 1fr;gap:12px;margin:9px 0}
+.marketItem p{margin:6px 0 10px}
+.marketItem footer{border-top:1px solid var(--ln);padding-top:10px;flex-wrap:wrap}
+.marketItem strong{margin:0}.marketItem strong small{color:var(--mu);font-weight:500}
+.marketItem .btn{width:auto;min-width:88px}
+.marketGroup{margin:20px 0 10px}
+.premiumHero,.galaWait.card{background:radial-gradient(ellipse at top right,#c1863038,transparent 65%),linear-gradient(120deg,#30261f,#111d2d);border-color:#926f3e}
+.premiumHero>small,.premiumHero h2 span,.galaWait header small,.galaTime,.galaWait h2{color:#ffda8b}
+.galaTime{text-align:right;font-size:24px;font-weight:800}
+.galaWait header .galaTime small{display:block;font-size:11px;color:#d4c6ac;letter-spacing:0}
+.galaWait h2{margin:4px 0;font-size:23px}
+.galaCount{font-size:14px;margin:18px 0 8px}
+.galaCount span{color:#d4c6ac}
+.galaTrack{background:#ffffff17;border-radius:6px;overflow:hidden;height:7px}
+.galaTrack i{display:block;height:100%;background:linear-gradient(90deg,#d6973d,#ffe1a0)}
+.galaWait h3{margin:16px 0 7px;font-size:12px}
+.galaNames{display:flex;gap:6px;flex-wrap:wrap}
+.galaNames span{font-size:14px;border:1px solid #ffce773d;background:#ffca7410;padding:5px 9px;border-radius:9px}
+.galaReady{font-size:14px;margin:12px 0;line-height:1.45}
+.seasonClub{margin:14px 0}
+.seasonClub h2{font-size:23px;margin:0}
+.seasonClub>b{font-size:30px;color:#80efd1;white-space:nowrap}
+.seasonClub small{font-size:15px;color:#bfccdb}
+.seasonTotals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid #ffffff20;padding-top:14px}
+.seasonTotals small{font-size:12px;color:#bad0d8}
+.seasonTotals b{display:block;margin-top:5px;font-size:clamp(14px,3.8vw,18px)}
+.seasonTotals div:nth-child(2) b,.recapFold summary b{color:#7eeeb6}
+.seasonTotals div:last-child b{color:#ffdc95}
+.recapFold summary{cursor:pointer;min-height:26px;font-weight:700}
+.recapFold summary::after{content:'＋';color:var(--mu)}
+.recapFold[open] summary::after{content:'−'}
+.recapFold summary b{margin-left:auto}
+.recapFold p{padding:8px 0;border-top:1px solid var(--ln);font-size:14px}
+.recapFold p b{white-space:nowrap}
+.seasonNumbers .grid{margin-top:10px}
+.seasonRecap .card{line-height:1.4}
+@media(max-width:380px){.marketTile,.marketItem,.seasonHero,.galaWait.card{padding:11px}.marketItem{gap:8px}.marketItem>span{width:36px;height:36px;font-size:22px}.seasonTotals small{font-size:11px}.seasonRecap .grid small{font-size:11px}}
+
+.galaResults.card{border-color:#906f41;background:linear-gradient(135deg,#2c261f,#0e1a2a 65%)}
+.galaResults h3,.galaResults>div:first-of-type{color:#ffda8b}
+.galaResults>div{display:grid;grid-template-columns:30px 1fr auto;align-items:center;border-top:1px solid #ffffff12;padding:9px}
+.galaResults small{display:block;color:var(--mu)}
+.galaResults>div.mine{background:#45e7a014;color:#71e6b0;border-radius:10px}
+.galaHint{text-align:center;padding:12px}
