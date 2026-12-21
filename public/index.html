@@ -1685,21 +1685,29 @@ function settlePrime(G,S,sum){
  if(won){(G.primeWins??={})[id]=S.year;G.p.money+=bonus;sum.sal+=bonus;}
  sum.prime={id,value,won,bonus};
 }
-function pickEvents(G,S){
+// Usually two events a season, never more than four.
+function eventCount(){
+ const r=rand();
+ return r<.15?1:r<.7?2:r<.9?3:4;
+}
+function pickEvents(G,S,n=eventCount()){
  const recent=G.recentEvents||[];
  const agePool=AGE_STORIES.map(row=>row[2]).filter(id=>!recent.includes(id)&&EV[id].cond(G,S));
  const ageEvent=agePool.length&&rand()<.72?pick(agePool):null;
  if(atRks(G)){
   const pool=['rksCoach','rksCross','rksPitch','rksCaptain','rksRow','rksThousand'];
-  if(!G.rksQueue?.length)G.rksQueue=shuffle(pool);
   const out=G.rksPaid?[]:['rksPay'];
   // Dokończ cykl przed kolejnym losowaniem, bez powtórek w sezonie.
-  const extra=STORIES.filter(([id])=>EV[id].cond(G,S)&&!G.recentEvents?.includes(id));
-  if(ageEvent)out.push(ageEvent);
-  else if(extra.length&&rand()<.4)out.push(pick(extra)[0]);
-  return out.concat(G.rksQueue.splice(0,2-out.length));
+  const extra=STORIES.filter(([id])=>id!==ageEvent&&EV[id].cond(G,S)&&!G.recentEvents?.includes(id));
+  const free=n-out.length,stories=shuffle(extra.map(([id])=>id));
+  if(ageEvent)stories.unshift(ageEvent);
+  // At least half of the free slots belong to the club.
+  out.push(...stories.slice(0,Math.floor(free/2)));
+  G.rksQueue??=[];
+  if(G.rksQueue.length<n-out.length)G.rksQueue.push(...shuffle(pool.filter(id=>!G.rksQueue.includes(id))));
+  return out.concat(G.rksQueue.splice(0,n-out.length));
  }
- const r0=rand(),n=r0<.5?1:r0<.88?2:3,ids=Object.keys(EV).filter(k=>k!==ageEvent&&!EV[k].prime&&!recent.includes(k)&&EV[k].cond(G,S)),out=ageEvent?[ageEvent]:[];
+ const ids=Object.keys(EV).filter(k=>k!==ageEvent&&!EV[k].prime&&!recent.includes(k)&&EV[k].cond(G,S)),out=ageEvent?[ageEvent]:[];
  for(let i=out.length;i<n&&ids.length;i++){const tot=ids.reduce((s,k)=>s+EV[k].w,0);let r=rand()*tot,j=0;for(;j<ids.length;j++){r-=EV[ids[j]].w;if(r<=0)break;}out.push(ids.splice(Math.min(j,ids.length-1),1)[0]);}
  return out;}
 // ===== PUNKTY, OFERTY =====
@@ -1844,7 +1852,7 @@ function farewellMatch(G){
 function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.phase='retired';G.career={clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const sum=finishSeason(G,G.S,deferBallon);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
- G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,12);
+ G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,18);
  return sum;}
 // ===== WIECZNY RYWAL =====
 function rivalPickClub(G,ovr,avoid){const P=G.p,pool=G.clubs.filter(c=>c.lg!=='u17'&&c.name!==avoid&&c.id!==G.cid&&(LGBY[c.lg].c==='PL'||ovr>=70));

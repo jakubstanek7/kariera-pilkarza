@@ -78,8 +78,8 @@ for(const age of [21,33]){
 G.p.age=22;
 const firstEvents=offerPrime(G,season,pickEvents(G,season));
 assert.equal(firstEvents[0],'rksPay');
-assert.ok(EV[firstEvents[1]].prime);
-assert.notEqual(offerPrime(G,season,[])[0],firstEvents[1]);
+assert.ok(EV[firstEvents.at(-1)].prime);
+assert.notEqual(offerPrime(G,season,[])[0],firstEvents.at(-1));
 G.p.age=32;
 G.ev=['primePass','primeCup'];G.pend={pts:7};toEvents();
 act('evo',{i:1});

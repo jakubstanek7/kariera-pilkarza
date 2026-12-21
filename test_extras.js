@@ -143,14 +143,23 @@ G=newCareer('Ela','ATT',{},{});let sent;MP.room={emit:(event,data)=>sent=data};
 mpEmit('test');
 assert.ok(sent.uid==='me'&&!('world' in sent));
 MP.room=null;
-// A season never brings more than three events.
+// Every season brings one to four different events, and usually two.
 for(const town of ['Trzcianka','Poznań']){
- const g=newCareer('Limit','MID',{},{town});
- while(g.p.age<38){
-  g.S=runSeason(g);finishFlow(g);
-  assert.ok(g.ev.length<=3);
-  g.offers=genOffers(g);applyOffer(g,autoPick(g));
+ const counts={1:0,2:0,3:0,4:0};
+ for(let i=0;i<12;i++){
+  const g=newCareer('Limit','MID',{},{town});
+  while(g.p.age<38){
+   g.S=runSeason(g);finishFlow(g);
+   assert.ok(g.ev.length in counts);
+   assert.equal(new Set(g.ev).size,g.ev.length);
+   if(atRks(g)&&!g.rksPaid)assert.equal(g.ev[0],'rksPay');
+   if(i%2)g.rksPaid=true;
+   counts[g.ev.length]++;
+   // Staying put covers the club events, moving covers the rest.
+   g.offers=genOffers(g);applyOffer(g,town==='Trzcianka'?0:autoPick(g));
+  }
  }
+ assert.ok(counts[2]>counts[1]+counts[3]*.5&&counts[2]>counts[3]&&counts[3]>counts[4]);
 }
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);
