@@ -461,6 +461,7 @@ function sumScr(){const s=G.sum,st=s.st;
  <header class=seasonHero><small>SEZON ${sy(s.y)} · PODSUMOWANIE</small>
  <div class=seasonClub><div><h2>${esc(s.club)}</h2><p>${esc(s.lg)}</p></div><b>${s.pos}. <small>/ ${s.sz}</small></b></div>
  <div class=seasonTotals><div><small>OVR</small><b>${s.ovr0} → ${s.ovr1}</b></div><div><small>Do rozdania</small><b>${s.pts.tot} pkt</b></div><div><small>Zarobki</small><b>${fmtE(s.sal||0)}</b></div></div></header>
+ ${announced&&s.ballon.bronze?bronzeCard():''}
  ${s.ballon.pending?ballonCard():announced&&s.ballon.rank<=10&&s.ovr1>=70?`<section class="card galaResults">
  <h3>Plebiscyt Złotej Piłki</h3>
  ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small></div>${c.you?'<b>Ty</b>':''}</div>`).join('')}
@@ -581,8 +582,8 @@ function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${primeShelf()}${
 function seasonMarks(game){
  return game.hist.map(h=>[h.y,h.m,h.rt]);
 }
-function woodenBall(){
- if(!G?.wcode)return '';
+function bronzeResult(targetYear){
+ if(!G?.wcode)return null;
  const people=MP.wl.filter(p=>p.uid!==MP.uid&&playingCareer(p)&&(!p.world||p.world===G.wcode));
  if(G.phase!=='retired')people.push({name:G.p.name,marks:seasonMarks(G)});
  const seasons=new Map();
@@ -594,12 +595,20 @@ function woodenBall(){
    seasons.get(year).push({name:p.name,rt});
   }
  }
- const latest=[...seasons.keys()].sort((a,b)=>b-a).find(y=>seasons.get(y).length>=2);
- if(!latest)return '<p class=mut>🪵 Drewniana Piłka czeka na dwóch graczy z minimum 5 występami w tym samym sezonie.</p>';
- const list=seasons.get(latest),low=Math.min(...list.map(x=>x.rt));
- const names=list.filter(x=>x.rt===low).map(x=>x.name).sort().join(', ');
- return `<div class="card wood"><h3>🪵 Drewniana Piłka · ${sy(latest)}</h3><b>${esc(names)} · ${low.toFixed(2)}</b>
- <p>Najniższa średnia wśród ${list.length} graczy z minimum 5 występami. Wynik aktualizuje się po kolejnych podsumowaniach.</p></div>`;
+ const year=targetYear??[...seasons.keys()].sort((a,b)=>b-a).find(y=>seasons.get(y).length>=2);
+ const list=seasons.get(year);
+ if(!list||list.length<2)return null;
+ const low=Math.min(...list.map(x=>x.rt));
+ return {year,low,count:list.length,names:list.filter(x=>x.rt===low).map(x=>x.name).sort()};
+}
+function bronzeCard(){
+ if(!G?.wcode)return '';
+ const b=G.sum?.ballon;
+ if(b?.pending)return '<p class=mut>🥉 Brązową Piłkę poznamy tuż przed Złotą Piłką.</p>';
+ const result=b?.bronze||bronzeResult();
+ if(!result)return '<p class=mut>🥉 Brązowa Piłka wymaga dwóch graczy z minimum 5 występami w tym samym sezonie.</p>';
+ return `<div class="card bronze"><h3>🥉 Brązowa Piłka · ${sy(result.year)}</h3><b>${esc(result.names.join(', '))} · ${result.low.toFixed(2).replace('.',',')}</b>
+ <p>Najniższa średnia wśród ${result.count} graczy z minimum 5 występami.</p></div>`;
 }
 function pressStats(game){
  const h=game.hist.at(-1);
@@ -663,7 +672,7 @@ function roomRank(){
    <td><b>${x.points}</b></td><td>${place===1?'👑 Lider':best-x.points}</td></tr>`;
  }).join('')}</tbody></table>
  <p class=mut>Liczą się punkty za całą karierę. Strata pokazuje, ile punktów brakuje do pierwszego miejsca.</p>
- </div>${woodenBall()}`;
+ </div>${bronzeCard()}`;
 }
 function mpScr(){
  const retired=new Set(MP.list.filter(x=>!playingCareer(x)).map(x=>x.uid));
@@ -1574,8 +1583,9 @@ function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.
  const rk=list.findIndex(c=>c.you)+1,won=rk===1;
  b.rank=rk;b.won=won;b.top=list.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr}));
  b.pending=false;UI.bw=null;
- if(b.top.slice(0,5).some(c=>c.you||c.fr)){
-   b.revealing=true;save();revealStart(sum.y,b.top.slice(0,5));
+ b.bronze=bronzeResult(sum.y);
+ if(b.bronze||b.top.slice(0,5).some(c=>c.you||c.fr)){
+   b.revealing=true;save();revealStart(sum.y,b.top.slice(0,5),b.bronze);
  }else publishBallon(sum);
 }
 function publishBallon(sum){
@@ -1604,7 +1614,7 @@ function resumeBallon(){
      G.rank=null;b.deferred=true;save();
    }
    UI.bw={y:s.y,t0:Date.now(),sum:s,loading:true};
- }else if(b.revealing)revealStart(s.y,b.top.slice(0,5));
+ }else if(b.revealing)revealStart(s.y,b.top.slice(0,5),b.bronzeSeen?null:b.bronze);
 }
 function celebrateGold(){if(!UI.goldPending)return;UI.goldPending=false;celebrate('ZŁOTA PIŁKA!',`${G.p.name} jest najlepszym piłkarzem świata!`,'🌟',true);mpEmit('wygrywa ZŁOTĄ PIŁKĘ! 🌟');render();}
 setInterval(()=>{try{if(!UI.bw||!G)return;const p=ballonPending();if((!UI.bw.loading&&!p.length)||Date.now()-UI.bw.t0>WMAX){ballonFinal(UI.bw.sum);render();}}catch(e){}},1000);
@@ -1624,9 +1634,33 @@ function ballonCard(){
 
 // odsłanianie: od 5. miejsca do zwycięzcy
 const RV={};
-function revealStart(y,top){Object.assign(RV,{on:true,y,top,i:0});revealRender();clearInterval(RV.tm);RV.tm=setInterval(()=>{RV.i++;revealRender();if(RV.i>=top.length)clearInterval(RV.tm);},1700);}
+function revealStart(y,top,bronze=null){
+ clearInterval(RV.tm);
+ Object.assign(RV,{on:true,y,top,i:0,bronze});
+ revealRender();
+ if(!bronze)RV.tm=setInterval(()=>{RV.i++;revealRender();if(RV.i>=top.length)clearInterval(RV.tm);},1700);
+}
+function advanceGala(){
+ if(RV.bronze){
+  G.sum.ballon.bronzeSeen=true;save();
+  revealStart(RV.y,RV.top);
+  return;
+ }
+ RV.on=false;revealRender();publishBallon(G.sum);render();celebrateGold();
+}
 function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(el)el.remove();return;}
- if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',()=>{RV.i=RV.top.length;clearInterval(RV.tm);revealRender();},()=>{RV.on=false;revealRender();publishBallon(G.sum);render();celebrateGold();});}
+ if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',()=>{RV.i=RV.top.length;clearInterval(RV.tm);revealRender();},advanceGala);}
+ if(RV.bronze){
+  const b=RV.bronze;
+  el.innerHTML=`<div class="lv intro bronzeGala"><div class=lintro>
+  <div class=lgt>NAJGORSZY SEZON · ${sy(b.year)}</div>
+  <div class=bronzeMedal aria-hidden=true>⚽</div><h2>Brązowa Piłka</h2>
+  <div class=bronzeNames>${b.names.map(n=>`<b>${esc(n)}</b>`).join('')}</div>
+  <p class=bronzeMark>${b.low.toFixed(2).replace('.',',')} <small>średnia ocen</small></p>
+  <p class=lead>Najniższa średnia w pokoju. W porównaniu wzięło udział ${b.count} graczy z minimum 5 występami.</p>
+  <div class=lbtn><button class=btn data-r=close>Przejdź do Złotej Piłki →</button></div></div></div>`;
+  return;
+ }
  const n=RV.top.length,shown=RV.top.map((c,i)=>({c,place:i+1})).filter(x=>x.place>n-RV.i).sort((a,b)=>b.place-a.place),done=RV.i>=n,w=RV.top[0];
  el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lgt>🏆 Złota Piłka ${sy(RV.y)}</div><div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':'Odsłaniamy…'}</div>
  <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?'🏆':''}</div>`).join('')}</div>

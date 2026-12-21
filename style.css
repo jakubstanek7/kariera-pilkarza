@@ -415,8 +415,8 @@ body:has(.iosGuide){overflow:hidden}
 .paper p{font-size:13px;color:#37484a;margin:5px 0}
 @media(max-width:440px){.seg:has([data-k=paper]) button{font-size:12px;padding-inline:1px}}
 
-.grade,.wood{background:linear-gradient(120deg,#38281d,#142532);border-color:#ad844d}
-.grade{text-align:center}.grade h2,.wood b{color:#ffda8b}.grade small{letter-spacing:.16em}
+.grade,.bronze{background:linear-gradient(120deg,#38281d,#142532);border-color:#ad844d}
+.grade{text-align:center}.grade h2,.bronze b{color:#ffda8b}.grade small{letter-spacing:.16em}
 .kicks{text-align:center}.kicks .net{display:flex;gap:4px;padding:8px;margin:20px auto;border:5px solid white;border-bottom:3px solid #6cda90;background:repeating-linear-gradient(45deg,#153f34 0 9px,#386855 9px 10px)}
 .net button{flex:1;background:#102839d9;color:white;font-size:17px;font-weight:700;min-height:100px;border:1px solid #ffffff85;border-radius:6px;cursor:pointer}
 .net button:hover,.net button:focus-visible{background:#176a49}.kickResult{color:#ffda8b;text-align:center}
@@ -537,3 +537,12 @@ body:has(.iosGuide){overflow:hidden}
 .galaResults small{display:block;color:var(--mu)}
 .galaResults>div.mine{background:#45e7a014;color:#71e6b0;border-radius:10px}
 .galaHint{text-align:center;padding:12px}
+
+.lv.bronzeGala{background:radial-gradient(ellipse at 50% 27%,#64371d,#201923 47%,#080e19 88%)}
+.bronzeGala .lgt,.bronzeGala h2{color:#ffc792}
+.bronzeGala h2{font-size:clamp(29px,7vw,40px);margin:14px 0}
+.bronzeMedal{font-size:80px;line-height:1.3;filter:sepia(1) saturate(3) brightness(.84) drop-shadow(0 10px 24px #f9883555)}
+.bronzeNames{display:grid;gap:6px;overflow-wrap:anywhere;font-size:24px;color:#fff}
+.bronzeMark{margin:18px auto;padding:10px 20px;width:fit-content;background:#ffb77016;border:1px solid #d990555e;border-radius:14px;color:#ffca91;font-size:28px;font-weight:800}
+.bronzeMark small{font-size:14px;font-weight:500}
+.bronzeGala .lead{font-size:14px;color:#e0cbbb;line-height:1.5}

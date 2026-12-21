@@ -160,9 +160,12 @@ G=newCareer('Ela','ATT',{},{});let sent;MP.room={emit:(event,data)=>sent=data};
 mpEmit('test');
 assert.ok(sent.uid==='me'&&!('world' in sent));
 MP.room=null;
-// Every season brings one to four different events, and usually two.
+// Check every interval of the draw independently of random career progression.
+const distribution=[0,0,0,0,0];
+for(let i=0;i<10000;i++)distribution[eventCount(i/10000)]++;
+assert.deepEqual(distribution,[0,0,9000,900,100]);
 for(const town of ['Trzcianka','Poznań']){
- const counts={1:0,2:0,3:0,4:0};
+ const counts={2:0,3:0,4:0};
  for(let i=0;i<12;i++){
   const g=newCareer('Limit','MID',{},{town});
   while(g.p.age<38){
@@ -176,7 +179,7 @@ for(const town of ['Trzcianka','Poznań']){
    g.offers=genOffers(g);applyOffer(g,town==='Trzcianka'?0:autoPick(g));
   }
  }
- assert.ok(counts[2]>counts[1]+counts[3]*.5&&counts[2]>counts[3]&&counts[3]>counts[4]);
+ assert.ok(counts[2]>counts[3]+counts[4]);
 }
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);

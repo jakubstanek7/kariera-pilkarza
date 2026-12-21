@@ -43,8 +43,8 @@ for(let age=16;age<=45;age++){
 G.wcode='friends';MP.uid='a';
 G.hist=[{y:2026,m:8,rt:6.5}];
 MP.wl=[{name:'Adam',uid:'b',marks:[[2026,6,6.1]]},{name:'Jan',uid:'c',marks:[[2026,4,5.1]]}];
-assert.ok(woodenBall().includes('Adam'));
-assert.ok(!woodenBall().includes('Jan'));
+assert.ok(bronzeCard().includes('Adam'));
+assert.ok(!bronzeCard().includes('Jan'));
 const base={label:'Puchar — Finał',comp:'C',pen:'k-',me:'A',opp:'B',hn:'A',an:'B',gf:1,ga:1,min:90,g:0,gh:1,ga2:1,homeMinutes:[7],awayMinutes:[70]};
 G.S={year:2026,m:[base],cup:{won:false,out:'Finał'}};
 let saved;

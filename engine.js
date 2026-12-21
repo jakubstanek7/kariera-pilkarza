@@ -1198,9 +1198,8 @@ function settlePrime(G,S,sum){
  sum.prime={id,value,won,bonus};
 }
 // Usually two events a season, never more than four.
-function eventCount(){
- const r=rand();
- return r<.15?1:r<.7?2:r<.9?3:4;
+function eventCount(r=rand()){
+ return r<.90?2:r<.99?3:4;
 }
 function pickEvents(G,S,n=eventCount()){
  const recent=G.recentEvents||[];

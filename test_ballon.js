@@ -9,6 +9,7 @@ const ctx=vm.createContext({assert,location:{},navigator:{},URLSearchParams,
   setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 vm.runInContext(source+`
+const renderGala=revealRender;
 revealRender=()=>{};
 const great={min:3150,cs:18,saves:128};
 const keeper=(best,st=great,avg=7.1,ovr=90,league=LGBY.epl)=>keeperBallonScore(ovr,st,avg,league,best,0);
@@ -47,5 +48,40 @@ for(const place of [1,2,3,6]){
  if(place===2||place===3)assert.ok(sumScr().includes('Złota Piłka — miejsce '+place+'.'));
  if(place!==1)assert.ok(sumScr().includes('Złota Piłka trafia do Player0'));
 }
+
+G=newCareer('Adam','MID',{},{code:'awards'});
+G.S=runSeason(G);G.phase='summary';
+const summary=finishFlow(G,true),year=summary.y;
+G.hist=[{y:year,m:12,rt:6.25}];
+summary.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===8,club:'FC'}));
+MP.uid='a';
+MP.wl=[
+ {uid:'b',world:'awards',name:'Ela',by:year,t:Date.now(),marks:[[year,5,6.25]]},
+ {uid:'c',name:'Bench',by:year,t:Date.now(),marks:[[year,4,4.5]]},
+ {uid:'d',name:'Old',marks:[[year-1,12,4.8]]},
+ {uid:'e',name:'Retired',ret:true,marks:[[year,12,5]]},
+ {uid:'f',world:'elsewhere',name:'Other',marks:[[year,12,5]]}
+];
+assert.equal(bronzeResult(year-1),null);
+const screen={innerHTML:'',remove(){}};
+document.getElementById=()=>screen;
+revealRender=renderGala;
+ballonStart(summary);
+assert.ok(!bronzeCard().includes('Ela'));
+ballonFinal(summary);
+assert.deepEqual(RV.bronze.names,['Adam','Ela']);
+assert.ok(screen.innerHTML.includes('Brązowa Piłka')&&screen.innerHTML.includes('6,25'));
+assert.ok(!screen.innerHTML.includes('Gold0'));
+G=loadN(1);resumeBallon();
+assert.ok(RV.bronze);
+advanceGala();
+assert.ok(!RV.bronze&&RV.on&&G.sum.ballon.deferred);
+G=loadN(1);resumeBallon();
+assert.ok(!RV.bronze&&!screen.innerHTML.includes('Brązowa Piłka'));
+RV.i=5;revealRender();
+assert.ok(screen.innerHTML.includes('Gold0'));
+advanceGala();
+assert.ok(!G.sum.ballon.deferred&&sumScr().includes('Brązowa Piłka'));
+assert.equal(G.p.balls,0);
 `,ctx);
 console.log('Ballon reveal OK');
