@@ -422,9 +422,17 @@ function planCard(){
  <div class=seg>${plan.options.map(([id,text])=>`<button data-a=plan data-k="${id}" class="${selected===id?'on':''}" aria-pressed="${selected===id}">${text}</button>`).join('')}</div>
  <p class=mut>${plan.description}</p></div>`;
 }
+// Available at any age once there is a season to look back on.
+function retireControl(){
+ if(!G.hist.length)return '';
+ if(!UI.quit)return '<button class="btn s" data-a=quit>Zakończ karierę</button>';
+ return `<div class=quitAsk><b>Zakończyć karierę w wieku ${G.p.age} lat?</b>
+ <p class=mut>Zobaczysz podsumowanie i mecz pożegnalny. Nie da się tego cofnąć.</p>
+ <div class=row><button class="btn s" data-a=stay>Gram dalej</button><button class="btn s quitYes" data-a=retire>Tak, kończę</button></div></div>`;
+}
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${traitBadges(P)}${profileExtras()}${planCard()}${scoutCard()}${primeCard(G.primeGoal)}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
+ ${traitBadges(P)}${profileExtras()}${planCard()}${scoutCard()}${primeCard(G.primeGoal)}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button>${retireControl()}</div>${stats()}`;}
 function playReport(m){
  const plays=m.plays||m.stops;
  if(!plays?.length)return '';
@@ -752,6 +760,8 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
  UI.tbr={rows,log:log.slice(-14),note:note||`Przewinięto ${rows.length} sezon(y).`};UI.sub=G.phase==='retired'?null:'tbres';save();}
 function act(a,d,el){
  if(UI.connecting)return;
+ // Any other action cancels the retirement question.
+ UI.quit=a==='quit';
  switch(a){
  case'barSide':UI.barTop=!UI.barTop;refreshInstall();return;
  case'installGame':installGame();return;
@@ -876,6 +886,7 @@ function act(a,d,el){
  case'pickoff':{const bonus=G.offers[+d.i].signBonus,hadStyle=G.p.styleSkill;applyOffer(G,+d.i);
   const style=playStyle(G.p);if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');if(bonus)lobbyNotice('Premia za podpis +'+walletE(bonus));UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
+ case'quit':render();document.querySelector('.quitAsk')?.scrollIntoView({block:'center'});return;
  case'retire':retire(G);recordActivity();hofAdd(G.career);mpPublish(true);mpPresence();UI.sub=null;save();break;
  case'tbcfg':UI.sub='tbcfg';break;case'tbn':UI.tb.n=+d.n;break;
  case'tbgo':seasonAction(()=>turbo(UI.tb.n,UI.tb.stop));break;

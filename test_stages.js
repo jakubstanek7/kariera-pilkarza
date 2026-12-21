@@ -13,6 +13,18 @@ G=newCareer('Player','MID',{},{town:'Trzcianka',sharedStart:true,code:'stages'})
 assert.ok(clubOf().rks);
 assert.equal(squad(G,clubOf()).filter(p=>p.name==='Jan Felsmann'&&p.pos==='MID').length,1);
 UI.screen='game';
+// Retirement is offered at any age after the first season and asks first.
+assert.ok(!hub().includes('Zakończ karierę'));
+{const saved=G;G=JSON.parse(JSON.stringify(G));G.hist=[{y:2026,club:clubOf().name,m:20,g:2,a:3,rt:6.8,ovr:44}];G.p.age=17;
+ assert.ok(hub().includes('data-a=quit')&&!hub().includes('data-a=retire'));
+ act('quit',{});
+ assert.ok(G.phase==='hub'&&hub().includes('data-a=retire'));
+ act('stay',{});
+ assert.ok(G.phase==='hub'&&!hub().includes('data-a=retire'));
+ act('quit',{});act('retire',{});
+ assert.equal(G.phase,'retired');
+ assert.ok(!UI.quit&&retScr().includes('Podsumowanie kariery'));
+ G=saved;}
 // Under 22 there is nothing to choose and no extra training points.
 for(const age of [16,21]){
  G.p.age=age;
