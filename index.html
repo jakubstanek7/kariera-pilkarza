@@ -153,7 +153,7 @@ td,th{font-size:14px}
 .card.shelf{background:linear-gradient(180deg,rgba(60,40,15,.45),rgba(20,40,29,.85));border-color:rgba(255,209,92,.35)}
 .tro{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
 .tr1{position:relative;text-align:center;padding:14px 8px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(255,209,92,.12),rgba(0,0,0,.25));border:1px solid rgba(255,209,92,.3);box-shadow:inset 0 -6px 0 rgba(120,80,30,.55)}
-.tri{font-size:44px;line-height:1;filter:drop-shadow(0 4px 10px rgba(255,209,92,.45))}
+.tri{line-height:1;filter:drop-shadow(0 4px 10px rgba(255,209,92,.45))}
 .trn{position:absolute;top:8px;right:10px;background:var(--go);color:#2a1c00;font-weight:900;border-radius:999px;padding:1px 8px;font-size:13px}
 .trt{font-weight:800;margin-top:8px;font-size:14px;line-height:1.25}.try{color:#b3cbb9;font-size:12px;margin-top:2px}
 /* zwycięzca */
@@ -551,7 +551,6 @@ body:has(.iosGuide){overflow:hidden}
 .lv.bronzeGala{background:radial-gradient(ellipse at 50% 27%,#64371d,#201923 47%,#080e19 88%)}
 .bronzeGala .lgt,.bronzeGala h2{color:#ffc792}
 .bronzeGala h2{font-size:clamp(29px,7vw,40px);margin:14px 0}
-.bronzeMedal{font-size:80px;line-height:1.3;filter:sepia(1) saturate(3) brightness(.84) drop-shadow(0 10px 24px #f9883555)}
 .bronzeNames{display:grid;gap:6px;overflow-wrap:anywhere;font-size:24px;color:#fff}
 .bronzeMark{margin:18px auto;padding:10px 20px;width:fit-content;background:#ffb77016;border:1px solid #d990555e;border-radius:14px;color:#ffca91;font-size:28px;font-weight:800}
 .bronzeMark small{font-size:14px;font-weight:500}
@@ -651,6 +650,17 @@ body:has(.iosGuide){overflow:hidden}
 .xiGala .xiNew i{box-shadow:0 0 18px #ffda8d99;border-color:#ffe098}
 @keyframes xiRise{from{opacity:0;transform:translateY(16px) scale(.8)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.xiGala .xiNew{animation:none}}
+
+/* Grafiki trofeów */
+.trophy{display:block;width:100%;height:100%}
+.tri .trophy{width:96px;height:102px;margin:0 auto}
+.bd.award{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px}
+.award .trophy{width:34px;height:36px;flex:none}
+.ov .big .trophy{width:150px;height:160px;margin:0 auto;filter:drop-shadow(0 8px 18px rgba(255,209,92,.4))}
+.galaTrophy .trophy{width:108px;height:115px;margin:8px auto;filter:drop-shadow(0 8px 18px rgba(255,209,92,.35))}
+.superBall .trophy{width:120px;height:128px;margin:0 auto}
+.bronze h3 .trophy{display:inline-block;width:30px;height:32px;vertical-align:middle}
+.xiPrize{color:#ffe09a;font-weight:800;margin:10px auto}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -1468,6 +1478,10 @@ function recordDecade(G,sum){
  G.decadePool={};
  electDecade(G,sum,(G.ghosts||[]).filter(p=>p.marks).map(p=>({...p,name:p.name.replace(/ 👤$/,'')})));
 }
+// Midfielders and defenders get lower match ratings, so the XI compares players within their position.
+const XI_POSITION={ATT:1,MID:1.38,DEF:1.25,GK:1};
+// The Super Ballon does the same, but strikers keep a slightly better chance.
+const SUPER_POSITION={ATT:1,MID:1.48,DEF:1.51,GK:1.36};
 function electDecade(G,sum,peers){
  const d=G.decades?.at(-1);
  if(!d?.pool||d.to!==sum.y)return;
@@ -1475,8 +1489,12 @@ function electDecade(G,sum,peers){
   const score=(p.marks||[]).reduce((s,[y,m,rt])=>s+(y>=d.from&&y<=d.to?Math.min(m,45)*Math.max(0,rt-5.8)*.55:0),0);
   return {name:p.name,pos:p.pos,score,self:p.self,human:true};
  });
- const all=[...d.pool,...humans].filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
- d.xi=Object.entries({ATT:3,MID:3,DEF:4,GK:1}).flatMap(([pos,n])=>all.filter(x=>x.pos===pos).slice(0,n));
+ const superValue=x=>x.score*(x.human?SUPER_POSITION[x.pos]:1);
+ const all=[...d.pool,...humans].filter(x=>x.score>0).sort((a,b)=>superValue(b)-superValue(a)||a.name.localeCompare(b.name));
+ d.xi=Object.entries({ATT:3,MID:3,DEF:4,GK:1}).flatMap(([pos,n])=>{
+  const value=x=>x.score*(x.human?XI_POSITION[pos]:1);
+  return all.filter(x=>x.pos===pos).sort((a,b)=>value(b)-value(a)||a.name.localeCompare(b.name)).slice(0,n);
+ });
  sum.decade={from:d.from,to:d.to,xi:d.xi};
  if(!sum.ballon?.deferred)awardDecade(G,sum,all[0]);
  return all.slice(0,5);
@@ -1493,6 +1511,16 @@ function awardDecade(G,sum,best){
   }
  }
  delete d.pool;
+ if(creditDecadeXI(G,d))sum.aw?.push({t:DECADE_XI,i:'🏟️',big:true});
+}
+const DECADE_XI='JEDENASTKA DEKADY',DECADE_XI_POINTS=50;
+// One award per decade, also for line-ups announced before the award existed.
+function creditDecadeXI(G,d){
+ if(d.pool||!d.xi?.some(x=>x.self)||G.cab.some(x=>x.y===d.to&&x.t===DECADE_XI))return false;
+ G.p.decadeXI=(G.p.decadeXI||0)+1;
+ G.cab.push({y:d.to,t:DECADE_XI,i:'🏟️'});
+ if(G.wager)G.wager.base+=d.to<G.wager.year?DECADE_XI_POINTS:0;
+ return true;
 }
 function honourShirt(G){
  const clubs=new Map();
@@ -2281,10 +2309,10 @@ const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 // Weights keep average careers level; strikers stay about 20 points ahead.
 const CAREER_POINTS={
- ATT:{g:.18,a:.2},
- MID:{g:.3,a:.67},
- DEF:{g:.3,a:.3,clean:.39},
- GK:{g:.3,a:.3,clean:.5,saves:.0208}
+ ATT:{g:.25,a:.2},
+ MID:{g:.3,a:.65},
+ DEF:{g:.3,a:.3,clean:.41},
+ GK:{g:.3,a:.3,clean:.47,saves:.0208}
 };
 const BALLON_POINTS=50;
 // Defender careers archived before clean sheets were saved get the usual share of matches.
@@ -2292,7 +2320,7 @@ const cleanSheets=x=>x.clean||(x.pos==='DEF'&&x.m>=50?x.m*.28:0);
 const careerScore=x=>{
  const w=CAREER_POINTS[x.pos]||CAREER_POINTS.ATT;
  return Math.round((x.g||0)*w.g+(x.a||0)*w.a+cleanSheets(x)*(w.clean||0)+(x.saves||0)*(w.saves||0)
-  +(x.superBalls||0)*200+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
+  +(x.superBalls||0)*200+(x.decadeXI||0)*DECADE_XI_POINTS+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
 };
 const SHOP=[
  ['car1','🚗','Używane auto',20000,.03],
@@ -2348,7 +2376,7 @@ function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.retiredShirt=hono
    award('Pomnik przed stadionem · '+shirt.club,'🗽');
   }
  }
- G.phase='retired';G.career={superBalls:P.superBalls||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
+ G.phase='retired';G.career={superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const sum=finishSeason(G,G.S,deferBallon);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
@@ -2556,7 +2584,7 @@ function mpWait(){if(!G||!G.wcode||UI.nowait)return null;const now=Date.now();co
 setInterval(()=>{if(G?.wager)syncWager();},5000);
 function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence(G.phase==='retired'?null:{uid:MP.uid,name:G.p.name,club:clubOf().name,ovr:G.p.ovr});}catch(e){}}
 function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
- const d={v:3,wagerBusy:!!G.wager||G.wagerYear===G.year,wager:G.wager?.offer&&!G.wager.accepted&&!G.wager.cancel?{id:G.wager.id,to:G.wager.peer,stake:G.wager.stake,until:G.wager.until}:null,marks:seasonMarks(G),fans:P.fans||0,press:pressStats(G),careerId:G.career?.careerId,uid:MP.uid,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,m:P.cs.m,superBalls:P.superBalls||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,h:(G.phase==='hub'&&((G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,by:G.lastBy||null,my:G.S?G.S.year:null,phase:G.phase,inj:G.S&&G.S.inj?{s:G.S.inj.s,d:G.S.inj.d}:null,injY:G.S?G.S.year:null,mg:G.S?Object.fromEntries(G.S.m.filter(m=>m.g>0).map(m=>[String(m.slot),m.g])):{},pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret||G.phase==='retired',t:Date.now()};
+ const d={v:3,wagerBusy:!!G.wager||G.wagerYear===G.year,wager:G.wager?.offer&&!G.wager.accepted&&!G.wager.cancel?{id:G.wager.id,to:G.wager.peer,stake:G.wager.stake,until:G.wager.until}:null,marks:seasonMarks(G),fans:P.fans||0,press:pressStats(G),careerId:G.career?.careerId,uid:MP.uid,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,m:P.cs.m,superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,h:(G.phase==='hub'&&((G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,by:G.lastBy||null,my:G.S?G.S.year:null,phase:G.phase,inj:G.S&&G.S.inj?{s:G.S.inj.s,d:G.S.inj.d}:null,injY:G.S?G.S.year:null,mg:G.S?Object.fromEntries(G.S.m.filter(m=>m.g>0).map(m=>[String(m.slot),m.g])):{},pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret||G.phase==='retired',t:Date.now()};
  try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
 function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{uid:MP.uid,n:G.p.name,t,ts:Date.now()});}catch(e){}}
 const mpFriends=()=>(G&&G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&!x.ret&&x.bscore&&G&&x.by===G.year).map(x=>({name:x.name,club:x.club,bscore:x.bscore}));
@@ -2565,7 +2593,7 @@ const archive={records:new Map(),ready:false,sending:false,error:false};
 function careerRecord(c,owner){
  // Old player snapshots and local trophies share these fields.
  const stats={};
- for(const k of ['m','g','a','titles','balls','superBalls','caps','peak','pv','clean','saves']){
+ for(const k of ['m','g','a','titles','balls','superBalls','decadeXI','caps','peak','pv','clean','saves']){
    stats[k]=Number.isFinite(c[k])?Math.max(0,c[k]):0;
  }
  const name=String(c.name||'Gracz').slice(0,40);
@@ -2808,7 +2836,7 @@ function shopScr(){
  ${UI.servicesOpen?serviceShop():permanentShop()}
  <button class="btn s" data-a=back>Wróć do kariery</button></div>`;
 }
-function cmpCard(){if(!G)return '';const P=G.p,me={pos:P.pos,name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,superBalls:P.superBalls||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
+function cmpCard(){if(!G)return '';const P=G.p,me={pos:P.pos,name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
  const src=(G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&playingCareer(x)).sort((a,b)=>careerScore(b)-careerScore(a));
  const o=(UI.cmpWorld===G.wcode&&src.find(x=>x.uid===UI.cmpUid))||src[0];
  if(!o)return `<div class=card><h3>⚖️ Porównanie karier</h3><p class=mut>Nikt inny jeszcze nie gra. Wpiszcie ten sam kod świata przy nowej karierze.</p></div>`;
@@ -2816,9 +2844,9 @@ function cmpCard(){if(!G)return '';const P=G.p,me={pos:P.pos,name:P.name,club:cl
  const picker=src.length<2?'':src.length<=4?
    `<div class=seg role=group aria-label="Wybierz gracza do porównania" style="flex-wrap:wrap">${src.map(x=>`<button data-a=cmpPlayer data-uid="${esc(x.uid)}" class="${x===o?'on':''}" aria-pressed="${x===o}" style="flex:1 1 40%;min-width:0;overflow-wrap:anywhere">${esc(x.name)}<br><small>${esc(x.club)}</small></button>`).join('')}</div>`:
    `<label>Porównaj z<select data-a=cmpPlayer>${src.map(x=>`<option value="${esc(x.uid)}" ${x===o?'selected':''}>${label(x)}</option>`).join('')}</select></label>`;
- const sm=careerScore(me),so=careerScore(o),rows=[['Klub',me.club,o.club],['Wiek',me.age,o.age],['Ocena',me.ovr,o.ovr],['Wartość',fmtV(me.val),fmtV(o.val||0)],['Mecze',me.m,o.m],['Gole',me.g,o.g],['Asysty',me.a,o.a||0],...(me.pos==='GK'||o.pos==='GK'?[['Obrony',me.saves||0,o.saves||0]]:[]),...([me,o].some(x=>x.pos==='GK'||x.pos==='DEF')?[['Czyste konta',me.clean||0,o.clean||0]]:[]),['Puchary i tytuły',me.titles,o.titles],['Złote Piłki',me.balls,o.balls],['Kadra',me.caps,o.caps],['Max ocena',me.peak,o.peak],['Max wartość',fmtV(me.pv),fmtV(o.pv||0)],['⭐ Punkty kariery',sm,so]];
+ const sm=careerScore(me),so=careerScore(o),rows=[['Klub',me.club,o.club],['Wiek',me.age,o.age],['Ocena',me.ovr,o.ovr],['Wartość',fmtV(me.val),fmtV(o.val||0)],['Mecze',me.m,o.m],['Gole',me.g,o.g],['Asysty',me.a,o.a||0],...(me.pos==='GK'||o.pos==='GK'?[['Obrony',me.saves||0,o.saves||0]]:[]),...([me,o].some(x=>x.pos==='GK'||x.pos==='DEF')?[['Czyste konta',me.clean||0,o.clean||0]]:[]),['Puchary i tytuły',me.titles,o.titles],['Złote Piłki',me.balls,o.balls],['Super Złote Piłki',me.superBalls||0,o.superBalls||0],['Jedenastki dekady',me.decadeXI||0,o.decadeXI||0],['Kadra',me.caps,o.caps],['Max ocena',me.peak,o.peak],['Max wartość',fmtV(me.pv),fmtV(o.pv||0)],['⭐ Punkty kariery',sm,so]];
  const done=me.ret&&o.ret,lead=sm===so?'Remis':sm>so?me.name:o.name;
- return `<div class=card><h3>⚖️ Porównanie karier</h3>${picker}<table><tr><th></th><th>${esc(me.name)}</th><th>${esc(o.name)}</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table><p style="margin-top:8px"><b>${done?'🏆 Wygrywa karierę: ':'Prowadzi: '}${esc(lead)}</b></p><p class=mut>Punkty: Złota Piłka ×${BALLON_POINTS}, tytuły i puchary ×12, kadra ×0,8, szczyt formy i wartość rynkowa. Do tego gole i asysty, a u obrońcy i bramkarza też czyste konta — przeliczniki zależą od pozycji. ${done?'Obie kariery zakończone.':'Kariera trwa do 45. roku życia.'}</p></div>`;}
+ return `<div class=card><h3>⚖️ Porównanie karier</h3>${picker}<table><tr><th></th><th>${esc(me.name)}</th><th>${esc(o.name)}</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table><p style="margin-top:8px"><b>${done?'🏆 Wygrywa karierę: ':'Prowadzi: '}${esc(lead)}</b></p><p class=mut>Punkty: Złota Piłka ×${BALLON_POINTS}, Super Złota Piłka ×200, jedenastka dekady ×${DECADE_XI_POINTS}, tytuły i puchary ×12, kadra ×0,8, szczyt formy i wartość rynkowa. Do tego gole i asysty, a u obrońcy i bramkarza też czyste konta — przeliczniki zależą od pozycji. ${done?'Obie kariery zakończone.':'Kariera trwa do 45. roku życia.'}</p></div>`;}
 function skills(d){return `<div class=card>${skillsFor(G.p.pos).map(([k,n])=>bar(n,G.p.sk[k],d&&d[k])).join('')}</div>`;}
 function matchNumbers(st){
  const rows=G.p.pos==='GK'?[[st.saves,'obrony'],[st.clean??st.cs,'czyste konta']]:[[st.g,'gole'],[st.a,'asysty']];
@@ -2983,7 +3011,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${s.prime?primeCard(s.prime.id,null,s.prime):''}
  ${s.plan?`<div class=card><h3>${esc(s.plan.stage)} · ${esc(s.plan.label)}</h3><p>${esc(s.plan.message)}</p></div>`:''}
 
- ${awards.length?`<div class=card><h3>Trofea i nagrody</h3>${awards.map(t=>`<span class=bd>${tIcon(t.t,t.i)} ${t.t}</span>`).join('')}</div>`:''}
+ ${awards.length?`<div class=card><h3>Trofea i nagrody</h3>${awards.map(t=>`<span class="bd award">${trophyArt(t.t,t.i)}${t.t}</span>`).join('')}</div>`:''}
 
  ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
  ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.pos==='GK'?'Obrony: '+s.rival.saves:s.rival.g+' goli w karierze'}</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
@@ -3075,9 +3103,14 @@ function decadePitch(xi,shown=xi.length,latest=null){
  }).join('')}</div>`);
  return `<div class=xiField>${lines.reverse().join('')}</div>`;
 }
+function latestDecade(){
+ const d=(G.decades||[]).filter(x=>!x.pool).at(-1);
+ return d?decadeCard(d):'';
+}
 function decadeCard(d){
- return `<section class=decade><small>${d.from} — ${d.to+1} &nbsp; / &nbsp; 4–3–3</small>${d.superBall?`<div class=superBall><i>👑</i><small>SUPER ZŁOTA PIŁKA</small><strong>${esc(d.superBall.name)}</strong><b>+200 pkt kariery</b></div>`:''}<h2>Jedenastka dekady</h2>
+ return `<section class=decade><small>${d.from} — ${d.to+1} &nbsp; / &nbsp; 4–3–3</small>${d.superBall?`<div class=superBall><i>${trophyArt('SUPER ZŁOTA PIŁKA')}</i><small>SUPER ZŁOTA PIŁKA</small><strong>${esc(d.superBall.name)}</strong><b>+200 pkt kariery</b></div>`:''}<h2>Jedenastka dekady</h2>
  ${decadePitch(d.xi)}
+ ${d.xi.some(x=>x.self)?`<p class=xiPrize>★ Jesteś w jedenastce dekady · +${DECADE_XI_POINTS} pkt kariery</p>`:''}
  <small>★ Ty &nbsp; ◆ Znajomi &nbsp; · &nbsp; 10 sezonów</small></section>`;
 }
 function duelCard(pair){
@@ -3091,7 +3124,7 @@ function showCareerFilm(){
  const frames=[['Pierwszy rozdział · '+sy(h[0].y),h[0].club,c.name],
   ...clubs.slice(1).filter((x,i,a)=>i===a.length-1||i===Math.floor(a.length/2)).map(x=>['Nowe barwy · '+sy(x.y),x.club,x.ovr+' OVR']),
   ...(best?[['Sezon życia · '+sy(best.y),best.club,best.m+' meczów · średnia '+best.rt.toFixed(2)]]:[]),
-  ['Dorobek kariery',c.titles+' trofeów',c.balls+' × Złota Piłka · '+(c.superBalls||0)+' × Super Złota Piłka'],
+  ['Dorobek kariery',c.titles+' trofeów',c.balls+' × Złota Piłka · '+(c.superBalls||0)+' × Super Złota Piłka'+(c.decadeXI?' · '+c.decadeXI+' × jedenastka dekady':'')],
   ['Ostatni gwizdek · '+sy(h.at(-1).y),c.name,c.m+' meczów · '+careerScore(c)+' pkt']];
  const film=document.createElement('section');
  film.id='careerFilm';film.className='careerFilm';
@@ -3109,7 +3142,7 @@ function endCareer(){
 function retScr(){
  const c=G.career,hist=G.hist||[],rank=legendRank();
  const best=hist.filter(h=>h.m>0).sort((a,b)=>b.rt-a.rt||b.m-a.m)[0];
- const stats=[[c.m,'Mecze'],...(c.pos==='GK'?[[c.saves,'Obrony'],[c.clean,'Czyste konta']]:[[c.g,'Gole'],[c.a,'Asysty'],...(c.pos==='DEF'?[[c.clean||0,'Czyste konta']]:[])]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],[c.peak,'Max OVR'],[c.seasons,'Sezony']];
+ const stats=[[c.m,'Mecze'],...(c.pos==='GK'?[[c.saves,'Obrony'],[c.clean,'Czyste konta']]:[[c.g,'Gole'],[c.a,'Asysty'],...(c.pos==='DEF'?[[c.clean||0,'Czyste konta']]:[])]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],...(c.superBalls?[[c.superBalls,'Super Złote Piłki']]:[]),...(c.decadeXI?[[c.decadeXI,'Jedenastki dekady']]:[]),[c.peak,'Max OVR'],[c.seasons,'Sezony']];
  const details=[['Kibice',(c.fans||0).toLocaleString('pl-PL')],['Najwyższa wartość',fmtV(c.pv||0)],['Stan konta',fmtE(c.money||0)]];
  return `<section class=careerEnd>
  <header class=endHero>
@@ -3141,7 +3174,7 @@ function clubScr(){const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,
  return `<h2>Kluby i kadry</h2><select data-a=lgsel2>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><select data-a=clsel style="margin-top:8px">${list.map(x=>`<option value=${x.id} ${x.id===cid?'selected':''}>${x.name}</option>`).join('')}</select>
  <div class=card><h2>${c.name}</h2><p class=mut>${LGBY[c.lg].n} · siła ${Math.round(c.s0)}${c.id===G.cid?' · Twój klub':''}</p><table><tr><th></th><th>Zawodnik</th><th>Poz</th><th>Wiek</th><th>OVR</th></tr>${sq.map(p=>`<tr class="${p.you?'me':''}"><td>${p.star?'⭐':p.ghost?'👤':p.rl?'●':''}</td><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.ovr}</td></tr>`).join('')}</table><p class=mut style="margin-top:6px">${c.rks?'● Skład RKS Autyści. Wiek i oceny przypisano na potrzeby gry.':'⭐ gwiazdy światowe, ● prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny orientacyjne; w niższych ligach kadry są generowane.'}</p></div>`;}
 const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🎽 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
-function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${(G.decades||[]).filter(d=>!d.pool).map(decadeCard).join('')}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
+function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
 
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th>${G.p.pos==='GK'?'<th>Obr.</th><th>CK</th>':'<th>G</th><th>A</th>'}<th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td><td>${G.p.pos==='GK'?h.saves||0:h.g}</td><td>${G.p.pos==='GK'?h.clean||0:h.a}</td><td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
 function seasonMarks(game){
@@ -3172,7 +3205,7 @@ function bronzeCard(){
  if(b?.pending)return '<p class=mut>🥉 Brązową Piłkę poznamy tuż przed Złotą Piłką.</p>';
  const result=b?.bronze||bronzeResult();
  if(!result)return '<p class=mut>🥉 Brązowa Piłka wymaga dwóch graczy z minimum 5 występami w tym samym sezonie.</p>';
- return `<div class="card bronze"><h3>🥉 Brązowa Piłka · ${sy(result.year)}</h3><b>${esc(result.names.join(', '))} · ${result.low.toFixed(2).replace('.',',')}</b>
+ return `<div class="card bronze"><h3>${trophyArt('Brązowa Piłka')} Brązowa Piłka · ${sy(result.year)}</h3><b>${esc(result.names.join(', '))} · ${result.low.toFixed(2).replace('.',',')}</b>
  <p>Najniższa średnia wśród ${result.count} graczy z minimum 5 występami.</p></div>`;
 }
 function pressStats(game){
@@ -3372,7 +3405,7 @@ async function autoFinals(){
  }
 }
 function toSummary(){clearInterval(UI.tm);G.friends=mpFriends();const sum=finishFlow(G,true);friendRivalSum(sum);G.phase='summary';UI.sub=null;
- [...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold).forEach(t=>celebrate(t.gold?'ZŁOTA PIŁKA!':t.t,t.gold?`${G.p.name} jest najlepszym piłkarzem świata!`:`Sezon ${sy(sum.y)}`,t.gold?'🌟':tIcon(t.t,t.i),t.gold));
+ [...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold).forEach(t=>celebrate(t.gold?'ZŁOTA PIŁKA!':t.t,t.gold?`${G.p.name} jest najlepszym piłkarzem świata!`:`Sezon ${sy(sum.y)}`,trophyArt(t.t,t.i),t.gold));
  if(sum.promo)celebrate('AWANS!',`${sum.club} w górę — ${sum.newLg}`,'⬆️');if(sum.rel)celebrate('Spadek…',`${sum.club} spada do ${sum.newLg}`,'⬇️');
  mpAnnounce(sum);mpPublish();mpPresence();ballonStart(sum);save();}
 function mpAnnounce(sum){[...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold).forEach(t=>mpEmit(t.gold?'wygrywa ZŁOTĄ PIŁKĘ! 🏆':`zdobywa: ${t.t} (${sy(sum.y)})`));if(sum.promo)mpEmit(`awansuje do ${sum.newLg}!`);}
@@ -3431,7 +3464,7 @@ function act(a,d,el){
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';recordActivity();break;case'home2':UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;
  case'cm':if((UI.cr.ex[d.k]||0)>0){UI.cr.ex[d.k]--;UI.cr.left++;}break;
@@ -3817,7 +3850,7 @@ function rivalView(){if(!G||!G.p)return null;const fr=(G.wcode&&MP.ok?MP.wl:[]).
  if(fr.length){let x=fr.find(y=>y.uid===G.rivalUid);if(!x){x=fr.slice().sort((a,b)=>Math.abs(a.ovr-G.p.ovr)-Math.abs(b.ovr-G.p.ovr))[0];G.rivalUid=x.uid;}
   return {friend:true,uid:x.uid,name:x.name,ovr:x.ovr,club:x.club,age:x.age,pos:x.pos,m:x.m||0,saves:x.saves||0,clean:x.clean||0,g:x.g||0,a:x.a||0,titles:x.titles||0,balls:x.balls||0,caps:x.caps||0,peak:x.peak||x.ovr};}
  try{return rivalInit(G);}catch(e){return null;}}
-function friendRivalSum(sum){try{const R=rivalView();if(!R||!R.friend)return;const P=G.p,me={pos:P.pos,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,titles:P.titles,superBalls:P.superBalls||0,balls:P.balls,caps:P.caps,peak:P.peak},sm=careerScore(me),so=careerScore(R);
+function friendRivalSum(sum){try{const R=rivalView();if(!R||!R.friend)return;const P=G.p,me={pos:P.pos,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,titles:P.titles,superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,balls:P.balls,caps:P.caps,peak:P.peak},sm=careerScore(me),so=careerScore(R);
  sum.rival={friend:true,pos:R.pos,saves:R.saves,name:R.name,club:R.club,ovr:R.ovr,g:R.g,sm,so,beat:sm>=so};
  sum.news=(sum.news||[]).filter(n=>!/^⚔️/.test(n));sum.news.unshift(sm>=so?`⚔️ ${P.name} wyprzedza kumpla ${R.name} w wyścigu karier!`:`⚔️ ${R.name} prowadzi w wyścigu karier — ${P.name} musi gonić`);}catch(e){}}
 
@@ -3976,9 +4009,9 @@ function waitBanner(){if(!G||!G.wcode)return'';const now=Date.now(),me=mpWait();
 
 
 // ===== GABLOTA =====
-function trophyShelf(){const g={};(G.cab||[]).forEach(c=>{const k=c.t;(g[k]=g[k]||{i:tIcon(c.t,c.i),t:c.t,y:[]}).y.push(c.y);});const list=Object.values(g).sort((a,b)=>b.y.length-a.y.length);
+function trophyShelf(){const g={};(G.cab||[]).forEach(c=>{const k=c.t;(g[k]=g[k]||{i:c.i,t:c.t,y:[]}).y.push(c.y);});const list=Object.values(g).sort((a,b)=>trophyRank(a.t)-trophyRank(b.t)||b.y.length-a.y.length);
  const n=(G.cab||[]).length;
- return `<div class="card shelf"><h3>Trofea · ${n}</h3>${list.length?`<div class=tro>${list.map(x=>`<div class=tr1><div class=tri>${x.i}</div>${x.y.length>1?`<div class=trn>×${x.y.length}</div>`:''}<div class=trt>${esc(x.t)}</div><div class=try>${x.y.slice(-3).map(sy).join(', ')}${x.y.length>3?'…':''}</div></div>`).join('')}</div>`:'<p class=mut>Gablota czeka na pierwszy puchar. Do roboty!</p>'}</div>`;}
+ return `<div class="card shelf"><h3>Trofea · ${n}</h3>${list.length?`<div class=tro>${list.map(x=>`<div class=tr1><div class=tri>${trophyArt(x.t,x.i)}</div>${x.y.length>1?`<div class=trn>×${x.y.length}</div>`:''}<div class=trt>${esc(x.t)}</div><div class=try>${x.y.slice(-3).map(sy).join(', ')}${x.y.length>3?'…':''}</div></div>`).join('')}</div>`:'<p class=mut>Gablota czeka na pierwszy puchar. Do roboty!</p>'}</div>`;}
 
 // ===== KONIEC KARIERY: kto wygrał =====
 // Keep completed room results separate until the viewer finishes too.
@@ -3996,8 +4029,8 @@ function comparisonPlayers(){
  const past=G.phase==='retired'?roomHistory():[];
  return [...MP.wl,...past].filter(x=>x.uid!==MP.uid);
 }
-function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,superBalls:c.superBalls||0,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv}];
- const fr=comparisonPlayers();fr.forEach(x=>ppl.push({name:x.name,pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,superBalls:x.superBalls||0,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv,fr:true}));
+function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me:true,pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,superBalls:c.superBalls||0,decadeXI:c.decadeXI||0,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv}];
+ const fr=comparisonPlayers();fr.forEach(x=>ppl.push({name:x.name,pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,superBalls:x.superBalls||0,decadeXI:x.decadeXI||0,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv,fr:true}));
  if(G.rival&&!fr.length)ppl.push({name:G.rival.name+' (rywal)',pos:G.rival.pos,g:G.rival.g,a:G.rival.a,titles:G.rival.titles,balls:0,caps:0,peak:G.rival.peak});
  ppl.forEach(p=>p.sc=careerScore(p));ppl.sort((a,b)=>b.sc-a.sc);const w=ppl[0];if(ppl.length<2)return'';
  return `<div class="card win"><div style="font-size:54px">🏆</div><h3>Zwycięzca porównania</h3><h1>${esc(w.name)}</h1><p class=lead>${w.me?'To Ty! Najlepsza kariera w stawce.':'Tym razem lepszy był rywal.'}</p>${ppl.map((p,i)=>`<div class="wr ${p.me?'me':''}"><b>${i+1}.</b><span>${esc(p.name)}</span><b>${p.sc} pkt</b></div>`).join('')}</div>`;}
@@ -4324,7 +4357,8 @@ function publishBallon(sum){
    const winner=b.top[0];
    if(winner)sum.news.push(`Złota Piłka trafia do ${esc(winner.name)} (${esc(winner.club)})`);
  }
- if(sum.decade?.superBall?.self)celebrate('SUPER ZŁOTA PIŁKA','Najlepszy zawodnik dekady · +200 pkt kariery','👑',true);
+ if(sum.decade?.superBall?.self)celebrate('SUPER ZŁOTA PIŁKA','Najlepszy zawodnik dekady · +200 pkt kariery',trophyArt('SUPER ZŁOTA PIŁKA'),true);
+ if(sum.aw.some(a=>a.t===DECADE_XI))celebrate(DECADE_XI,`Jesteś w składzie dekady · +${DECADE_XI_POINTS} pkt kariery`,trophyArt(DECADE_XI),true);
  reportWager(sum.y);UI.goldPending=b.won;checkTasks(sum);save();mpPublish();
 }
 function resumeBallon(){
@@ -4342,7 +4376,7 @@ function resumeBallon(){
  else if(b.superTop)revealSuper(s);
  else if(b.revealing)revealStart(s.y,b.top.slice(0,5),b.bronzeSeen?null:b.bronze);
 }
-function celebrateGold(){if(!UI.goldPending)return;UI.goldPending=false;celebrate('ZŁOTA PIŁKA!',`${G.p.name} jest najlepszym piłkarzem świata!`,'🌟',true);mpEmit('wygrywa ZŁOTĄ PIŁKĘ! 🌟');render();}
+function celebrateGold(){if(!UI.goldPending)return;UI.goldPending=false;celebrate('ZŁOTA PIŁKA!',`${G.p.name} jest najlepszym piłkarzem świata!`,trophyArt('ZŁOTA PIŁKA'),true);mpEmit('wygrywa ZŁOTĄ PIŁKĘ! 🌟');render();}
 setInterval(()=>{try{if(!UI.bw||!G)return;const p=ballonPending();if((!UI.bw.loading&&!p.length)||Date.now()-UI.bw.t0>WMAX){ballonFinal(UI.bw.sum);render();}}catch(e){}},1000);
 function ballonCard(){
  const wait=UI.bw;if(!wait)return '';
@@ -4403,7 +4437,7 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
   const b=RV.bronze;
   el.innerHTML=`<div class="lv intro bronzeGala"><div class=lintro>
   <div class=lgt>NAJGORSZY SEZON · ${sy(b.year)}</div>
-  <div class=bronzeMedal aria-hidden=true>⚽</div><h2>Brązowa Piłka</h2>
+  <div class=galaTrophy>${trophyArt('Brązowa Piłka')}</div><h2>Brązowa Piłka</h2>
   <div class=bronzeNames>${b.names.map(n=>`<b>${esc(n)}</b>`).join('')}</div>
   <p class=bronzeMark>${b.low.toFixed(2).replace('.',',')} <small>średnia ocen</small></p>
   <p class=lead>Najniższa średnia w pokoju. W porównaniu wzięło udział ${b.count} graczy z minimum 5 występami.</p>
@@ -4417,6 +4451,7 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
    <div class=decadePrize>${d.from}–${d.to+1} · 4–3–3 · ${RV.i} / ${RV.top.length}</div>
    ${decadePitch(RV.top,RV.i,RV.i)}
    <small>★ Ty &nbsp; ◆ Znajomi</small>
+   ${done&&RV.top.some(x=>x.self)?`<p class=xiPrize>★ Jesteś w jedenastce dekady · +${DECADE_XI_POINTS} pkt kariery</p>`:''}
    <div class=lbtn>${done?'<button class=btn data-r=close>Dalej →</button>':'<button class=btn data-r=next>Odsłoń zawodnika</button><button class="btn s" data-r=all>Pokaż cały skład</button>'}</div>
   </div></div>`;
   return;
@@ -4426,6 +4461,7 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
  const heading=decade?`👑 Super Złota Piłka · ${decade.from}–${decade.to+1}`:'🏆 Złota Piłka '+sy(RV.y);
  const prize=decade?'Najlepszy piłkarz dekady!':'Najlepszy piłkarz świata!';
  el.innerHTML=`<div class="lv intro ${decade?'decadeGala':''}"><div class=lintro><div class=lgt>${heading}</div>
+ <div class=galaTrophy>${trophyArt(decade?'SUPER ZŁOTA PIŁKA':'ZŁOTA PIŁKA')}</div>
  ${decade?'<div class=decadePrize>10 SEZONÓW · +200 PKT KARIERY</div>':''}
  <div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':decade&&n-RV.i===1?'Kto wygra dekadę?':'Odsłaniamy…'}</div>
  <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?(decade?'👑':'🏆'):''}</div>`).join('')}</div>
@@ -4451,18 +4487,122 @@ function offWait(){if(!G.wcode)return'';if(!UI.ow||UI.ow.y!==G.year)UI.ow={y:G.y
  setTimeout(()=>{if(UI.ow&&Date.now()-UI.ow.t0>WMAX)render();},WMAX+500-(Date.now()-UI.ow.t0));
  return `<h2>🔄 Okno transferowe</h2><div class="card wb"><div class=wbn>${cd(UI.ow.t0+WMAX)}</div><div><b>Czekamy, aż wszyscy zobaczą podsumowanie sezonu</b><p class=mut>Brakuje jeszcze: ${p.map(x=>esc(x.name)).join(', ')}. Transfery otworzą się wszystkim razem.</p>${Date.now()-UI.ow.t0>60000?'<button class="btn s sm" data-a=skipow>Nie czekaj dłużej</button>':''}</div></div>`;}
 
-// ===== IKONY TROFEÓW: każde inne =====
-function tIcon(t,i){t=t||'';return /^ZŁOTA PIŁKA/.test(t)?'🌟':/^Złota Piłka — miejsce/.test(t)?'🎖️':/^Mistrzostwo —/.test(t)?'🏆':/Liga Mistrzów/.test(t)?'⭐':/Liga Europy/.test(t)?'🔶':/Liga Konferencji/.test(t)?'🔷':/Mistrzostwa Świata/.test(t)?'🌍':/^Euro \d/.test(t)?'🛡️':/Król strzelców/.test(t)?'👟':/Piłkarz sezonu/.test(t)?'💫':/Puchar|Cup|Beker|Taça|Copa|Pokal|Coppa|Coupe/.test(t)?'🏅':(i||'🏆');}
+// ===== TROFEA: każde ma własną grafikę =====
+const {trophyArt,trophyRank}=(()=>{
+const METAL={gold:['#8a5a12','#f3c04a','#fff4bf','#d79a28'],silver:['#5d6a78','#c3ced9','#ffffff','#93a1b0'],bronze:['#6d3a17','#cf8547','#ffdcb8','#a55d29'],
+ rose:['#7d3d3a','#dd9a86','#ffe6da','#b56c5c'],pewter:['#3f4549','#8b959a','#dde3e5','#666f74'],royal:['#3b2580','#8b6cf0','#efe6ff','#5d3fc4']};
+const LEAGUE_LOOK={klb:['B','#8a6a45'],kla:['A','#b06f3a'],okr:['OKR','#a8542f'],v:['V','#5d8a4d'],iv:['IV','#3e8f83'],iii:['III','#3d75a8'],ii:['II','#5862b5'],i:['I','#a13e60'],ekl:['EKL','#d42b3f'],
+ ere:['ERE','#ef7a1a'],por:['POR','#1b8a4b'],lig1:['L1','#1f3f96'],seria:['SA','#1665b5'],bund:['BUN','#c81f2d'],liga:['LL','#e8562a'],epl:['PL','#5b2a86'],u17:['U17','#22a3c4'],sa:['KSA','#157a4a']};
+// w = wypełnienie metalem, c = kolor wstążki lub emalii
+const base=(txt='',c='#2b2f3a',w=46)=>`<path d="M${60-w/2} 112h${w}l5 14H${55-w/2}z" fill="${c}"/><path d="M${60-w/2} 112h${w}" stroke="#ffffff55" stroke-width="1.5"/>${txt?`<text x="60" y="122.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffe7ad" font-family="system-ui">${txt}</text>`:''}`;
+const stem=(w,y=84,k=5)=>`<path d="M${60-k} ${y}h${k*2}l2 18 10 4v6H${48-k}v-6l10-4z" fill="${w}"/>`;
+const ribbon=(...cs)=>cs.map((c,i)=>`<path d="M${44+i*5} 60q-14 20-10 44l5-3 5 4q-3-22 6-43z" fill="${c}" opacity=".94"/>`).join('');
+const ball=(x,y,r,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/><g transform="translate(${x} ${y}) scale(${r/20})" stroke="#3b260699" stroke-width="1.5" fill="none"><path d="M0-8 7.6-2.5 4.7 6.5H-4.7L-7.6-2.5z" fill="#3b260677"/><path d="M0-8V-20M7.6-2.5 18.8-6.5M4.7 6.5 11.5 16M-4.7 6.5-11.5 16M-7.6-2.5-18.8-6.5"/></g>`;
+// Scaled shapes need a gradient tied to their own size.
+const own=w=>w.replace('#tg-','#tb-');
+const crown=(x,y,s,w)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 6-17-9-8-2 0-13 8-2 17-9 14 6z" fill="${own(w)}" stroke="#7a4d0a" stroke-width="1"/><g fill="#e5475b"><circle cx="0" cy="1" r="2"/><circle cx="-8" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/></g></g>`;
+const star=(x,y,r,f)=>`<path transform="translate(${x} ${y}) scale(${r/10})" d="M0-10 2.9-3.6 9.8-3 4.6 1.6 6.2 8.4 0 4.8-6.2 8.4-4.6 1.6-9.8-3-2.9-3.6z" fill="${own(f)}"/>`;
+const ears=(w,d,k=5)=>`<path d="${d}" fill="none" stroke="${w}" stroke-width="${k}" stroke-linecap="round"/><path transform="matrix(-1 0 0 1 120 0)" d="${d}" fill="none" stroke="${w}" stroke-width="${k}" stroke-linecap="round"/>`;
+const shine='<path d="M47 36q-1 22 7 36" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/>';
+const LEAGUE_ART={
+ klb:['bronze',(w,c)=>`<path d="M42 54h36l-4 30q-14 9-28 0z" fill="${w}"/><rect x="40" y="50" width="40" height="6" rx="3" fill="${w}"/>${stem(w,88)}`,'#5a3a20'],
+ kla:['bronze',(w,c)=>`${ears(w,'M42 48q-18-2-15 13t19 13')}<path d="M40 42h40q0 34-20 44Q40 76 40 42z" fill="${w}"/>${shine}${stem(w)}`,'#4a2f1c'],
+ okr:['bronze',(w,c)=>`${ears(w,'M50 32q-16 2-14 24',4)}<path d="M48 26h24q-3 12 7 24 10 26-14 42H55Q31 76 41 50q10-12 7-24z" fill="${w}"/>${star(60,62,11,'#fff0d2')}${stem(w,92,6)}`,'#6b3020'],
+ v:['rose',(w,c)=>`<path d="M42 24h36q3 40-13 50l-2 30h-6l-2-30Q39 64 42 24z" fill="${w}"/><path d="M42 42h36" stroke="${c}" stroke-width="6"/><path d="M44 104h32v8H44z" fill="${w}"/>`,'#32492b'],
+ iv:['silver',(w,c)=>`${ears(w,'M41 52q-15 0-11 14t16 10',4)}<path d="M40 48h40q-1 30-20 38Q41 78 40 48z" fill="${w}"/><path d="M38 46q22-26 44 0z" fill="${w}" stroke="#6b7884"/><circle cx="60" cy="26" r="6" fill="${c}"/>${stem(w)}`,'#23514b'],
+ iii:['silver',(w,c)=>`<path d="M44 38h32q1 34-16 44-17-10-16-44z" fill="${w}"/>${star(60,56,9,c)}${stem(w,80)}<g fill="${c}">${[0,1,2,3,4].map(i=>`<ellipse cx="${32-i%4*1.5}" cy="${88-i*13}" rx="4" ry="8" transform="rotate(${-32+i*13} ${32-i%4*1.5} ${88-i*13})"/><ellipse cx="${88+i%4*1.5}" cy="${88-i*13}" rx="4" ry="8" transform="rotate(${32-i*13} ${88+i%4*1.5} ${88-i*13})"/>`).join('')}</g>`,'#213f5a'],
+ ii:['silver',(w,c)=>`<path d="M20 48h80q-6 36-40 38Q26 84 20 48z" fill="${w}"/><rect x="17" y="43" width="86" height="7" rx="3.5" fill="${w}"/><path d="M27 62q33 15 66 0" stroke="${c}" stroke-width="5" fill="none"/><g fill="none" stroke="${w}" stroke-width="3"><circle cx="22" cy="70" r="7"/><circle cx="98" cy="70" r="7"/></g>${stem(w,85,8)}`,'#2c3160'],
+ i:['silver',(w,c)=>`${ears(w,'M44 30q-20 10-8 40',4)}<path d="M42 20h36q-6 22 0 42-3 20-18 24-15-4-18-24 6-20 0-42z" fill="${w}"/><path d="M52 22q-3 34 4 60M68 22q3 34-4 60M60 22v62" stroke="${c}" stroke-width="2" fill="none"/>${stem(w)}`,'#571f33'],
+ ekl:['gold',(w,c)=>`${ears(w,'M39 40Q14 34 20 56t25 18',6)}<path d="M36 34h48q2 42-24 54-26-12-24-54z" fill="${w}"/><path d="M39 52h42v7H40z" fill="#fff"/><path d="M40 59h41l-2 7H42z" fill="#d9283c"/>${crown(60,24,1,w)}${stem(w,86)}`,'#821524'],
+ ere:['silver',(w,c)=>`<circle cx="60" cy="58" r="43" fill="${w}"/><circle cx="60" cy="58" r="34" fill="none" stroke="#7b8894" stroke-width="2"/><circle cx="60" cy="58" r="17" fill="${c}"/>${ball(60,58,12,'#fff')}<path d="M34 100q26 12 52 0l4 12H30z" fill="#6b4425"/>`,'#6b4425'],
+ por:['gold',(w,c)=>`<path d="M36 22h48q-14 18-15 50 0 14 7 30H44q7-16 7-30-1-32-15-50z" fill="${w}"/><path d="M50 50 38 98l7-3 5 6 8-46z" fill="#17884a"/><path d="M70 50 82 98l-7-3-5 6-8-46z" fill="#cf2533"/><circle cx="60" cy="50" r="9" fill="#ffd84c" stroke="#9b6a14" stroke-width="2"/><path d="M42 102h36v10H42z" fill="${w}"/>`,'#18482d'],
+ lig1:['gold',(w,c)=>`<path d="M60 10 102 34v48L60 106 18 82V34z" fill="${w}"/><path d="M60 29 86 44v29L60 88 34 73V44z" fill="#101a35"/><path d="M60 10v19M102 34 86 44M102 82 86 73M60 106V88M18 82l16-9M18 34l16 10" stroke="#8a5a12" stroke-width="2"/>${ball(60,58,12,w)}`,'#1f3f96'],
+ seria:['gold',(w,c)=>`<path d="M52 82h16l6 30H46z" fill="${w}"/><circle cx="60" cy="50" r="40" fill="${w}"/><circle cx="60" cy="50" r="31" fill="${c}"/><circle cx="60" cy="50" r="23" fill="${w}"/><path d="M47 35h26v17q0 10-13 16-13-6-13-16z" fill="#fff"/><path d="M47 35h9v30q-9-5-9-13z" fill="#159957"/><path d="M73 35h-9v30q9-5 9-13z" fill="#d23344"/>`,'#143b66'],
+ bund:['silver',(w,c)=>`<circle cx="60" cy="58" r="47" fill="${w}"/><circle cx="60" cy="58" r="29" fill="none" stroke="#7a8794" stroke-width="3"/>${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<circle cx="${(60+38*Math.cos(a)).toFixed(1)}" cy="${(58+38*Math.sin(a)).toFixed(1)}" r="4.6" fill="${i%2?'#d8a63b':c}" stroke="#fff" stroke-width="1"/>`;}).join('')}<circle cx="60" cy="58" r="19" fill="${w}" stroke="#d8a63b" stroke-width="4"/>${star(60,58,11,c)}<path d="M36 103q24 9 48 0l3 9H33z" fill="#3b2a23"/>`,'#3b2a23'],
+ liga:['silver',(w,c)=>`${ears(w,'M38 34Q14 26 18 48q3 14 16 9t2-15M42 76q-12-2-12-12',5)}<path d="M34 26h52q3 44-18 58h-16Q31 70 34 26z" fill="${w}"/><rect x="31" y="21" width="58" height="8" rx="4" fill="${w}"/><path d="M36 44h48M38 58h44" stroke="#d8a63b" stroke-width="3"/>${ball(60,51,10,'#fff')}${ribbon('#d92c2c','#ffcf33')}${stem(w)}`,'#8d2a1c'],
+ epl:['silver',(w,c)=>`${ears('#e2ac3a','M40 42Q14 30 20 58q4 17 25 16',6)}<path d="M38 38h44q4 34-13 48H51Q34 72 38 38z" fill="${w}"/><path d="M38 38q22-16 44 0z" fill="${w}" stroke="#7a8794"/>${crown(60,22,1.15,'#f3c04a')}<path d="M40 60q20 9 40 0" stroke="${c}" stroke-width="6" fill="none"/>${ribbon(c,'#fff')}${stem(w)}`,'#3b1b5b'],
+ u17:['rose',(w,c)=>`${ball(60,34,20,'#e9fbff')}<path d="M38 50q22 16 44 0-2 28-22 36-20-8-22-36z" fill="${w}"/><path d="M42 66q18 10 36 0" stroke="${c}" stroke-width="5" fill="none"/>${stem(w)}`,'#176a80'],
+ sa:['gold',(w,c)=>`<path d="M60 14q-2 12 0 24M60 38Q42 20 28 34q16-3 32 4 16-7 32-4-14-14-32 4M60 38Q40 34 34 52q12-12 26-14 14 2 26 14-6-18-26-14" fill="none" stroke="#1d9358" stroke-width="5" stroke-linecap="round"/><path d="M56 38h8l4 46H52z" fill="${w}"/><path d="M34 74q26-14 52 0-6 28-26 30-20-2-26-30z" fill="${w}"/><g fill="${c}"><circle cx="46" cy="82" r="4"/><circle cx="60" cy="84" r="5"/><circle cx="74" cy="82" r="4"/></g><path d="M46 102h28v10H46z" fill="${w}"/>`,'#0f5434']
+};
+const CUP_ART={
+ 'Puchar Okręgu':['bronze',w=>`<path d="M60 10 98 22v36q-3 32-38 48Q25 90 22 58V22z" fill="#70451f"/><path d="M60 19 90 29v29q-3 25-30 38-27-13-30-38V29z" fill="${w}"/>${ball(60,54,19,'#fff3dc')}`,'#4b2c13','OKRĘG'],
+ 'Puchar Polski U17':['silver',w=>`<path d="M60 8 82 30 76 104H44L38 30z" fill="#b8ecf5" opacity=".9"/><path d="M60 8v96M38 30h44" stroke="#fff" stroke-width="2"/><path d="M60 8 82 30 76 104H60z" fill="#58b6cc" opacity=".55"/>${star(60,52,13,'#d42b3f')}<path d="M42 104h36v8H42z" fill="${w}"/>`,'#8e1c2c','PP U17'],
+ 'Puchar Polski':['silver',w=>`<path d="M41 44Q16 18 8 36q4 1 6 6-4 3-2 8 6 0 9 4-2 4 1 7 11-1 21 12zM79 44q25-26 33-8-4 1-6 6 4 3 2 8-6 0-9 4 2 4-1 7-11-1-21 12z" fill="${w}"/><path d="M40 28h40q3 42-20 58-23-16-20-58z" fill="${w}"/><path d="M41 42h38l-1 9H41z" fill="#fff"/><path d="M41 51h37l-2 9H44z" fill="#d42b3f"/>${crown(60,21,.8,'#f3c04a')}${stem(w)}`,'#8e1c2c','PP'],
+ 'KNVB Beker':['silver',w=>`<path d="M38 38h44l-4 62H42z" fill="${w}"/><path d="M35 38q25-22 50 0z" fill="${w}" stroke="#75838f"/><circle cx="60" cy="22" r="5" fill="#ef7a1a"/><path d="M40 54h40l-.6 10H40.600z" fill="#ef7a1a"/><path d="M41 76h38M42 86h36" stroke="#75838f" stroke-width="2"/><path d="M38 100h44v12H38z" fill="${w}"/>`,'#1f3d7a','KNVB'],
+ 'Taça de Portugal':['gold',w=>`<g fill="none" stroke="${w}" stroke-width="3.500"><circle cx="60" cy="27" r="17"/><ellipse cx="60" cy="27" rx="7" ry="17"/><path d="M43 27h34M46 16l28 22"/></g><path d="M36 46h48q-4 32-24 40-20-8-24-40z" fill="${w}"/><path d="M39 58h42" stroke="#cf2533" stroke-width="5"/><path d="M41 65h38" stroke="#17884a" stroke-width="5"/>${stem(w)}`,'#6c1a22','TAÇA'],
+ 'FA Cup':['silver',w=>`${ears(w,'M42 44Q20 28 22 46t12 12q-6 14 12 14',5)}<path d="M40 40h40q6 30-12 46H52Q34 70 40 40z" fill="${w}"/><path d="M40 40q20-20 40 0z" fill="${w}" stroke="#75838f"/><path d="M60 8q5 0 4 6l3 13H53l3-13q-1-6 4-6z" fill="${w}"/><path d="M42 62q9 8 18 0t18 0" stroke="#75838f" stroke-width="3" fill="none"/>${ribbon('#d42b3f','#fff')}${stem(w)}`,'#15171d','FA CUP'],
+ 'Copa del Rey':['silver',w=>`${ears(w,'M46 48q-14-4-14 10t18 18',4)}<path d="M44 34h32l-6 52H50z" fill="${w}"/><path d="M45 44h30l-.8 6H45.800z" fill="#d92c2c"/><path d="M46 50h28l-1 7H47z" fill="#ffcf33"/><path d="M47 57h26l-.6 6H47.600z" fill="#d92c2c"/>${crown(60,23,1.2,'#f3c04a')}${stem(w)}`,'#5c1a1a','REY'],
+ 'DFB-Pokal':['gold',w=>`<path d="M36 20h48l-7 48q-7 12-17 14-10-2-17-14z" fill="${w}"/><rect x="33" y="15" width="54" height="8" rx="4" fill="${w}"/><g fill="#149a6b" stroke="#fff3b8" stroke-width="1.5"><path d="m60 32 8 11-8 11-8-11z"/><circle cx="44" cy="40" r="4"/><circle cx="76" cy="40" r="4"/><circle cx="50" cy="62" r="3.500"/><circle cx="70" cy="62" r="3.500"/></g><circle cx="60" cy="88" r="8" fill="#149a6b" stroke="#f3c04a" stroke-width="3"/><path d="M52 96h16l10 16H42z" fill="${w}"/>`,'#173d2f','DFB'],
+ 'Coppa Italia':['gold',w=>`<path d="M22 30h76q-4 32-38 34Q26 62 22 30z" fill="${w}"/><rect x="19" y="25" width="82" height="7" rx="3.500" fill="${w}"/><path d="M30 44h20l3 8H34z" fill="#159957"/><path d="M50 44h20l-3 8H53z" fill="#fff"/><path d="M70 44h20l-4 8H67z" fill="#d23344"/><path d="M40 60h7l2 44h-8zM73 60h7l-1 44h-8zM56 62h8v42h-8z" fill="${w}"/><path d="M34 104h52v8H34z" fill="${w}"/>`,'#1d4d35','COPPA'],
+ 'Coupe de France':['silver',w=>`${ears(w,'M33 50Q12 46 18 62t26 14',5)}<path d="M28 44h64q-2 34-32 42-30-8-32-42z" fill="${w}"/><path d="M28 44q32 14 64 0-32-14-64 0z" fill="#5d6a78"/><path d="M45 58 30 100l8-2 5 6 10-42z" fill="#264fb0"/><path d="M53 60 45 104l7-4 6 5 3-44z" fill="#fff"/><path d="M61 61l1 44 6-5 7 3-7-43z" fill="#d42b3f"/>${stem(w)}`,'#4d5563','COUPE'],
+ 'Puchar Króla':['gold',w=>`${crown(60,36,2.1,w)}<path d="M28 56h64q-8 26-24 30H52Q36 82 28 56z" fill="${w}"/><g fill="#1d9358" stroke="#fff3b8" stroke-width="1.500"><path d="m60 60 7 8-7 8-7-8zM42 60l5 6-5 6-5-6zM78 60l5 6-5 6-5-6z"/></g>${stem(w,84,7)}`,'#0f5434','KRÓL'],
+ 'Liga Mistrzów':['silver',w=>`${ears(w,'M43 24C2 6 4 66 47 76',8)}<path d="M40 16h40q0 22 4 34 2 26-19 40H55Q34 76 36 50q4-12 4-34z" fill="${w}"/><rect x="37" y="11" width="46" height="8" rx="4" fill="${w}"/><g fill="#1a3fa6">${star(60,50,9,'#1a3fa6')}${star(47,41,4,'#1a3fa6')}${star(73,41,4,'#1a3fa6')}</g>${shine}${stem(w,88,7)}`,'#0f2270','UCL'],
+ 'Liga Europy':['silver',w=>`<path d="M40 10h40l8 26-12 50H44L32 36z" fill="${w}"/><path d="M40 10 50 40 46 86M80 10 70 40l4 46M32 36l18 4h20l18-4" stroke="#71808d" stroke-width="2" fill="none"/><path d="M36 70q24 14 48 0" stroke="#71808d" stroke-width="3" fill="none"/><path d="M44 86h32l5 26H39z" fill="${w}"/><path d="M39 100h42" stroke="#f08a1d" stroke-width="6"/>`,'#b4570c','UEL'],
+ 'Liga Konferencji':['silver',w=>`<g fill="none" stroke="${w}" stroke-width="3.500">${[-22,-15,-8,0,8,15,22].map(x=>`<path d="M${60+x} 14Q${60+x*.25} 60 ${60+x} 104"/>`).join('')}</g><ellipse cx="60" cy="14" rx="25" ry="6" fill="${w}"/><ellipse cx="60" cy="58" rx="10" ry="4" fill="#25c268"/><path d="M35 102h50v10H35z" fill="${w}"/>`,'#0d5c34','UECL']
+};
+const NATION_ART={
+ world:['gold',w=>`<path d="M38 104q4-22 14-34-16-14-12-34M82 104q-4-22-14-34 16-14 12-34" fill="none" stroke="${w}" stroke-width="11" stroke-linecap="round"/><path d="M50 104q6-34 10-40 4 6 10 40z" fill="${w}"/><circle cx="60" cy="33" r="25" fill="${w}"/><path d="M45 22q8-8 16-6l2 8-8 5-1 9-9-6zM66 30l12-5 4 9-7 11-9-6zM52 45l9-1 2 8-7 3z" fill="#8a5a12" opacity=".5"/><path d="M36 102h48v5H36z" fill="#13895a"/><path d="M36 107h48v5H36z" fill="${w}"/>`,'#13694a'],
+ euro:['silver',w=>`${ears(w,'M48 22q-18 0-16 16t10 16',4)}<path d="M46 12h28q-4 14 6 26 14 30-12 52H52Q26 68 40 38q10-12 6-26z" fill="${w}"/><rect x="43" y="8" width="34" height="7" rx="3.500" fill="${w}"/><path d="M37 54q23 10 46 0" stroke="#1c48b5" stroke-width="7" fill="none"/>${star(60,58,5,'#ffd84c')}${stem(w,89,8)}`,'#1c3a8f']
+};
+const goldBall=w=>`<path d="M30 112 40 88q20-12 40 0l10 24z" fill="#8a5a12"/><path d="M40 112l6-20q14-7 28 0l6 20z" fill="${w}"/>${ball(60,50,40,w)}<ellipse cx="45" cy="30" rx="10" ry="6" fill="#fff" opacity=".55" transform="rotate(-35 45 30)"/>`;
+const superBall=w=>`<g stroke="#ffe79a" stroke-width="2.500" opacity=".85">${Array.from({length:16},(_,i)=>`<path d="M60 12V${i%2?4:0}" transform="rotate(${i*22.5} 60 58)"/>`).join('')}</g>
+ <path d="M34 62Q6 54 2 26q10 12 20 12-8-10-8-18 10 14 24 20zM86 62q28-8 32-36-10 12-20 12 8-10 8-18-10 14-24 20z" fill="url(#tg-gold)"/>
+ ${ball(60,60,29,w)}<circle cx="60" cy="60" r="29" fill="none" stroke="#f3c04a" stroke-width="3.500"/><ellipse cx="60" cy="62" rx="42" ry="9" fill="none" stroke="#f3c04a" stroke-width="4"/>${crown(60,27,1.25,'#f3c04a')}
+ <path d="M46 90h28l8 22H38z" fill="url(#tg-gold)"/><path d="m60 94 7 7-7 8-7-8z" fill="#b9f3ff" stroke="#fff"/>`;
+const bootArt=(w,c)=>`<path d="M22 34h26q4 18 20 24l28 9q12 5 11 19H22z" fill="${w}"/><path d="M22 86h85v7H22z" fill="${c}"/><path d="M50 46l12-6M56 53l12-6M63 59l11-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M27 66q24 12 48-3" stroke="${c}" stroke-width="7" fill="none"/><g fill="${c}"><path d="M28 93h8l-2 9h-4zM46 93h8l-2 9h-4zM78 93h8l-2 9h-4zM94 93h8l-2 9h-4z"/></g>${ball(90,36,14,'#fff')}`;
+const starArt=(w,c)=>`<circle cx="60" cy="48" r="40" fill="${c}" opacity=".9"/><circle cx="60" cy="48" r="40" fill="none" stroke="${w}" stroke-width="4"/>${star(60,49,34,w)}<path d="M52 82h16l6 30H46z" fill="${w}"/>`;
+const xiArt=w=>`<path d="M60 6 104 20v40q-4 34-44 50Q20 94 16 60V20z" fill="${w}"/><path d="M60 15 96 26v34q-4 27-36 41-32-14-36-41V26z" fill="#12513f"/><path d="M24 52h72" stroke="#ffffff55" stroke-width="1.500"/><circle cx="60" cy="52" r="13" fill="none" stroke="#ffffff55" stroke-width="1.500"/><g fill="#ffe79a">${[[60,90],[36,74],[52,78],[68,78],[84,74],[42,56],[60,60],[78,56],[40,33],[60,30],[80,33]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g><text x="60" y="58" text-anchor="middle" font-size="31" font-weight="900" fill="#fff6d0" stroke="#0b2f25" stroke-width="4" paint-order="stroke" font-family="Georgia,serif">XI</text>`;
+const placeArt=(w,n)=>`<path d="M36 4h20l10 40H50z" fill="#2459b8"/><path d="M84 4H64L54 44h16z" fill="#e8edf5"/><circle cx="60" cy="74" r="35" fill="${w}"/><circle cx="60" cy="74" r="27" fill="none" stroke="#00000040" stroke-width="2"/><text x="60" y="87" text-anchor="middle" font-size="36" font-weight="900" fill="#2b2414" font-family="system-ui">${n}</text>`;
+const shirtArt=(w,n)=>`<path d="M42 12q18 14 36 0l26 14 10 30-17 7-7-13v58H30V50l-7 13-17-7 10-30z" fill="#1d3b6c" stroke="${w}" stroke-width="3"/><path d="M42 12q18 22 36 0" fill="none" stroke="${w}" stroke-width="4"/><text x="60" y="84" text-anchor="middle" font-size="${n.length>1?38:46}" font-weight="900" fill="${w}" font-family="system-ui">${n}</text>`;
+const statueArt=w=>`<circle cx="58" cy="17" r="9" fill="${w}"/><path d="M50 28h17l19-17 6 6-21 25-3 21 12 27-9 4-13-24-10 24-9-3 10-29-1-18-18 9-4-8z" fill="${w}"/>${ball(88,84,9,'#e9d9b0')}<path d="M34 94h52v18H34z" fill="#8c929c"/><path d="M34 94h52" stroke="#d8dce2" stroke-width="3"/>`;
+const medalOf=(w,icon)=>`<path d="M36 4h20l10 38H50z" fill="#d64545"/><path d="M84 4H64L54 42h16z" fill="#2f6fd6"/><circle cx="60" cy="74" r="35" fill="${w}"/><text x="60" y="86" text-anchor="middle" font-size="32">${esc(icon||'🏆')}</text>`;
+function trophyDesign(t,icon){
+ const [,kind,league]=/^(Mistrzostwo|Król strzelców|Piłkarz sezonu) — (.+)$/.exec(t)||[];
+ const id=league&&LG.find(l=>l.n===league)?.id;
+ if(id){
+  const [code,c]=LEAGUE_LOOK[id];
+  if(kind==='Mistrzostwo'){const [m,f,b]=LEAGUE_ART[id];return [m,w=>f(w,c)+base(code,b)];}
+  const m=LGBY[id].t>=9?'gold':LGBY[id].t>=5?'silver':'bronze';
+  return [m,w=>(kind==='Król strzelców'?bootArt:starArt)(w,c)+base(code,c)];
+ }
+ const cup=CUP_ART[t]||(/^Mistrzostwa Świata/.test(t)?[...NATION_ART.world,(/\d{4}/.exec(t)||['MŚ'])[0]]:/^(Euro|Mistrzostwa Europy)/.test(t)?[...NATION_ART.euro,(/\d{4}/.exec(t)||['EURO'])[0]]:null);
+ if(cup)return [cup[0],w=>cup[1](w)+base(cup[3],cup[2])];
+ if(t==='ZŁOTA PIŁKA')return ['gold',w=>goldBall(w)+base('','#5b3a0a',60)];
+ if(t==='SUPER ZŁOTA PIŁKA')return ['royal',w=>superBall(w)+base('DEKADA','#2c1a66',54)];
+ if(t==='Brązowa Piłka')return ['bronze',w=>goldBall(w)+'<path d="m44 18 9 13-6 9 11 10-5 12" fill="none" stroke="#45220a" stroke-width="3"/>'+base('','#45220a',60)];
+ if(t==='JEDENASTKA DEKADY')return ['gold',w=>xiArt(w)+base('','#14392d',34)];
+ const place=/^Złota Piłka — miejsce (\d)/.exec(t);
+ if(place)return [place[1]==='2'?'silver':'bronze',w=>placeArt(w,place[1])];
+ const shirt=/^Zastrzeżony numer (\d+)/.exec(t);
+ if(shirt)return ['gold',w=>shirtArt(w,shirt[1])];
+ if(/^Pomnik przed stadionem/.test(t))return ['bronze',w=>statueArt(w)+base('LEGENDA','#4c525c',58)];
+ return ['gold',w=>medalOf(w,icon)];
+}
+function trophyArt(t,icon){
+ const [metal,draw]=trophyDesign(t||'',icon),id='tg-'+metal;
+ // The super ball also uses gold; every copy of a gradient is identical, so repeated ids are harmless.
+ const defs=[...new Set([metal,'gold'])].map(m=>{
+  const stops=METAL[m].map((c,i)=>`<stop offset="${[0,.3,.5,1][i]}" stop-color="${c}"/>`).join('');
+  return `<linearGradient id="tg-${m}" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="106" y2="22">${stops}</linearGradient><linearGradient id="tb-${m}">${stops}</linearGradient>`;
+ }).join('');
+ return `<svg class=trophy viewBox="-2 -4 124 132" role="img" aria-label="${esc(t||'Trofeum')}"><defs>${defs}</defs>${draw(`url(#${id})`)}</svg>`;
+}
+// Najcenniejsze nagrody stoją z przodu gabloty.
+const TROPHY_ORDER=[/^SUPER ZŁOTA/,/^ZŁOTA PIŁKA/,/^Mistrzostwa Świata/,/^JEDENASTKA/,/^Liga Mistrzów/,/^Euro/,/^Pomnik/,/^Zastrzeżony/,/^Liga (Europy|Konf)/];
+const trophyRank=t=>{const i=TROPHY_ORDER.findIndex(r=>r.test(t));if(i>=0)return i;
+ const l=LG.find(l=>t.endsWith('— '+l.n));return l?20-l.t+(t.startsWith('Mistrz')?0:.5):15;};
+return {trophyArt,trophyRank};
+})();
 
 // ===== RANKING: czytelna lista =====
 function rankList(list,empty){list=list.map(x=>Object.assign({sc:careerScore(x)},x)).sort((a,b)=>b.sc-a.sc);if(!list.length)return `<p class=mut>${empty}</p>`;
  return `<div class=rkl>${list.map((x,i)=>`<div class="rk ${x.me?'me':''} ${i<3?'p'+(i+1):''}"><div class=rkp>${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class=rkn><b>${esc(x.name)}</b><small>${esc(x.sub||x.club||'')}</small><div class=chips><span>${x.pos==='GK'?'🧤 '+(x.saves||0):'⚽ '+(x.g||0)}</span><span>🏆 ${x.titles||0}</span>${x.balls?`<span>🌟 ${x.balls}</span>`:''}</div></div><div class=rks><b>${x.sc}</b><small>pkt</small></div></div>`).join('')}</div>`;}
 
 // ===== KONIEC KARIERY: porównanie z każdym w pokoju =====
-function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,superBalls:c.superBalls||0,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv,me:true};
- const ppl=[me,...comparisonPlayers().map(x=>({name:x.name,sub:x.club+(playingCareer(x)?' · gra dalej':' · koniec kariery'),pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,superBalls:x.superBalls||0,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv}))];
+function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,superBalls:c.superBalls||0,decadeXI:c.decadeXI||0,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv,me:true};
+ const ppl=[me,...comparisonPlayers().map(x=>({name:x.name,sub:x.club+(playingCareer(x)?' · gra dalej':' · koniec kariery'),pos:x.pos,m:x.m,clean:x.clean,saves:x.saves,g:x.g,a:x.a,titles:x.titles,superBalls:x.superBalls||0,decadeXI:x.decadeXI||0,balls:x.balls,caps:x.caps,peak:x.peak,pv:x.pv}))];
  return `<div class=card><h3>⚖️ Porównanie z każdym w pokoju</h3>${rankList(ppl,'Nikt inny nie grał w tym pokoju.')}
- <table class=cmpt><tr><th></th>${ppl.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr>${[['Gole','g'],['Asysty','a'],['Trofea','titles'],['Złote Piłki','balls'],['Mecze w kadrze','caps'],['Max ocena','peak']].map(([n,k])=>{const mx=Math.max(...ppl.map(p=>p[k]||0));return `<tr><td>${n}</td>${ppl.map(p=>`<td class="${(p[k]||0)===mx&&mx>0?'pl':''}"><b>${p[k]||0}</b></td>`).join('')}</tr>`;}).join('')}</table></div>`;}
+ <table class=cmpt><tr><th></th>${ppl.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr>${[['Gole','g'],['Asysty','a'],['Trofea','titles'],['Złote Piłki','balls'],['Super Złote Piłki','superBalls'],['Jedenastki dekady','decadeXI'],['Mecze w kadrze','caps'],['Max ocena','peak']].map(([n,k])=>{const mx=Math.max(...ppl.map(p=>p[k]||0));return `<tr><td>${n}</td>${ppl.map(p=>`<td class="${(p[k]||0)===mx&&mx>0?'pl':''}"><b>${p[k]||0}</b></td>`).join('')}</tr>`;}).join('')}</table></div>`;}
 
 function homeRank(){
  const list=allTimeCareers(),L=list.slice(0,UI.rankLimit||10);

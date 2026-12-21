@@ -812,6 +812,10 @@ function recordDecade(G,sum){
  G.decadePool={};
  electDecade(G,sum,(G.ghosts||[]).filter(p=>p.marks).map(p=>({...p,name:p.name.replace(/ 👤$/,'')})));
 }
+// Midfielders and defenders get lower match ratings, so the XI compares players within their position.
+const XI_POSITION={ATT:1,MID:1.38,DEF:1.25,GK:1};
+// The Super Ballon does the same, but strikers keep a slightly better chance.
+const SUPER_POSITION={ATT:1,MID:1.48,DEF:1.51,GK:1.36};
 function electDecade(G,sum,peers){
  const d=G.decades?.at(-1);
  if(!d?.pool||d.to!==sum.y)return;
@@ -819,8 +823,12 @@ function electDecade(G,sum,peers){
   const score=(p.marks||[]).reduce((s,[y,m,rt])=>s+(y>=d.from&&y<=d.to?Math.min(m,45)*Math.max(0,rt-5.8)*.55:0),0);
   return {name:p.name,pos:p.pos,score,self:p.self,human:true};
  });
- const all=[...d.pool,...humans].filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
- d.xi=Object.entries({ATT:3,MID:3,DEF:4,GK:1}).flatMap(([pos,n])=>all.filter(x=>x.pos===pos).slice(0,n));
+ const superValue=x=>x.score*(x.human?SUPER_POSITION[x.pos]:1);
+ const all=[...d.pool,...humans].filter(x=>x.score>0).sort((a,b)=>superValue(b)-superValue(a)||a.name.localeCompare(b.name));
+ d.xi=Object.entries({ATT:3,MID:3,DEF:4,GK:1}).flatMap(([pos,n])=>{
+  const value=x=>x.score*(x.human?XI_POSITION[pos]:1);
+  return all.filter(x=>x.pos===pos).sort((a,b)=>value(b)-value(a)||a.name.localeCompare(b.name)).slice(0,n);
+ });
  sum.decade={from:d.from,to:d.to,xi:d.xi};
  if(!sum.ballon?.deferred)awardDecade(G,sum,all[0]);
  return all.slice(0,5);
@@ -837,6 +845,16 @@ function awardDecade(G,sum,best){
   }
  }
  delete d.pool;
+ if(creditDecadeXI(G,d))sum.aw?.push({t:DECADE_XI,i:'🏟️',big:true});
+}
+const DECADE_XI='JEDENASTKA DEKADY',DECADE_XI_POINTS=50;
+// One award per decade, also for line-ups announced before the award existed.
+function creditDecadeXI(G,d){
+ if(d.pool||!d.xi?.some(x=>x.self)||G.cab.some(x=>x.y===d.to&&x.t===DECADE_XI))return false;
+ G.p.decadeXI=(G.p.decadeXI||0)+1;
+ G.cab.push({y:d.to,t:DECADE_XI,i:'🏟️'});
+ if(G.wager)G.wager.base+=d.to<G.wager.year?DECADE_XI_POINTS:0;
+ return true;
 }
 function honourShirt(G){
  const clubs=new Map();
@@ -1625,10 +1643,10 @@ const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 // Weights keep average careers level; strikers stay about 20 points ahead.
 const CAREER_POINTS={
- ATT:{g:.18,a:.2},
- MID:{g:.3,a:.67},
- DEF:{g:.3,a:.3,clean:.39},
- GK:{g:.3,a:.3,clean:.5,saves:.0208}
+ ATT:{g:.25,a:.2},
+ MID:{g:.3,a:.65},
+ DEF:{g:.3,a:.3,clean:.41},
+ GK:{g:.3,a:.3,clean:.47,saves:.0208}
 };
 const BALLON_POINTS=50;
 // Defender careers archived before clean sheets were saved get the usual share of matches.
@@ -1636,7 +1654,7 @@ const cleanSheets=x=>x.clean||(x.pos==='DEF'&&x.m>=50?x.m*.28:0);
 const careerScore=x=>{
  const w=CAREER_POINTS[x.pos]||CAREER_POINTS.ATT;
  return Math.round((x.g||0)*w.g+(x.a||0)*w.a+cleanSheets(x)*(w.clean||0)+(x.saves||0)*(w.saves||0)
-  +(x.superBalls||0)*200+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
+  +(x.superBalls||0)*200+(x.decadeXI||0)*DECADE_XI_POINTS+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
 };
 const SHOP=[
  ['car1','🚗','Używane auto',20000,.03],
@@ -1692,7 +1710,7 @@ function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.retiredShirt=hono
    award('Pomnik przed stadionem · '+shirt.club,'🗽');
   }
  }
- G.phase='retired';G.career={superBalls:P.superBalls||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
+ G.phase='retired';G.career={superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const sum=finishSeason(G,G.S,deferBallon);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){

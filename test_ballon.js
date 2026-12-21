@@ -131,6 +131,8 @@ for(const place of [1,8]){
  assert.equal(G.p.balls,Number(place===1));
  assert.equal(G.cab.filter(t=>t.t==='SUPER ZŁOTA PIŁKA').length,1);
  assert.ok(G.sum.decade.superBall.self&&!RV.on);
+ assert.equal(G.p.decadeXI,1);
+ assert.equal(G.cab.filter(t=>t.t===DECADE_XI).length,1);
 }
 `,ctx);
 console.log('Ballon reveal OK');

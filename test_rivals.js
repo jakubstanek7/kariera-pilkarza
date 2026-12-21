@@ -76,7 +76,7 @@ electDecade(G,summary,[]);
 assert.equal(wagerPoints(G),before);
 delete summary.ballon.deferred;
 electDecade(G,summary,[]);electDecade(G,summary,[]);
-assert.equal(wagerPoints(G),before+200);
+assert.equal(wagerPoints(G),before+200+DECADE_XI_POINTS);
 retire(G);assert.match(trophyShelf(),/Pomnik/);assert.match(trophyShelf(),/Zastrzeżony numer/);
 assert.match(trophyShelf(),/SUPER ZŁOTA PIŁKA/);
 assert.equal(careerRecord(G.career,'Jan').superBalls,1);
