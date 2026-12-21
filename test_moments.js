@@ -34,11 +34,11 @@ G.S=runSeason(G);
 assert.ok(G.S.m.some(m=>m.opp===old.name&&m.whistles));
 G.pend={pts:0};
 for(const [id] of STORIES)for(const [,choice] of EV[id].o)assert.ok(choice(G));
-assert.equal(STORIES.length,66);
-assert.equal(new Set(STORIES.map(row=>row[0])).size,66);
+assert.equal(STORIES.length,84);
+assert.equal(new Set(STORIES.map(row=>row[0])).size,84);
 for(let age=16;age<=45;age++){
  const ids=AGE_STORIES.filter(([,,id])=>EV[id].cond({p:{age}}));
- assert.equal(ids.length,8);
+ assert.equal(ids.length,10);
 }
 G.wcode='friends';MP.uid='a';
 G.hist=[{y:2026,m:8,rt:6.5}];
@@ -131,6 +131,30 @@ retire(G);
 const page=retScr();
 assert.ok(page.includes('7,80')&&page.includes('FC &lt;A&gt;')&&page.includes('Historia klubów'));
 assert.ok(!page.includes('undefined'));
-console.log('Penalty, room award, potential, fans, rivalry, ranks and 66 stories OK');
+for(let k=0;k<3;k++){
+ const draws=[.35,.2,(k+.5)/3];
+ const injury=randomInjury(()=>draws.shift(),30);
+ assert.equal(injury.name,SHORT_INJURIES[k]);
+ assert.equal(injury.d,k+1);
+ assert.equal(injury.sv,false);
+}
+G=newCareer('Jan','GK',{sho:10,def:5},{});
+UI.cr.pos='GK';
+assert.ok(create().includes('Bramkarz')&&create().includes('Refleks'));
+assert.ok(hub().includes('Kot'));
+G.S=runSeason(G);
+UI.play={i:G.S.m.length};
+assert.ok(playScr().includes('obrony'));
+const keeperSum=finishFlow(G);
+assert.ok(sumScr().includes('czyste konta'));
+assert.ok(keeperSum.st.saves>0&&keeperSum.st.g===0);
+assert.ok(keeperSum.pts.lines.some(([t])=>t.startsWith('Obrony')));
+UI.al={sk:{...G.p.sk,def:95},pts:0};
+assert.ok(allocScr().includes('Ściana'));
+retire(G);
+assert.ok(retScr().includes('Obrony'));
+assert.ok(careerScore(G.career)>careerScore({...G.career,saves:0,clean:0}));
+assert.equal(careerScore(careerRecord(G.career,'gk')),careerScore(G.career));
+console.log('Penalty, room award, potential, fans, rivalry, ranks and 84 stories OK');
 })()
 `,ctx).catch(e=>{console.error(e);process.exitCode=1;});

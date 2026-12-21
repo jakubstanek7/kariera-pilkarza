@@ -28,16 +28,16 @@ assert.deepEqual(original,G.clubs);
 assert.equal(original.filter(c=>c.lg==='sa').length,12);
 UI.screen='game';
 assert.ok(!/data-a=xfer|data-a=xcut/.test(hub()));
-assert.equal(playStyle(G.p),null);
-G.p.age=20;
-act('style',{i:1});
-assert.ok(playStyle(loadN(UI.slot).p)[2]({a:1}));
-assert.equal(playStyle(G.p)[2]({a:0}),false);
-for(const [pos,styles] of Object.entries(PLAY_STYLES)){
- for(const [i,style] of styles.entries()){
-  const p={age:21,pos,style:i};
-  assert.ok(playStyle(p)[2]({a:1,g:1,min:90,cs:true},2,0));
-  assert.ok(!playStyle(p)[2]({a:0,g:0,min:20,cs:false},0,1));
+assert.ok(!styleCard().includes('data-a=style'));
+for(const pos of Object.keys(POS)){
+ const p={age:16,pos,style:1,sk:baseSkills(pos,{})};
+ assert.equal(styleKey(p),POS[pos].key[0]);
+ for(const [key,style] of Object.entries(pos==='GK'?GK_STYLES:PLAY_STYLES)){
+  p.sk[key]=90;
+  assert.equal(playStyle(p)[0],style[0]);
+  assert.ok(playStyle(p)[2]({a:1,g:1,min:90,cs:true,r:8,saves:5},2,0));
+  assert.ok(!playStyle(p)[2]({a:0,g:0,min:20,cs:false,r:6,saves:0},0,1));
+  p.sk[key]=40;
  }
 }
 G.cid=G.clubs.find(c=>c.lg==='epl').id;

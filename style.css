@@ -446,3 +446,7 @@ body:has(.iosGuide){overflow:hidden}
 .endYear{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:12px;font-size:14px}
 .kickerName{display:block;color:#ffda8b;font-size:21px;margin:16px 0;overflow-wrap:anywhere}
 @media(max-width:390px){.endStats span{font-size:11px}.endHero{padding:14px}.endTop{letter-spacing:.03em}.endScore{width:70px;height:70px}.endScore b{font-size:20px}}
+
+.posGrid.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stylePreview{padding:10px 12px;margin:10px 0;background:#142c39;border-left:3px solid #ffc95c;border-radius:8px;font-size:14px}
+.stylePreview b{color:#ffda8b}

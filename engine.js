@@ -68,11 +68,15 @@ const sup=n=>String(n);
 const SK=[['spd','Szybkość'],['sho','Strzały'],['pas','Podania'],['dri','Drybling'],['def','Obrona'],['phy','Siła'],['sta','Kondycja']];
 const POS={ATT:{n:'Napastnik',w:{spd:.18,sho:.30,pas:.08,dri:.20,def:.02,phy:.12,sta:.10},gs:.30,as:.12,key:['sho','dri','spd']},
 MID:{n:'Pomocnik',w:{spd:.08,sho:.12,pas:.30,dri:.20,def:.10,phy:.10,sta:.10},gs:.11,as:.22,key:['pas','dri','sta']},
-DEF:{n:'Obrońca',w:{spd:.12,sho:.02,pas:.10,dri:.06,def:.35,phy:.20,sta:.15},gs:.04,as:.06,key:['def','phy','sta']}};
+DEF:{n:'Obrońca',w:{spd:.12,sho:.02,pas:.10,dri:.06,def:.35,phy:.20,sta:.15},gs:.04,as:.06,key:['def','phy','sta']},
+GK:{n:'Bramkarz',w:{spd:.07,sho:.30,pas:.10,dri:.19,def:.20,phy:.08,sta:.06},gs:0,as:.012,key:['sho','def','dri']}};
+const GK_SK=SK.map(([k,n])=>[k,({sho:'Refleks',dri:'Chwyt',def:'Ustawienie'})[k]||n]);
+const skillsFor=pos=>pos==='GK'?GK_SK:SK;
 const ovrOf=(sk,pos)=>{let s=0;for(const k in POS[pos].w)s+=POS[pos].w[k]*sk[k];return Math.round(s);};
 const costOf=v=>v<74?1:v<87?2:v<90?3:v<93?5:v<96?7:10;
 const BALLON_MIN_OVR=86;
 function seasonImpact(pos,st){
+ if(pos==='GK')return st.cs*1.6+(st.saves||0)*.09+st.a;
  if(pos==='DEF')return st.cs*1.95+st.a+st.g;
  if(pos==='MID')return st.a*2+st.g;
  return st.g+st.a*.5;
@@ -241,7 +245,7 @@ function initTalent(G){
  }
  p.fans??=0;
 }
-function talentName(p){return SK.find(([k])=>k===p.talent.key)[1];}
+function talentName(p){return skillsFor(p.pos).find(([k])=>k===p.talent.key)[1];}
 function fame(p){
  const n=p.fans||0;
  return n>=1000000?'Światowa ikona':n>=100000?'Gwiazda':n>=10000?'Ulubieniec trybun':n>=1000?'Lokalny idol':'Nowa twarz';
@@ -302,15 +306,38 @@ function strikerBonus(ovr=0){
  return .022*clamp(ovr-80,0,15)+.01*clamp(ovr-95,0,4);
 }
 const PLAY_STYLES={
- ATT:[['Egzekutor','gol',o=>o.g>0],['Fałszywa dziewiątka','asysta',o=>o.a>0]],
- MID:[['Maestro','asysta',o=>o.a>0],['Box to box','80 minut i zwycięstwo',(o,gf,ga)=>o.min>=80&&gf>ga]],
- DEF:[['Profesor obrony','czyste konto przez min. 60 minut',o=>o.cs],['Boczny obrońca','gol lub asysta',o=>o.g+o.a>0]]
+ sho:['Egzekutor','gola',o=>o.g>0],
+ pas:['Wizjoner','asystę',o=>o.a>0],
+ dri:['Magik','udział przy golu i ocenę min. 7',o=>o.g+o.a>0&&o.r>=7],
+ def:['Ściana','czyste konto przy min. 60 minutach',o=>o.cs],
+ spd:['Błyskawica','wygraną i min. 60 minut gry',(o,gf,ga)=>gf>ga&&o.min>=60],
+ phy:['Gladiator','min. 70 minut bez porażki',(o,gf,ga)=>o.min>=70&&gf>=ga],
+ sta:['Maratończyk','min. 85 minut gry',o=>o.min>=85]
 };
-function playStyle(P){
- return P.age>=20?PLAY_STYLES[P.pos][P.style??0]:null;
+const GK_STYLES={...PLAY_STYLES,
+ sho:['Kot','min. 4 obronione strzały',o=>o.saves>=4],
+ dri:['Pewne ręce','min. 3 obrony i najwyżej 1 straconego gola',(o,gf,ga)=>o.saves>=3&&ga<=1],
+ pas:['Rozgrywający','wygraną zespołu przy min. 2 zdobytych golach',(o,gf,ga)=>gf>=2&&gf>ga],
+ sta:['Maratończyk','90 minut i min. 4 obrony',o=>o.min===90&&o.saves>=4]
+};
+function styleKey(p){
+ const keys=[...POS[p.pos].key,...Object.keys(PLAY_STYLES)];
+ return keys.reduce((best,k)=>p.sk[k]>p.sk[best]?k:best);
+}
+function playStyle(p){
+ return (p.pos==='GK'?GK_STYLES:PLAY_STYLES)[styleKey(p)];
+}
+function keeperMatch(o,p,oppStr,gf,ga,rnd){
+ const level=clamp((p.ovr-oppStr)/35,-.8,.9);
+ const shots=Math.round(2+5*rnd());
+ o.saves=0;
+ for(let i=0;i<shots;i++)if(rnd()<.69+level*.12)o.saves++;
+ o.cs=ga===0&&o.min>=60;
+ const rating=6.1+level+o.saves*.11-ga*.15+(o.cs?.45:0)+(gf>ga?.35:gf<ga?-.3:0)+o.a*.55+(rnd()-.5)*1.2;
+ o.r=Math.round(clamp(rating,4.5,10)*10)/10;
 }
 function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;let min=0;
- if(!inj){if(rand()<rp)min=rint(70,90);else if(rand()<.4)min=rint(8,30);}
+ if(P.pos==='GK'){if(!inj&&rand()<Math.min(.98,rp+.06))min=90;}else if(!inj){if(rand()<rp)min=rint(70,90);else if(rand()<.4)min=rint(8,30);}
  const o={min,g:0,a:0,r:0,cs:false,inj:!!inj};if(!min)return o;
  const q=clamp(P.ovr/s0,.6,1.8),f=min/90,ps=POS[P.pos];
  const bonus=P.pos==='ATT'?strikerBonus(P.ovr):0;
@@ -321,16 +348,19 @@ function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&sl
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
 // Wspólne gole: gdy w Twoim klubie gra kumpel z pokoju, minuty, gole i asysty wszystkich graczy-ludzi
 // losuje jedno wspólne ziarno (kod świata + sezon + mecz), więc każdy widzi ten sam podział goli.
-const SH_G={ATT:.30,MID:.14,DEF:.05},SH_A={ATT:.12,MID:.20,DEF:.07};
+const SH_G={ATT:.30,MID:.14,DEF:.05,GK:0},SH_A={ATT:.12,MID:.20,DEF:.07,GK:.012};
 function shAlloc(key,club,hs,goals,slot,year){
  // Reserve one place for the goalkeeper. Each substitute replaces one starter.
- const available=[];
+ const available=[],keepers=[];
  for(const h of hs){
   h.min=h.g=h.a=0;
   if(h.inj&&slot>=h.inj.s&&slot<h.inj.s+h.inj.d)continue;
   const draw=seeded([key,club,'lineup',h.name].join('|'));
-  available.push({h,rank:draw(),minutes:draw()});
+  (h.pos==='GK'?keepers:available).push({h,rank:draw(),minutes:draw()});
+
  }
+ keepers.sort((a,b)=>a.rank-b.rank);
+ if(keepers.length&&keepers[0].rank<.95)keepers[0].h.min=90;
  available.sort((a,b)=>a.rank-b.rank);
  if(available.length>10){
   const subs=Math.min(5,available.length-10);
@@ -421,10 +451,14 @@ function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp){
  const ntKey=comp==='N'?'PL|'+label+'|'+oppName:null;
  const shared=WS&&(ntKey?S.squadPL?.length:S.hum[meName]?.length||S.hum[oppName]?.length);
  const o=shared?involveShared(S,P,meS0,oppStr,gf,gA,slot,meName,oppName,ntKey,comp==='E'?label:null,pen&&/— Finał$/.test(label)):involve(S,P,meS0,oppStr,gf,gA,slot,rp),st=S.st;
+ if(P.pos==='GK'&&o.min){
+  keeperMatch(o,P,oppStr,gf,gA,seeded([WS,S.year,comp,label,meName,oppName,P.name,'saves'].join('|')));
+  st.saves=(st.saves||0)+o.saves;
+ }
  const style=playStyle(P);
  if(o.min&&style&&style[2](o,gf,gA)){
   const boosted=Math.min(10,Math.round((o.r+.2)*10)/10);
-  if(boosted>o.r){o.r=boosted;o.style=true;st.styleGames=(st.styleGames||0)+1;}
+  if(boosted>o.r){o.r=boosted;o.style=true;st.styleName=style[0];st.styleGames=(st.styleGames||0)+1;}
  }
  if(o.min>0){st.m++;st.g+=o.g;st.a+=o.a;st.rs+=o.r;st.rn++;st.min+=o.min;if(o.cs)st.cs++;if(comp==='L'){st.lgG+=o.g;st.lgM++;}if(comp==='N'){st.ntG+=o.g;st.ntM++;}
   if(o.g>=3)S.hl.push(`🎩 Hat-trick! ${label}, przeciw ${oppName}`);else if(o.g===2&&comp!=='L')S.hl.push(`⚽⚽ Dublet: ${label}, przeciw ${oppName}`);}
@@ -495,16 +529,23 @@ function playEurope(cups,C,rr,rec,S){
  }
 }
 // Publish the same injury window before anybody starts simulating the season.
+const SHORT_INJURIES=['Stłuczenie uda','Naciągnięcie łydki','Skręcenie kostki'];
+function randomInjury(draw,rounds){
+ const severity=draw(),s=Math.floor(draw()*Math.max(1,rounds-3));
+ if(severity<.15)return {s,d:20+Math.floor(draw()*11),sv:true};
+ if(severity<.65){
+  const k=Math.floor(draw()*3);
+  return {s,d:k+1,name:SHORT_INJURIES[k],sv:false};
+ }
+ return {s,d:4+Math.floor(draw()*11),sv:false};
+}
 function injuryPlan(code,year,name,rounds,G){
  const draw=seeded([code,year,'injury',name].join('|'));
  const p=G?.p;
  const chance=p?Math.max(.05,.14-(p.sk.sta-50)*.001)*((p.traits||[]).includes('zelazny')?.7:1)*(activeService(G,'diet')?.85:1):.14;
  let injury=null;
  if(G?.nextInj)injury={s:0,d:G.nextInj.d,sv:G.nextInj.sv??true};
- else if(draw()<chance){
-  const sv=draw()<.15;
-  injury={s:Math.floor(draw()*(rounds-3)),d:sv?20+Math.floor(draw()*11):3+Math.floor(draw()*12),sv};
- }
+ else if(draw()<chance)injury=randomInjury(draw,rounds);
  if(injury&&G&&activeService(G,'physio'))injury.d=Math.max(1,injury.d-(injury.d>=12?2:1));
  return injury;
 }
@@ -518,6 +559,7 @@ const SCOUT_GOALS={
  form:{text:'Mecze z oceną co najmniej 7,5',target:6,count:m=>Number(m.r>=7.5)},
  ATT:{text:'Strzelone gole',target:15,count:m=>m.g},
  MID:{text:'Asysty',target:8,count:m=>m.a},
+ GK:{text:'Obronione strzały',target:85,count:m=>m.saves||0},
  DEF:{text:'Czyste konta przy min. 60 minutach',target:7,count:m=>Number(m.min>=60&&m.ga===0)}
 };
 function scoutOptions(G){
@@ -549,7 +591,7 @@ function runSeason(G,roster,europe,room){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.l
  const strengths=teamStrengths(room?{...G,p:{ovr:self?.ovr??P.ovr},ghosts:others}:G);
  G.clubs.forEach(c=>Object.assign(c,strengths[c.id]));
  (G.hseq=G.hseq||{})[G.year]={club:C.name,ovr:P.ovr};
- const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
+ const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,saves:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
  S.scout=scout;
  S.hum={};
  if(WS){
@@ -568,12 +610,12 @@ function runSeason(G,roster,europe,room){const P=G.p,C=G.clubs[G.cid],L=LGBY[C.l
  S.goalTxt=rank<=2?'walka o czołówkę':rank<=Math.ceil(L.sz/2)?'górna połowa tabeli':'utrzymanie';
  if(WS){
   S.inj=self?self.inj:injuryPlan(WS,G.year,P.name,rr,G.nextInj?G:null);
-  if(S.inj)S.hl.push(G.nextInj?.reason||(S.inj.sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry'));
+  if(S.inj)S.hl.push(G.nextInj?.reason||(S.inj.name?'🩹 '+S.inj.name:S.inj.sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry'));
   G.nextInj=null;
   G.hseq[G.year].inj=S.inj;
  }else{
  const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1)*(activeService(G,'diet')?.85:1);
- if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:ni.sv??true};S.hl.push(ni.reason||'🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){const sv=rand()<.15;S.inj={s:rint(0,rr-4),d:sv?rint(20,30):rint(3,14),sv};S.hl.push(sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
+ if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:ni.sv??true};S.hl.push(ni.reason||'🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){S.inj=randomInjury(rand,rr);S.hl.push(S.inj.name?'🩹 '+S.inj.name:S.inj.sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
  if(S.inj&&activeService(G,'physio'))S.inj.d=Math.max(1,S.inj.d-(S.inj.d>=12?2:1));
  }
  // ligi
@@ -711,7 +753,7 @@ const salaryOf=(c,P,agent)=>c.lg==='sa'?Math.round((5000000+Math.max(0,P.ovr-70)
 // The first option is the default for old saves and Turbo.
 function seasonPlan(G){
  const p=G.p;
- const skill=k=>SK.find(([id])=>id===k)[1];
+ const skill=k=>skillsFor(p.pos).find(([id])=>id===k)[1];
  if(p.age<=21){
   const options=POS[p.pos].key.map(k=>[k,skill(k)]);
   return {stage:'🌱 Pierwszy skład',options,description:'Wybierz, co trenujesz. Za każde 600 minut na boisku zyskasz +1 do tej umiejętności, maksymalnie +2.'};
@@ -756,10 +798,10 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if(S.nt&&S.nt.won)add(S.nt.name+' — mistrzostwo',/Mistrzostwa Świata/.test(S.nt.name)?'🌍':'🛡️',true,5);
  const ban=ri=>0;let ap=0;
  const base=rint(17,27)+(L.t>=9?rint(0,8):0);if(st.lgG>=base&&st.lgG>=8){sum.aw.push({t:`Król strzelców — ${L.n}`,i:'👟',big:L.t>=8});G.cab.push({y:S.year,t:`Król strzelców — ${L.n}`,i:'👟'});ap+=3;}
- const sc=avg*10+(4-Math.min(S.pos,4))+st.lgG*.3+st.a*.15+gauss(2);
+ const sc=avg*10+(4-Math.min(S.pos,4))+(P.pos==='GK'?seasonImpact('GK',st)*.16:st.lgG*.3+st.a*.15)+gauss(2);
  if(st.lgM>=12&&sc>rint(80,90)){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'💫',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'💫'});ap+=3;}
  // Złota Piłka
- const posB={ATT:1.5,MID:1,DEF:-2};const cands=G.stars.map(s=>{const c=G.clubs.find(x=>x.name===s.club);let b=5+gs('b'+G.year+s.name,4)+posB[s.pos];if(c){if(c.id===(G.euro||{}).cl)b+=5;else if(((G.euro||{}).clF||[]).includes(c.id))b+=2;if(c.newPos===1)b+=1.5;}
+ const posB={ATT:1.5,MID:1,DEF:-2,GK:-2};const cands=G.stars.map(s=>{const c=G.clubs.find(x=>x.name===s.club);let b=5+gs('b'+G.year+s.name,4)+posB[s.pos];if(c){if(c.id===(G.euro||{}).cl)b+=5;else if(((G.euro||{}).clF||[]).includes(c.id))b+=2;if(c.newPos===1)b+=1.5;}
   if(G.ntw){if(s.nat===G.ntw.w)b+=4;else if((G.ntw.f||[]).includes(s.nat))b+=2;}return{name:s.name,club:s.club,score:s.ovr+b};});
  const bestRival=cands.reduce((a,b)=>a.score>b.score?a:b);
  // Kolejne pokolenia rywali nadal wyznaczają próg światowej klasy.
@@ -789,6 +831,10 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  ln('Bazowe punkty za sezon',5+Math.max(0,L.t-6));ln('Młody wiek — szybki rozwój',age<=18?8:age<=21?5:age<=24?3:age<=27?1:0);
  ln(`Gole (${st.g}) × poziom ligi`,Math.round(st.g*m*.54));
  ln(`Asysty (${st.a})`,Math.round(P.pos==='MID'?st.a*m*.74:st.a*.4*m*.6));
+ if(P.pos==='GK'){
+  ln(`Obrony (${st.saves||0})`,Math.round((st.saves||0)*m/22));
+  ln(`Czyste konta (${st.cs})`,Math.round(st.cs*.5*m));
+ }
  if(P.pos==='DEF')ln(`Czyste konta (${st.cs})`,Math.round(st.cs*.65*m));
  if(P.pos==='MID')ln('Regularna gra w pomocy',Math.min(3,Math.floor(st.min/720)));
  if(P.pos==='DEF')ln('Regularna gra w obronie',st.min>=1350?1:0);
@@ -809,12 +855,12 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  }
  resolvePlan(G,S,sum);
  settlePrime(G,S,sum);
- const cs=P.cs;cs.m+=st.m;cs.g+=st.g;cs.a+=st.a;cs.cs+=st.cs;cs.min+=st.min;
+ const cs=P.cs;cs.m+=st.m;cs.g+=st.g;cs.a+=st.a;cs.cs+=st.cs;cs.saves=(cs.saves||0)+(st.saves||0);cs.min+=st.min;
  seasonFollowing(G,S,sum,L);
  // Keep a small, real sample of teammates for the testimonial match.
  const mates=squad(G,C).filter(x=>!x.you).sort((a,b)=>Number(!!b.ghost)-Number(!!a.ghost)).slice(0,6).map(x=>x.name.replace(/ 👤$/,''));
  G.formerMates=[...new Set([...(G.formerMates||[]),...mates])].slice(-60);
- G.hist.push({y:S.year,club:C.name,lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,rt:avg,ovr:P.ovr});P.peak=Math.max(P.peak,P.ovr);
+ G.hist.push({y:S.year,club:C.name,lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,ovr:P.ovr});P.peak=Math.max(P.peak,P.ovr);
  sum.ovr1=P.ovr;
  // awans/spadek, dryf klubów, starzenie gwiazd
  const mv={};for(let k=0;k<PLS.length-1;k++){const lo=G.tables[PLS[k]],up=G.tables[PLS[k+1]];lo.slice(0,2).forEach(r=>mv[r.id]=PLS[k+1]);up.slice(-2).forEach(r=>mv[r.id]=PLS[k]);}
@@ -829,7 +875,8 @@ function makeNews(G,sum){const P=G.p,n=[],st=sum.st,nm=P.name.split(' ').slice(-
  if(st.g>=25)n.push(pick([`„${nm} nie do zatrzymania!” — ${st.g} goli w sezonie`,`Snajper ${sum.club} rozbija bank: ${st.g} trafień`]));else if(st.g>=15)n.push(`${nm} z ${st.g} golami to największa nadzieja ${sum.club}`);
  if(sum.pos===1)n.push(pick([`Fetuje całe miasto! ${sum.club} mistrzem — ${sum.lg}`,`${sum.club} na szczycie. Kibice szaleją`]));
  if(sum.promo)n.push(`Awans! ${sum.club} zagra wyżej`);if(sum.rel)n.push(`Czarny dzień: ${sum.club} spada`);
- if(sum.inj)n.push(`Zła wiadomość: ${nm} pauzuje ${sum.inj.d} kolejek`);if((st.dg||0)>=2)n.push(`Pan derbów? ${nm} rozstrzyga lokalne starcia`);
+ if(P.pos==='GK'&&st.saves>=80)n.push(`${nm} w bramce: ${st.saves} obron i ${st.cs} czystych kont`);
+ if(sum.inj)n.push(`Zła wiadomość: ${nm} pauzuje. Długość przerwy w kolejkach: ${sum.inj.d}`);if((st.dg||0)>=2)n.push(`Pan derbów? ${nm} rozstrzyga lokalne starcia`);
  const id=pick(['epl','liga','bund','seria','lig1','ekl']),tab=G.tables[id],L=LGBY[id];if(tab){const c=G.clubs[tab[0].id];n.push(`${L.n}: mistrzem ${c.name}${c.s0<L.lo+(L.hi-L.lo)*.55?' — SENSACJA!':''}`);}
  const b=sum.ballon.top[0];if(!sum.ballon.deferred&&b&&!b.you)n.push(`Złota Piłka trafia do ${b.name} (${b.club})`);
  return n.slice(0,5);}
@@ -848,7 +895,7 @@ rksCross:{cond:atRks,t:'Trening wrzutek',x:'Trener ustawia kosz na pranie na jed
  ['Poćwicz grę głową',G=>{G.pend.pts++;return 'Wygrywasz pojedynek z koszem. +1 punkt rozwoju.';}]]},
 rksPitch:{cond:atRks,t:'Rezerwacja boiska',x:'Młodzi na boisku. Macie rezerwację od 18:00, ale oni grają do złotego gola. Co robisz?',
  o:[['Powiedz im, że mamy rezerwację',G=>{G.pend.pts++;return 'Młodzi schodzą z boiska. Trening zaczyna się punktualnie. +1 punkt rozwoju.';}],
- ['Graj z nimi',G=>{const sk=G.p.sk;if(sk.dri>=99)return 'Gracie aż do zmroku. Drybling masz już na maksymalnym poziomie.';sk.dri++;return 'Po trzeciej siatce młodzi chcą rewanżu. Drybling +1.';}],
+ ['Graj z nimi',G=>{const sk=G.p.sk;if(G.p.pos==='GK'){sk.dri=Math.min(99,sk.dri+1);return 'Bronisz strzały juniorów. Chwyt: '+sk.dri;}if(sk.dri>=99)return 'Gracie aż do zmroku. Drybling masz już na maksymalnym poziomie.';sk.dri++;return 'Po trzeciej siatce młodzi chcą rewanżu. Drybling +1.';}],
  ['Wróć do domu',G=>{G.nextHot=1.03;return 'Dziś odpoczywasz. Następny sezon zaczniesz w lepszej formie.';}]]},
 rksCaptain:{cond:atRks,t:'Spóźnienie kapitana z powodu spadających żołędzi',x:'Kapitan pisze z przystanku pod dębem. „Nie wychodzę, dopóki nie przestanie padać”. Ma klucze do szatni.',
  o:[['Zanieś mu parasol',G=>{G.pend.pts++;return 'Kapitan i klucze na miejscu. +1 punkt rozwoju.';}],
@@ -861,13 +908,13 @@ rksThousand:{cond:atRks,t:'Trening w 1000',x:'Przy 999 punktach puszczasz piłk�
  }]]},
 rksRow:{cond:atRks,t:'Kłótnia na boisku',x:'Dwóch kolegów kłóci się, kto strzela karnego. Bramkarz zdążył już poprawić obie rękawice i zawiązać buty.',
  o:[['Zarządź kamień, papier, nożyce',G=>{G.pend.pts++;return 'Spór rozstrzygnięty w trzeciej rundzie. +1 punkt rozwoju.';}],
- ['Weź piłkę',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return 'Tym razem strzelasz Ty. Strzały +1.';}]]},
+ ['Weź piłkę',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return G.p.pos==='GK'?'Bronisz jedenastkę. Refleks +1.':'Tym razem strzelasz Ty. Strzały +1.';}]]},
 acl:{w:2,cond:G=>G.p.age>=18&&G.p.ovr>=50,t:'🚑 Zerwane więzadło krzyżowe',x:'Na treningu coś chrupnęło. Diagnoza: poważna kontuzja kolana, czeka Cię operacja.',o:[['Prywatna klinika (−60 tys. €)',G=>{const c=Math.min(60000,G.p.money);G.p.money-=c;G.nextInj={d:rint(14,22)};G.p.vmod=.85;return 'Wrócisz szybciej, ale tracisz część sezonu. Wartość rynkowa −15%.';}],['Rehabilitacja w klubie',G=>{G.nextInj={d:rint(26,34)};G.p.vmod=.7;return 'Długa przerwa, prawie cały sezon bez gry. Wartość rynkowa −30%.';}]]},
 slumpval:{w:3,cond:G=>G.p.age>=19&&G.p.ovr>=52,t:'📉 Wartość rynkowa leci w dół',x:'Seria słabych występów i plotki o konflikcie. Portale obniżają Twoją wycenę.',o:[['Trenuj więcej',G=>{G.p.vmod=.8;G.pend.pts+=2;return 'Wartość −20% (wróci z czasem), +2 punkty.';}],['Zmień agenta PR (−20 tys. €)',G=>{const c=Math.min(20000,G.p.money);G.p.money-=c;G.p.vmod=.9;return 'Wartość tylko −10%.';}]]},
 family:{w:2,cond:G=>G.p.age>=22,t:'💍 Życie prywatne',x:'Dziewczyna chce wspólnego domu i planuje ślub. Wydatki i emocje.',o:[['Wesele roku (−80 tys. €)',G=>{const c=Math.min(80000,G.p.money);G.p.money-=c;G.pend.pts+=3;return 'Szczęśliwy i skupiony: +3 punkty.';}],['Skromnie, bez szumu',G=>{G.pend.pts+=1;return '+1 punkt, oszczędzasz.';}]]},
 sponsor:{w:3,cond:G=>G.p.ovr>=48,t:'💰 Oferta sponsorska',x:'Lokalna marka chce Cię w swojej kampanii.',o:[['Podpisz umowę',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.3);G.p.money+=v;return `Dostajesz ${fmtE(v)} extra.`;}],['Odrzuć i skup się na treningu',G=>{G.pend.pts+=3;return '+3 punkty umiejętności.';}]]},
 mentor:{w:3,cond:G=>G.p.age<=24,t:'🧠 Mentor z klubu',x:'Doświadczony kolega z szatni bierze Cię pod skrzydła.',o:[['Super!',G=>{G.pend.pts+=4;return '+4 punkty umiejętności.';}]]},
-camp:{w:3,cond:G=>true,t:'🏕 Obóz przygotowawczy',x:'Trener proponuje specjalny obóz. Co trenujesz?',o:[['Szybkość i kondycja',G=>{G.p.sk.spd=Math.min(99,G.p.sk.spd+2);G.p.sk.sta=Math.min(99,G.p.sk.sta+2);return 'Szybkość +2, Kondycja +2.';}],['Technika i strzały',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+2);G.p.sk.dri=Math.min(99,G.p.sk.dri+2);return 'Strzały +2, Drybling +2.';}],['Siła i obrona',G=>{G.p.sk.phy=Math.min(99,G.p.sk.phy+2);G.p.sk.def=Math.min(99,G.p.sk.def+2);return 'Siła +2, Obrona +2.';}]]},
+camp:{w:3,cond:G=>true,t:'🏕 Obóz przygotowawczy',x:'Trener proponuje specjalny obóz. Co trenujesz?',o:[['Szybkość i kondycja',G=>{G.p.sk.spd=Math.min(99,G.p.sk.spd+2);G.p.sk.sta=Math.min(99,G.p.sk.sta+2);return 'Szybkość +2, Kondycja +2.';}],['Technika i strzały',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+2);G.p.sk.dri=Math.min(99,G.p.sk.dri+2);return G.p.pos==='GK'?'Refleks +2, Chwyt +2.':'Strzały +2, Drybling +2.';}],['Siła i obrona',G=>{G.p.sk.phy=Math.min(99,G.p.sk.phy+2);G.p.sk.def=Math.min(99,G.p.sk.def+2);return G.p.pos==='GK'?'Siła +2, Ustawienie +2.':'Siła +2, Obrona +2.';}]]},
 agent:{w:2,cond:G=>!G.agent&&G.p.ovr>=55,t:'🤝 Nowy agent',x:'Znany agent obiecuje lepsze oferty i wyższe kontrakty.',o:[['Podpisz z agentem',G=>{G.agent=true;return 'Więcej ofert i +10% pensji.';}],['Zostań przy swoich',G=>'Zostajesz bez zmian.']]},
 viral:{w:2,cond:(G,S)=>S.st.g>=8,t:'📱 Twój gol viralem!',x:'Bramka sezonu obiegła internet. Fani szaleją.',o:[['Cieszę się!',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.1);G.p.money+=v;G.pend.pts+=2;return `+2 punkty i ${fmtE(v)} z reklam.`;}]]},
 party:{w:2,cond:G=>G.p.age>=17,t:'📸 Zdjęcia z imprezy',x:'Tabloidy opublikowały zdjęcia z nocnej imprezy.',o:[['Przeproś publicznie',G=>{G.pend.pts-=1;return 'Wizerunek uratowany. −1 punkt.';}],['Zignoruj',G=>{G.pend.pts-=4;G.p.sk.sta=Math.max(20,G.p.sk.sta-1);return 'Trener niezadowolony: −4 punkty, Kondycja −1.';}]]},
@@ -882,7 +929,7 @@ documentary:{w:1,cond:G=>G.p.ovr>=70,t:'🎬 Film dokumentalny',x:'Platforma str
 homesick:{w:2,cond:G=>G.p.age<=23&&LGBY[G.clubs[G.cid].lg].c!=='PL',t:'🏠 Tęsknota za domem',x:'Nowy kraj, obcy język, rodzina daleko. Ciężko się zaaklimatyzować.',o:[['Ucz się języka i integruj',G=>{G.pend.pts+=3;return '+3 punkty, szatnia Cię akceptuje.';}],['Chcę wrócić do Polski',G=>{G.wantOut=true;G.nextHot=.95;return 'Więcej ofert, ale gorsza głowa na starcie.';}]]},
 youthfan:{w:2,cond:G=>G.p.ovr>=55,t:'🧒 Mały kibic',x:'Chory chłopiec marzy, żeby Cię poznać. Klub pyta, czy znajdziesz czas.',o:[['Odwiedzam go w szpitalu',G=>{G.pend.pts+=2;G.nextHot=1.06;return 'Wzruszające spotkanie dodało Ci sił: +2 punkty.';}],['Wyślij koszulkę z podpisem',G=>{G.pend.pts+=1;return '+1 punkt.';}]]},
 rivalclub:{w:2,cond:G=>G.p.age>=20,t:'😡 Oferta od znienawidzonego rywala',x:'Największy rywal Twojego klubu chce Cię kupić. Kibice są wściekli na samą plotkę.',o:[['Dementuj i zostań',G=>{G.pend.pts+=2;return 'Kibice to doceniają: +2 punkty.';}],['Rozważę to',G=>{G.wantOut=true;G.nextHot=.93;return 'Więcej ofert, ale gwizdy z trybun psują formę.';}]]},
-gym:{w:3,cond:G=>true,t:'🏋️ Siłownia czy boisko?',x:'Masz wolny tydzień. Na co postawisz?',o:[['Siłownia',G=>{G.p.sk.phy=Math.min(99,G.p.sk.phy+2);return 'Siła +2.';}],['Indywidualny trening techniki',G=>{G.p.sk.dri=Math.min(99,G.p.sk.dri+1);G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return 'Drybling +1, Strzały +1.';}],['Odpoczynek z rodziną',G=>{G.nextHot=1.05;return 'Wypoczęty: lepsza forma na start.';}]]},
+gym:{w:3,cond:G=>true,t:'🏋️ Siłownia czy boisko?',x:'Masz wolny tydzień. Na co postawisz?',o:[['Siłownia',G=>{G.p.sk.phy=Math.min(99,G.p.sk.phy+2);return 'Siła +2.';}],['Indywidualny trening techniki',G=>{G.p.sk.dri=Math.min(99,G.p.sk.dri+1);G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return G.p.pos==='GK'?'Chwyt +1, Refleks +1.':'Drybling +1, Strzały +1.';}],['Odpoczynek z rodziną',G=>{G.nextHot=1.05;return 'Wypoczęty: lepsza forma na start.';}]]},
 var1:{w:2,cond:(G,S)=>S.st.g>=3,t:'📺 Gol anulowany przez VAR',x:'Strzeliłeś zwycięskiego gola w ważnym meczu, ale VAR dopatrzył się spalonego o centymetr.',o:[['Zachowaj spokój',G=>{G.pend.pts+=2;return 'Charakter mistrza: +2 punkty.';}],['Wściekły wywiad po meczu',G=>{G.p.money=Math.max(0,G.p.money-15000);G.pend.pts-=1;return 'Kara 15 tys. € od związku i −1 punkt.';}]]},
 twin:{w:1,cond:G=>G.p.age>=24,t:'👶 Zostajesz ojcem!',x:'Na świecie pojawia się Twoje dziecko. Najpiękniejszy dzień w życiu.',o:[['Cieszynka po golu dla malucha!',G=>{G.pend.pts+=3;G.nextHot=1.08;return 'Nowa motywacja: +3 punkty i lepsza forma.';}]]},
 podcast:{w:2,cond:G=>G.p.age>=19,t:'🎙️ Zaproszenie do podcastu',x:'Znany youtuber chce zrobić z Tobą wywiad.',o:[['Idę, opowiem o sobie',G=>{const v=12000;G.p.money+=v;return `+${fmtE(v)} i nowi fani.`;}],['Szczery wywiad o trenerze',G=>{if(rand()<.5){G.wantOut=true;return 'Trener obrażony, klub Cię wystawia: więcej ofert.';}G.pend.pts+=1;return 'Wyszło sympatycznie: +1 punkt.';}]]},
@@ -895,13 +942,19 @@ bet:{w:1,cond:G=>G.p.age>=18,t:'🎲 Propozycja ustawienia meczu',x:'Podejrzany 
 coach:{w:3,cond:G=>G.p.age>=17,t:'🔄 Nowy trener',x:'Klub zwolnił trenera. Nowy szkoleniowiec ma swoje pomysły na skład.',o:[['Przekonaj go na treningach',G=>{if(rand()<.6){G.pend.pts+=3;G.nextHot=1.1;return 'Trener Cię polubił: +3 punkty i lepsza forma.';}G.nextHot=.92;return 'Nie przekonałeś go. Słabszy start sezonu.';}],['Poproś o odejście',G=>{G.wantOut=true;return 'Więcej ofert w oknie transferowym.';}]]},
 fans:{w:2,cond:(G,S)=>S.st.rn>=10&&S.st.rs/S.st.rn>=7.3,t:'🎵 Kibice mają o Tobie piosenkę',x:'Cały stadion śpiewa Twoje nazwisko. Ciarki na plecach.',o:[['Dziękuję, kibice!',G=>{G.pend.pts+=2;G.nextHot=1.08;return '+2 punkty, pewność siebie rośnie.';}]]},
 haters:{w:2,cond:(G,S)=>G.p.ovr>=55,t:'💬 Hejt w internecie',x:'Po słabszym meczu zalewa Cię fala hejtu w social mediach.',o:[['Wyłącz telefon i trenuj',G=>{G.pend.pts+=2;return '+2 punkty za spokój.';}],['Odpowiedz hejterom',G=>{if(rand()<.5){G.pend.pts+=1;return 'Odpowiedź z klasą, internet Cię pokochał: +1 punkt.';}G.nextHot=.9;G.pend.pts-=2;return 'Afera w mediach: −2 punkty i słabsza forma.';}]]},
-legendvisit:{w:2,cond:G=>G.p.age<=26,t:'👴 Legenda klubu na treningu',x:'Słynny były napastnik klubu przychodzi na trening i daje Ci rady.',o:[['Ucz się strzałów',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+3);return 'Strzały +3.';}],['Ucz się dryblingu',G=>{G.p.sk.dri=Math.min(99,G.p.sk.dri+3);return 'Drybling +3.';}]]},
+legendvisit:{w:2,cond:G=>G.p.pos!=='GK'&&G.p.age<=26,t:'👴 Legenda klubu na treningu',x:'Słynny były napastnik klubu przychodzi na trening i daje Ci rady.',o:[['Ucz się strzałów',G=>{G.p.sk.sho=Math.min(99,G.p.sk.sho+3);return 'Strzały +3.';}],['Ucz się dryblingu',G=>{G.p.sk.dri=Math.min(99,G.p.sk.dri+3);return 'Drybling +3.';}]]},
 contractbonus:{w:2,cond:(G,S)=>S.role==='gwiazda'||S.st.g>=12,t:'✍️ Klub chce przedłużyć kontrakt',x:'Zarząd proponuje podwyżkę i premię za podpis.',o:[['Podpisuję, biorę premię',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.5);G.p.money+=v;G.wantOut=false;return `Premia ${fmtE(v)}. Mniej ofert z innych klubów.`;}],['Czekam na lepsze oferty',G=>{G.wantOut=true;return 'Inne kluby się zainteresują: więcej ofert.';}]]},
 superstition:{w:2,cond:G=>true,t:'🧦 Szczęśliwe skarpetki',x:'Wygrałeś w nich trzy mecze z rzędu. Kumple się śmieją, ale Ty wiesz swoje.',o:[['Gram tylko w nich!',G=>{G.nextHot=1.06;return 'Wiara czyni cuda: lepsza forma w następnym sezonie.';}],['To głupota',G=>'Nic się nie zmienia.']]},
 loan:{w:2,cond:(G,S)=>G.p.age<=22&&(S.role==='rezerwa'||S.role==='rotacja'),t:'🔁 Propozycja wypożyczenia',x:'Klub sugeruje, żebyś poszedł ograć się gdzie indziej.',o:[['Chcę odejść i grać',G=>{G.wantOut=true;G.pend.pts+=1;return 'Więcej ofert w oknie transferowym, +1 punkt.';}],['Zostaję i walczę',G=>{G.pend.pts+=2;return '+2 punkty za upór.';}]]},
 youth:{w:2,cond:(G)=>G.p.age<=21&&G.p.ovr>=50,t:'🎽 Powołanie do kadry młodzieżowej',x:'Selekcjoner powołuje Cię na zgrupowanie reprezentacji U-21.',o:[['Jadę!',G=>{G.pend.pts+=3;return '+3 punkty — świetne doświadczenie.';}]]}};
 // Short stories use the existing two-button event screen.
 const STORIES=[
+ ['gloveGrip','🧤 Rękawice bez logo','Na treningu testujesz rękawice, które kleją się nawet w deszczu. Producent pyta o opinię.','Zostań testerem','cash','Poćwicz chwyt mokrej piłki','train',G=>G.p.pos==='GK'],
+ ['gloveCam','📹 Kamera w siatce','Nagranie Twojej parady z wnętrza bramki rozchodzi się po sieci. Kibice chcą więcej.','Pokaż jak bronisz','fans','Sprzedaj licencję stacji','cash',G=>G.p.pos==='GK'],
+ ['gloveWall','🧱 Ostatni w murze','Na treningu wolnych jeden z obrońców zasłania Ci piłkę. Prosi o zamianę ról.','Przećwiczcie nowy układ','train','Zróbcie pokaz dla trybun','fans',G=>G.p.pos==='GK'],
+ ['gloveKid','🧢 Za duża czapka','Przed meczem młody bramkarz pożyczył Ci czapkę przeciw słońcu. Czeka po ostatnim gwizdku.','Oddaj mu też rękawice','fans','Poćwicz z nim wyjścia','train',G=>G.p.pos==='GK'],
+ ['gloveScout','📋 Notes z karnymi','Analityk zaznaczył kierunki strzałów wszystkich ligowych rywali. Został ostatni wolny wieczór.','Obejrzyj powtórki','train','Poprowadź płatny kurs','cash',G=>G.p.pos==='GK'],
+ ['gloveZero','🔐 Zamknięte na klucz','Po kolejnym czystym koncie ślusarz spod stadionu przynosi Ci ogromny klucz.','Podaruj klucz trybunom','fans','Wystąp w reklamie zakładu','cash',(G,S)=>G.p.pos==='GK'&&S.st.cs>=3],
  ['bus','🚌 Autobus uciekł','Autokar odjechał bez Ciebie. Pod stadionem czeka jeszcze grupa kibiców.','Pojedź z kibicami','fans','Wracaj z trenerem','train',G=>G.p.age<=21],
  ['boots','👟 Pierwsze korki','Trener z dzieciństwa znalazł Twoje pierwsze buty. Prosi o pomoc przy turnieju dzieci.','Poprowadź rozgrzewkę','fans','Zostań na trening techniki','train',G=>G.p.age<=23],
  ['school','🎓 Dwa egzaminy','W dniu szkolnego finału masz testy sprawnościowe. Obie drużyny liczą na Ciebie.','Zagraj dla szkoły','fans','Jedź na testy','train',G=>G.p.age<=19],
@@ -922,6 +975,18 @@ const STORIES=[
  ['parade','🚍 Otwarty autobus','Po zdobyciu mistrzostwa całe miasto świętuje. Sponsor i kibice mają dla Ciebie różne plany.','Jedź na paradę','fans','Pojedź na sesję zdjęciową','cash',(_,s)=>s.pos===1]
 ];
 const AGE_STORIES=[
+ [16,18,'chalk','🖍️ Linia z kredy','Przed turniejem zniknęły linie boczne. Gospodarz potrzebuje pomocy o szóstej rano.','Pomóż wyznaczyć boisko','fans','Weź płatny dyżur','cash'],
+ [16,18,'sibling','🎒 Plecak pełen piłek','Młodszy rocznik prosi, żeby pokazać im trening pierwszej drużyny. Masz tylko kwadrans.','Zagraj z nimi w dziadka','train','Rozdaj pamiątki','fans'],
+ [19,21,'station','🚉 Peron trzeci','Na dworcu spotykasz trenera juniorów. W teczce ma Twój pierwszy raport skauta.','Przeanalizuj dawne błędy','train','Opublikuj raport z komentarzem','fans'],
+ [19,21,'studio','🎧 Podkład pod rozgrzewkę','Kolega nagrał utwór z odgłosów szatni. Na końcu słychać Twój śmiech.','Udostępnij nagranie fanom','fans','Sprzedaj próbkę do reklamy','cash'],
+ [22,27,'snow','❄️ Pomarańczowa piłka','W nocy spadł śnieg. Drużyna czeka w hotelu, a boisko obok jest wolne.','Ćwicz równowagę','train','Zorganizuj bitwę na śnieżki','fans'],
+ [22,27,'tram','🚋 Tramwaj na stadion','Miasto szuka głosu do zapowiadania przystanku przy stadionie.','Nagraj płatny komunikat','cash','Pojedź z fanami na mecz','fans'],
+ [28,33,'board','🧲 Magnesy na tablicy','Przed odprawą ktoś zamienił magnesy na kapsle z podobiznami zawodników. Twój zniknął.','Narysuj swój ruch bez piłki','train','Ogłoś poszukiwania wśród fanów','fans'],
+ [28,33,'auction','🪑 Twoje miejsce w autokarze','Klub wymienia autokar. Na Twoim siedzeniu zostały podpisy całej drużyny.','Sprzedaj fotel kolekcjonerowi','cash','Oddaj na aukcję charytatywną','fans'],
+ [34,38,'archive','🗄️ Archiwum rywala','Dawny przeciwnik przysyła pendrive z Waszymi pojedynkami. Opisał każdy błąd.','Porównaj nagrania z dzisiejszą grą','train','Nagrajcie płatny komentarz','cash'],
+ [34,38,'patch','🪡 Naszywka z debiutu','Krawcowa znalazła herb z Twojej pierwszej koszulki. Może wszyć go w nową bluzę.','Pokaż ją kibicom','fans','Zaprojektuj płatną kolekcję retro','cash'],
+ [39,45,'radioOld','📻 Głos sprzed lat','Komentator Twojego debiutu prowadzi ostatnią audycję. Fragment meczu ma jeszcze na taśmie.','Zrób mu niespodziankę w studiu','fans','Nagraj płatny epilog','cash'],
+ [39,45,'dawn','🌅 Puste trybuny','O świcie otwierasz stadion razem z gospodarzem. Zaprasza Cię na ostatni obchód przed emeryturą.','Zróbcie wspólne zdjęcie dla fanów','fans','Przejdź trasę w rytmie rozgrzewki','train'],
  [16,18,"age16_0","🎤 Chrzest w szatni","Starszyzna każe Ci zaśpiewać przed całą drużyną. Kapitan pozwala wykupić się żonglerką.","Zaśpiewaj hymn klubu","fans","Pobij rekord kapitana","train"],
  [16,18,"age16_1","🧤 Za duże rękawice","Na szkolnym turnieju brakuje bramkarza. Z trybun wołają Twoje nazwisko.","Stań między słupkami","fans","Rozgrzej nowego bramkarza","train"],
  [16,18,"age16_2","🚲 Rower na trening","Codziennie dojeżdżasz przez las. Sklep rowerowy chce nakręcić reklamę na Twojej trasie.","Nagraj reklamę","cash","Zorganizuj wspólny przejazd","fans"],
@@ -988,6 +1053,8 @@ for(const [id,t,x,a,one,b,two,cond] of STORIES){
 }
 // One shared definition drives the offer, the next season's target and the keepsake.
 const PRIME={
+ primeGloves:{title:'🧤 Latający bramkarz',story:'Fotograf obiecuje Ci oprawione zdjęcie najlepszej parady. Daj mu z czego wybierać.',
+  when:p=>p.pos==='GK',goal:'Obroń co najmniej 5 strzałów w 6 meczach',target:6,count:m=>m.saves>=5,prize:'Zdjęcie parady sezonu'},
  primeNine:{title:'🎯 Dziewiątka na plecach',story:'Po ostatnim treningu kapitan podaje Ci koszulkę z dziewiątką. „Za ten numer płaci się golami”.',
   when:(p,s)=>p.pos==='ATT'&&s.st.g>=5,goal:'Strzel co najmniej 2 gole w 3 meczach',target:3,count:m=>m.g>=2,prize:'Koszulka z numerem 9'},
  primePass:{title:'🧭 Wszystko przez Ciebie',story:'Trener ściera z tablicy wszystkie strzałki. Zostawia tylko jedną. Prowadzi od Ciebie do napastnika.',
@@ -1099,7 +1166,7 @@ function ensureOffers(G,res){const P=G.p,C=G.clubs[G.cid];const have=new Set(res
   for(const c of pool){if(n>=3)break;res.push({cid:c.id,role:roleOf(P,c),sal:salaryOf(c,P,G.agent),yrs:rint(1,4),buy:!!(res[0]&&res[0].ct)});have.add(c.id);n++;}}
  return res;}
 function genOffersBase(G){const P=G.p,C0=G.clubs[G.cid];const cl=G.cy||0;if(C0.lg==='u17')return acadOffers(G);
- if(cl>1&&!G.wantOut){const st=G.S.st,rt=st.rn?st.rs/st.rn:6.5,perf=clamp(st.g/4+(rt-6.5)*3,0,8);const res=[{cid:C0.id,role:roleOf(P,C0),sal:salaryOf(C0,P,G.agent),yrs:cl-1,stay:true,ct:true}];
+ if(cl>1&&!G.wantOut){const st=G.S.st,rt=st.rn?st.rs/st.rn:6.5,perf=clamp((P.pos==='GK'?seasonImpact('GK',st)*.55:st.g)/4+(rt-6.5)*3,0,8);const res=[{cid:C0.id,role:roleOf(P,C0),sal:salaryOf(C0,P,G.agent),yrs:cl-1,stay:true,ct:true}];
   genOffers0(G).filter(o=>!o.stay).forEach(o=>{o.buy=true;res.push(o);});
   return res;}
  return genOffers0(G);}
@@ -1111,7 +1178,7 @@ function acadOffers(G){const P=G.p,C=G.clubs[G.cid],par=G.clubs.find(c=>c.lg!=='
  if(!res.length){const lw=G.clubs.filter(c=>c.lg!=='u17'&&LGBY[c.lg].c==='PL'&&c.s0<=P.ovr+2).sort((a,b)=>b.s0-a.s0)[0];if(lw)res.push({cid:lw.id,role:roleOf(P,lw),sal:salaryOf(lw,P,G.agent),yrs:2});}
  return res;}
 function genOffers0(G){const P=G.p,C=G.clubs[G.cid],S=G.S,st=S.st,rt=st.rn?st.rs/st.rn:6.5;
- const perf=clamp(st.g/4+(rt-6.5)*3,0,8)+(G.agent?2:0)+(G.wantOut?2:0);
+ const perf=clamp((P.pos==='GK'?seasonImpact('GK',st)*.55:st.g)/4+(rt-6.5)*3,0,8)+(G.agent?2:0)+(G.wantOut?2:0);
  const ct=LGBY[C.lg].t;let cands=G.clubs.filter(c=>{const L2=LGBY[c.lg],fr=L2.c!=='PL';if(c.lg==='sa'||c.id===C.id||c.s0>P.ovr+3+perf*.8||c.s0<P.ovr-12)return false;if(fr)return P.ovr>=66&&perf>=2.5&&ct>=8&&P.age>=18;if(Math.abs(L2.t-ct)>2)return false;return P.age<33||c.s0<=P.ovr+2;});
  cands.sort((a,b)=>b.s0-a.s0);const nO=perf>=5?2:perf>=2?1:0,top=cands.slice(0,nO),rest=shuffle(cands.slice(nO)).slice(0,(perf>=3?2:1)+(G.agent?1:0));
  const lower=G.clubs.filter(c=>c.lg!=='sa'&&c.id!==C.id&&c.s0<P.ovr-3&&c.s0>P.ovr-14&&!top.includes(c)&&!rest.includes(c));
@@ -1137,7 +1204,7 @@ function applyOffer(G,i){const o=G.offers[i];
  G.cy=o.yrs;if(o.tip)G.tipOn=true;G.cid=o.cid;G.offers=[];G.year++;G.p.age++;delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';}
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
-const careerScore=x=>Math.round((x.balls||0)*100+(x.titles||0)*12+(x.g||0)*.3+(x.a||0)*.15+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
+const careerScore=x=>Math.round((x.pos==='GK'?(x.clean||0)*.32+(x.saves||0)*.018:0)+(x.balls||0)*100+(x.titles||0)*12+(x.g||0)*.3+(x.a||0)*.15+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
 const SHOP=[
  ['car1','🚗','Używane auto',20000,.03],
  ['watch','⌚','Zegarek',90000,.04],
@@ -1181,7 +1248,7 @@ function farewellMatch(G){
  setGoalTimes(m,G.p.name,G.wcode,G.year);
  return m;
 }
-function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.phase='retired';G.career={pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
+function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.phase='retired';G.career={clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const sum=finishSeason(G,G.S,deferBallon);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,12);
@@ -1199,7 +1266,7 @@ function rivalSeason(G,sum){const R=G.rival,P=G.p;if(!R)return;const a=R.age;
  const q=clamp(R.ovr/Math.max(30,C.s0),.6,1.7),gr={ATT:.36,MID:.15,DEF:.04}[R.pos],ar={ATT:.18,MID:.3,DEF:.08}[R.pos];
  const g=Math.max(0,Math.round(mt*gr*q*(.7+rand()*.6))),as=Math.max(0,Math.round(mt*ar*q*(.7+rand()*.6)));R.g+=g;R.a+=as;
  const won=C.newPos===1;if(won)R.titles++;
- const my=sum.st.g*2+sum.st.a+P.ovr*.8+(sum.pos===1?6:0),his=g*2+as+R.ovr*.8+(won?6:0),beat=my>=his;if(beat)R.w++;else R.l++;
+ const my=(P.pos==='GK'?seasonImpact('GK',sum.st):sum.st.g*2+sum.st.a)+P.ovr*.8+(sum.pos===1?6:0),his=g*2+as+R.ovr*.8+(won?6:0),beat=my>=his;if(beat)R.w++;else R.l++;
  const club0=R.club;let moved=null;
  if(R.ovr>C.s0+4||R.club===G.clubs[G.cid].name){const nc=rivalPickClub(G,R.ovr+1,R.club);if(nc&&(nc.s0>C.s0-1||R.club===G.clubs[G.cid].name)){R.club=nc.name;moved='up';}}
  else if(R.ovr<C.s0-7){const nc=rivalPickClub(G,R.ovr,R.club);if(nc){R.club=nc.name;moved='down';}}

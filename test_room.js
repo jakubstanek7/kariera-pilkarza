@@ -145,7 +145,7 @@ async function largeRoom(){
       version++;world=structuredClone(w);return true;
     }
   };
-  const clients=Array.from({length:20},(_,i)=>client(db,'Player'+i,'Town'+String.fromCharCode(65+i),['ATT','MID','DEF'][i%3]));
+  const clients=Array.from({length:20},(_,i)=>client(db,'Player'+i,'Town'+String.fromCharCode(65+i),i>=18?'GK':['ATT','MID','DEF'][i%3]));
   await new Promise(setImmediate);
   assert.equal(world.players.length,20);
   assert.ok(conflicts>0);
@@ -172,10 +172,13 @@ async function largeRoom(){
       matches++;
       const games=seasons.map(s=>s.m[j]);
       assert.equal(new Set(games.map(g=>JSON.stringify([g.label,g.opp,g.gf,g.ga,g.pen,g.homeMinutes,g.awayMinutes]))).size,1);
-      const starters=games.filter(g=>g.min>=70).length;
+      const keepers=games.slice(18);
+      assert.ok(keepers.filter(g=>g.min>0).length<=1);
+      assert.ok(keepers.every(g=>g.g===0&&(!g.min||g.min===90&&Number.isInteger(g.saves))));
+      const starters=games.slice(0,18).filter(g=>g.min>=70).length;
       assert.ok(starters<=10);
       assert.ok(games.filter(g=>g.min>0&&g.min<70).length<=5);
-      assert.ok(games.reduce((n,g)=>n+g.min,0)<=900);
+      assert.ok(games.slice(0,18).reduce((n,g)=>n+g.min,0)<=900);
       assert.ok(games.reduce((n,g)=>n+g.g,0)<=m.gf);
       for(const [i,g] of games.entries()){
         if(i===0&&g.slot<5)assert.equal(g.min,0);
