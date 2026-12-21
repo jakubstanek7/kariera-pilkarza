@@ -522,7 +522,7 @@ function farewellCard(){
  <p>Na boisko wracają dawni koledzy. Ten pokazowy mecz nie zmienia statystyk kariery.</p>
  <details><summary>Składy na pożegnanie</summary><p><b>Przyjaciele</b> · ${esc([G.p.name,...m.team].join(', '))}</p>
  <p><b>Gwiazdy ligi</b> · ${esc(m.rivals.join(', '))}</p></details>
- <button class=btn data-a=farewell>▶ Obejrzyj mecz pożegnalny</button></div>`;
+ ${m.seen?`<p class=big2>${esc(m.me)} ${m.gf}:${m.ga} ${esc(m.opp)}</p><p>Twoje gole: ${m.g}</p>`:'<button class=btn data-a=farewell>▶ Obejrzyj mecz pożegnalny</button>'}</div>`;
 }
 function retScr(){
  const c=G.career,hist=G.hist||[],rank=legendRank();
@@ -863,7 +863,7 @@ function act(a,d,el){
    if(G.p.money<UI.bet)UI.bet=100;
    save();break;
  }
- case'farewell':if(G.phase==='retired'&&G.farewell&&!LIVE.on)liveStart(G.farewell,'🏟️ MECZ POŻEGNALNY','farewell');return;
+ case'farewell':if(G.phase==='retired'&&G.farewell&&!G.farewell.seen&&!LIVE.on)liveStart(G.farewell,'🏟️ MECZ POŻEGNALNY','farewell');return;
  case'scout':
    if(G.phase==='hub'&&scoutOptions(G).some(o=>o.cid===+d.cid)){G.scoutChoice=+d.cid;save();}
    break;
@@ -904,6 +904,26 @@ document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name
 
 // ===== SYMULACJA WAŻNYCH MECZÓW NA ŻYWO =====
 const LIVE={on:false,seen:{}};
+// These screens redraw too often for a click, so their buttons react on touch.
+// Closing waits for the whole tap, or it would also press a button underneath.
+function bindTaps(el,key,press,close){
+ const read=e=>e.target.closest('[data-'+key+']')?.dataset[key];
+ let armed=false;
+ el.addEventListener('pointerdown',e=>{
+  const v=read(e);armed=v==='close';
+  if(v&&!armed){e.preventDefault();press(v);}
+ });
+ el.addEventListener('click',e=>{
+  const v=read(e),keyboard=!e.detail;
+  if(v==='close'){if(armed||keyboard)close();}
+  else if(v&&keyboard)press(v);
+  armed=false;
+ });
+}
+function liveTap(v){
+ if(v==='nowait')syncGo(0);
+ else if(v==='skip'&&!LIVE.done)liveEnd();
+}
 function bigKind(m){if(!m)return null;const l=m.label||'';
  if(m.whistles)return '📢 GWIZDY TRYBUN · '+l;
  if(/— Finał$/.test(l))return /Liga Mistrzów/.test(l)?'⭐ FINAŁ LIGI MISTRZÓW':/Liga Europy/.test(l)?'🔶 FINAŁ LIGI EUROPY':/Liga Konferencji/.test(l)?'🔷 FINAŁ LIGI KONFERENCJI':/Mistrzostwa Świata/.test(l)?'🌍 FINAŁ MISTRZOSTW ŚWIATA':/^Euro \d/.test(l)?'🛡️ FINAŁ EURO':'🏆 FINAŁ — '+l.replace(/ — Finał$/,'');
@@ -985,7 +1005,7 @@ document.addEventListener('click',e=>{
 function liveTick(){const L=LIVE;if(!L.on)return clearInterval(L.tm);if(L.intro>0){L.intro--;liveRender();return;}L.min++;
  while(L.shown<L.ev.length&&L.ev[L.shown].min<=L.min){const e=L.ev[L.shown++];if(e.side==='h')L.h++;else L.a++;L.flash=8;}
  if(L.flash)L.flash--;if(L.min>=L.maxMin){liveEnd();return;}liveRender();}
-function liveEnd(){const L=LIVE;clearInterval(L.tm);L.intro=0;L.endT=Date.now();L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;
+function liveEnd(){const L=LIVE;clearInterval(L.tm);L.intro=0;L.min=L.maxMin;L.shown=L.ev.length;L.h=L.hs;L.a=L.as;
  if(finalPenalty(L.match)&&!L.match.shootout){
   if(L.shooting)return;
   L.shooting=true;
@@ -994,9 +1014,12 @@ function liveEnd(){const L=LIVE;clearInterval(L.tm);L.intro=0;L.endT=Date.now();
   return;
  }
  L.done=true;L.flash=0;liveRender();}
-function liveClose(){clearInterval(LIVE.kickTimer);LIVE.on=false;clearInterval(LIVE.tm);const el=document.getElementById('live');if(el)el.remove();}
-function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);
-  const lh=e=>{const b=e.target.closest('[data-l]');if(!b)return;e.preventDefault();if(b.dataset.l==='skip'){if(!LIVE.done)liveEnd();}else if(LIVE.done&&Date.now()-(LIVE.endT||0)>350)liveClose();};el.addEventListener('pointerdown',lh);el.addEventListener('click',lh);}
+function liveClose(){
+ if(!LIVE.done)return;
+ clearInterval(LIVE.kickTimer);LIVE.on=false;clearInterval(LIVE.tm);const el=document.getElementById('live');if(el)el.remove();
+ if(LIVE.match.comp==='F'&&!G.farewell.seen){G.farewell.seen=true;save();render();}
+}
+function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);bindTaps(el,'l',liveTap,liveClose);}
  if(L.shooting){el.dataset.m='kick';el.innerHTML=kickScreen();return;}
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
  const evs=L.ev.slice(0,L.shown).slice().reverse().map(e=>`<div class="le ${e.side}${(L.meHome?e.side==='h':e.side==='a')?' my':''}"><b>${e.min}'</b> ⚽ ${esc(e.who)}${e.as?` <small>(as. ${esc(e.as)})</small>`:''}</div>`).join('');
@@ -1485,7 +1508,7 @@ function syncListen(){if(MP.room&&!MP.liveL){MP.liveL=1;MP.room.on('live',d=>{if
 function syncWait(m,t,fr){syncListen();Object.assign(SYNC,{k:mkey(m),name:m.comp==='N'?G.S.myPL:G.S.myClubName||G.p.name,m,t,fr,t0:Date.now(),go:false,peers:new Set()});LIVE.on=true;
  const ping=()=>{try{MP.room.emit('live',{k:SYNC.k,uid:MP.uid,n:SYNC.name});}catch(e){}};ping();clearInterval(SYNC.iv);SYNC.iv=setInterval(()=>{if(SYNC.go)return clearInterval(SYNC.iv);ping();if(Date.now()-SYNC.t0>60000)syncGo(0);},2000);syncRender();}
 function syncGo(delay){if(SYNC.go)return;SYNC.go=true;clearInterval(SYNC.iv);syncRender();setTimeout(()=>{LIVE.on=false;liveStart(SYNC.m,SYNC.t,SYNC.k);},delay);}
-function syncRender(){let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-l]');if(!b)return;e.preventDefault();if(b.dataset.l==='nowait')syncGo(0);else if(b.dataset.l==='skip'){if(!LIVE.done)liveEnd();}else if(LIVE.done&&Date.now()-(LIVE.endT||0)>350)liveClose();});}
+function syncRender(){let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);bindTaps(el,'l',liveTap,liveClose);}
  el.dataset.m='';
  el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lbig style="font-size:34px">${SYNC.go?'RUSZAMY RAZEM!':'⏳ CZEKAMY NA KUMPLA'}</div><div class=lsub>${esc(SYNC.t)}</div><div class=lvs><b>${SYNC.fr.map(n=>(SYNC.peers&&SYNC.peers.has(n)?'✅ ':'⏳ ')+esc(n)).join('<br>')}</b></div>${SYNC.go?'<p class=lead>Mecz startuje u Was w tym samym momencie.</p>':`<p class=lead>Mecz obejrzycie razem, gdy kumpel też do niego dojdzie.</p><div class=wbn style="margin:14px auto;color:var(--go)">${cd(SYNC.t0+60000)}</div><div class=lbtn><button class="btn s" data-l=nowait>▶ Oglądaj bez czekania</button></div>`}</div></div>`;}
 
@@ -1542,7 +1565,7 @@ function ballonCard(){if(!UI.bw)return'';const p=ballonPending(),left=Math.max(0
 const RV={};
 function revealStart(y,top){Object.assign(RV,{on:true,y,top,i:0});revealRender();clearInterval(RV.tm);RV.tm=setInterval(()=>{RV.i++;revealRender();if(RV.i>=top.length)clearInterval(RV.tm);},1700);}
 function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(el)el.remove();return;}
- if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-r]');if(!b)return;e.preventDefault();if(b.dataset.r==='all'){RV.i=RV.top.length;clearInterval(RV.tm);revealRender();}else{RV.on=false;revealRender();publishBallon(G.sum);render();celebrateGold();}});}
+ if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',()=>{RV.i=RV.top.length;clearInterval(RV.tm);revealRender();},()=>{RV.on=false;revealRender();publishBallon(G.sum);render();celebrateGold();});}
  const n=RV.top.length,shown=RV.top.map((c,i)=>({c,place:i+1})).filter(x=>x.place>n-RV.i).sort((a,b)=>b.place-a.place),done=RV.i>=n,w=RV.top[0];
  el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lgt>🏆 Złota Piłka ${sy(RV.y)}</div><div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':'Odsłaniamy…'}</div>
  <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?'🏆':''}</div>`).join('')}</div>

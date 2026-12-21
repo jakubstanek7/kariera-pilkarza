@@ -123,6 +123,23 @@ act('farewell',{});
 assert.equal(LIVE.ev.length,G.farewell.gf+G.farewell.ga);
 assert.equal(LIVE.ev.filter(e=>e.who.includes('(TY)')).length,G.farewell.g);
 assert.equal(JSON.stringify(G.p.cs),before);
+// The farewell match plays once, then its card shows the result.
+const pageStub=document.getElementById;document.getElementById=()=>null;
+liveClose();assert.ok(LIVE.on);
+liveEnd();liveClose();
+assert.ok(!LIVE.on&&loadN(UI.slot).farewell.seen);
+assert.ok(!farewellCard().includes("data-a=farewell")&&farewellCard().includes(G.farewell.gf+":"+G.farewell.ga));
+act("farewell",{});assert.ok(!LIVE.on);
+// A tap that starts elsewhere never closes a screen, and closing waits for the click.
+const handlers={},log=[];
+bindTaps({addEventListener:(type,fn)=>handlers[type]=fn},"l",v=>log.push(v),()=>log.push("closed"));
+const tap=(type,l,detail=1)=>handlers[type]({detail,preventDefault:noop2,target:{closest:()=>l?{dataset:{l}}:null}});
+function noop2(){}
+tap("pointerdown","skip");tap("click","close");assert.equal(log.join(),"skip");
+tap("pointerdown","close");assert.equal(log.join(),"skip");
+tap("click","close");assert.equal(log.join(),"skip,closed");
+tap("click","close",0);tap("click","skip",0);assert.equal(log.join(),"skip,closed,closed,skip");
+document.getElementById=pageStub;
 const academy=newCareer('Junior','DEF',{},{acad:'Legia Warszawa'});
 assert.equal(rootsClub(academy).name,'Legia Warszawa');
 const players=['One','Two'].map((name,i)=>({name,club:'Al-Nassr',ovr:85,pos:'ATT',self:false}));
