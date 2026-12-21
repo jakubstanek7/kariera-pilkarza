@@ -447,6 +447,23 @@ body:has(.iosGuide){overflow:hidden}
 .kickerName{display:block;color:#ffda8b;font-size:21px;margin:16px 0;overflow-wrap:anywhere}
 @media(max-width:390px){.endStats span{font-size:11px}.endHero{padding:14px}.endTop{letter-spacing:.03em}.endScore{width:70px;height:70px}.endScore b{font-size:20px}}
 
-.posGrid.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.stylePreview{padding:10px 12px;margin:10px 0;background:#142c39;border-left:3px solid #ffc95c;border-radius:8px;font-size:14px}
-.stylePreview b{color:#ffda8b}
+/* Wybór pozycji: każdy rząd to linia na boisku */
+.posPick{position:relative;isolation:isolate;margin-top:8px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#091824}
+.posPick::before{content:"";position:absolute;z-index:1;left:0;top:0;width:136px;height:264px;pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='264' fill='none' stroke='%23fff' stroke-opacity='.38' stroke-width='1.5'%3E%3Cpath d='M8 8h120v248H8zM8 132h120M38 8v30h60V8M38 256v-30h60v30M56 38a14 14 0 0 0 24 0M56 226a14 14 0 0 1 24 0'/%3E%3Ccircle cx='68' cy='132' r='22'/%3E%3C/svg%3E") no-repeat}
+.posPick button{display:flex;align-items:stretch;width:100%;height:66px;padding:0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.posLine{flex:0 0 136px;display:flex;align-items:center;justify-content:space-evenly;padding:0 12px;background:#14614e}
+.posPick button:nth-child(even) .posLine{background:#125744}
+.posLine i{position:relative;z-index:2;width:11px;height:11px;border-radius:50%;background:#9cc4b8}
+.posText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 12px;border-top:1px solid var(--ln)}
+.posPick button:first-child .posText{border-top:0}
+.posText b{font-size:17px;line-height:1.2}
+.posText small{color:var(--mu);font-size:13px;line-height:1.25}
+.posPick button:hover .posText{background:#10283a}
+.posPick [aria-pressed=true] .posText,.posPick [aria-pressed=true]:hover .posText{background:#21453f}
+.posPick [aria-pressed=true] b{color:#a6ffcf}
+.posPick [aria-pressed=true] small{color:#c9ddd8}
+.posPick [aria-pressed=true] i{background:#fff}
+.posPick [aria-pressed=true] .me{width:22px;height:22px;background:#baff69;box-shadow:0 0 0 4px #baff6940}
+.posPick button:focus-visible{outline-offset:-3px}
+@media(max-width:350px){.posText{padding:0 8px;gap:0}.posText b{font-size:16px}.posText small{font-size:12px;line-height:1.2}}

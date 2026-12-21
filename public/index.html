@@ -457,9 +457,26 @@ body:has(.iosGuide){overflow:hidden}
 .kickerName{display:block;color:#ffda8b;font-size:21px;margin:16px 0;overflow-wrap:anywhere}
 @media(max-width:390px){.endStats span{font-size:11px}.endHero{padding:14px}.endTop{letter-spacing:.03em}.endScore{width:70px;height:70px}.endScore b{font-size:20px}}
 
-.posGrid.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.stylePreview{padding:10px 12px;margin:10px 0;background:#142c39;border-left:3px solid #ffc95c;border-radius:8px;font-size:14px}
-.stylePreview b{color:#ffda8b}
+/* Wybór pozycji: każdy rząd to linia na boisku */
+.posPick{position:relative;isolation:isolate;margin-top:8px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#091824}
+.posPick::before{content:"";position:absolute;z-index:1;left:0;top:0;width:136px;height:264px;pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='264' fill='none' stroke='%23fff' stroke-opacity='.38' stroke-width='1.5'%3E%3Cpath d='M8 8h120v248H8zM8 132h120M38 8v30h60V8M38 256v-30h60v30M56 38a14 14 0 0 0 24 0M56 226a14 14 0 0 1 24 0'/%3E%3Ccircle cx='68' cy='132' r='22'/%3E%3C/svg%3E") no-repeat}
+.posPick button{display:flex;align-items:stretch;width:100%;height:66px;padding:0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.posLine{flex:0 0 136px;display:flex;align-items:center;justify-content:space-evenly;padding:0 12px;background:#14614e}
+.posPick button:nth-child(even) .posLine{background:#125744}
+.posLine i{position:relative;z-index:2;width:11px;height:11px;border-radius:50%;background:#9cc4b8}
+.posText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 12px;border-top:1px solid var(--ln)}
+.posPick button:first-child .posText{border-top:0}
+.posText b{font-size:17px;line-height:1.2}
+.posText small{color:var(--mu);font-size:13px;line-height:1.25}
+.posPick button:hover .posText{background:#10283a}
+.posPick [aria-pressed=true] .posText,.posPick [aria-pressed=true]:hover .posText{background:#21453f}
+.posPick [aria-pressed=true] b{color:#a6ffcf}
+.posPick [aria-pressed=true] small{color:#c9ddd8}
+.posPick [aria-pressed=true] i{background:#fff}
+.posPick [aria-pressed=true] .me{width:22px;height:22px;background:#baff69;box-shadow:0 0 0 4px #baff6940}
+.posPick button:focus-visible{outline-offset:-3px}
+@media(max-width:350px){.posText{padding:0 8px;gap:0}.posText b{font-size:16px}.posText small{font-size:12px;line-height:1.2}}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -795,12 +812,19 @@ const GK_STYLES={...PLAY_STYLES,
  pas:['Rozgrywający','wygraną zespołu przy min. 2 zdobytych golach',(o,gf,ga)=>gf>=2&&gf>ga],
  sta:['Maratończyk','90 minut i min. 4 obrony',o=>o.min===90&&o.saves>=4]
 };
-function styleKey(p){
+const STYLE_AGE=28;
+const stylesFor=pos=>pos==='GK'?GK_STYLES:PLAY_STYLES;
+function leadingSkill(p){
  const keys=[...POS[p.pos].key,...Object.keys(PLAY_STYLES)];
  return keys.reduce((best,k)=>p.sk[k]>p.sk[best]?k:best);
 }
+// The style is chosen once and stays for the rest of the career.
+function lockStyle(p){
+ if(p.age<STYLE_AGE||p.styleSkill)return;
+ p.styleSkill=leadingSkill(p);
+}
 function playStyle(p){
- return (p.pos==='GK'?GK_STYLES:PLAY_STYLES)[styleKey(p)];
+ return stylesFor(p.pos)[p.styleSkill];
 }
 function keeperMatch(o,p,oppStr,gf,ga,rnd){
  const level=clamp((p.ovr-oppStr)/35,-.8,.9);
@@ -1298,14 +1322,10 @@ function naturalDev(P,services=[],elite=false,summary=null){const ch={},a=P.age;
  P.ovr=ovrOf(P.sk,P.pos);return ch;
 }
 const salaryOf=(c,P,agent)=>c.lg==='sa'?Math.round((5000000+Math.max(0,P.ovr-70)*800000)*(c.s0/85)):Math.round(3000*Math.exp((c.s0-35)/6.6)*clamp(1+(P.ovr-c.s0)/50,.6,1.6)*(agent?1.1:1)/100)*100;
-// The first option is the default for old saves and Turbo.
+// No plan before 22. The first option is the default for old saves and Turbo.
 function seasonPlan(G){
  const p=G.p;
- const skill=k=>skillsFor(p.pos).find(([id])=>id===k)[1];
- if(p.age<=21){
-  const options=POS[p.pos].key.map(k=>[k,skill(k)]);
-  return {stage:'🌱 Pierwszy skład',options,description:'Wybierz, co trenujesz. Za każde 600 minut na boisku zyskasz +1 do tej umiejętności, maksymalnie +2.'};
- }
+ if(p.age<=21)return null;
  if(p.age<=32)return {stage:'🎯 Cel sezonu',options:[['team','Drużyna'],['personal','Indywidualnie']],
   description:G.planChoice==='personal'?'Zdobądź ocenę co najmniej 7,5 w 5 meczach, żeby dostać 3 punkty rozwoju. Limit sezonu to 50 pkt.':'Zagraj w 8 wygranych meczach ligowych, żeby dostać premię w wysokości 20% pensji.'};
  return {stage:'🛡 Weteran',options:[['spd','Szybkość'],['sta','Kondycja'],['phy','Siła']],
@@ -1315,7 +1335,9 @@ function chosenPlan(G,plan){
  return plan.options.find(([id])=>id===G.planChoice)||plan.options[0];
 }
 function resolvePlan(G,S,sum){
- const p=G.p,plan=seasonPlan(G),[id,label]=chosenPlan(G,plan);
+ const p=G.p,plan=seasonPlan(G);
+ if(!plan)return;
+ const [id,label]=chosenPlan(G,plan);
  let message;
  if(id==='team'){
   const wins=S.m.filter(m=>m.comp==='L'&&m.min>0&&m.gf>m.ga).length;
@@ -1328,10 +1350,9 @@ function resolvePlan(G,S,sum){
   if(bonus){sum.pts.tot+=bonus;sum.pts.lines.push(['Indywidualny cel sezonu',bonus]);}
   message='Mecze z oceną 7,5 lub wyższą: '+games+' z wymaganych 5. '+(games>=5?(bonus?'+'+bonus+' pkt rozwoju.':'Osiągnięto limit 50 pkt.'):'');
  }else{
-  const youth=p.age<=21;
-  const gain=youth?Math.min(2,Math.floor(S.st.min/600),99-p.sk[id]):Math.min(2,Math.max(0,-sum.dev[id]));
+  const gain=Math.min(2,Math.max(0,-sum.dev[id]));
   p.sk[id]+=gain;sum.dev[id]+=gain;p.ovr=ovrOf(p.sk,p.pos);
-  message=youth?S.st.min+' min na boisku. '+label+' +'+gain+'.':label+' — ochrona przed spadkiem: '+gain+' pkt.';
+  message=label+' — ochrona przed spadkiem: '+gain+' pkt.';
  }
  sum.plan={stage:plan.stage,label,message};
 }
@@ -1421,7 +1442,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  wr('st'+G.year);G.stars.forEach(s=>ageStar(G,s));wb();
  G.pend={pts:sum.pts.tot,start:sum.pts.tot};
  G.sum=sum;return sum;}
-const TRAITS={snajper:['🎯 Snajper','+8% szansy na gola'],wizjoner:['🪄 Wizjoner','+10% szansy na asystę'],zelazny:['🛡 Żelazny','−30% ryzyka kontuzji'],derby:['🔥 Pan derbów','gole w derbach liczą się podwójnie'],lider:['👑 Lider','wyższe oceny meczowe'],wunder:['🌟 Wunderkind','+2 pkt przy rozwoju do 21 lat']};
+const TRAITS={snajper:['🎯 Snajper','+8% szansy na gola'],wizjoner:['🪄 Asystent','+10% szansy na asystę'],zelazny:['🛡 Żelazny','−30% ryzyka kontuzji'],derby:['🔥 Pan derbów','gole w derbach liczą się podwójnie'],lider:['👑 Lider','wyższe oceny meczowe'],wunder:['🌟 Wunderkind','+2 pkt przy rozwoju do 21 lat']};
 function makeNews(G,sum){const P=G.p,n=[],st=sum.st,nm=P.name.split(' ').slice(-1)[0];
  if(st.g>=25)n.push(pick([`„${nm} nie do zatrzymania!” — ${st.g} goli w sezonie`,`Snajper ${sum.club} rozbija bank: ${st.g} trafień`]));else if(st.g>=15)n.push(`${nm} z ${st.g} golami to największa nadzieja ${sum.club}`);
  if(sum.pos===1)n.push(pick([`Fetuje całe miasto! ${sum.club} mistrzem — ${sum.lg}`,`${sum.club} na szczycie. Kibice szaleją`]));
@@ -1752,7 +1773,7 @@ function applyOffer(G,i){const o=G.offers[i];
   G.lastBetrayal={club:old,loss:-fanChange(G.p,-(G.p.fans||0)*.1),year:G.year+1};
  }
  delete G.scoutChoice;
- G.cy=o.yrs;if(o.tip)G.tipOn=true;G.cid=o.cid;G.offers=[];G.year++;G.p.age++;delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';}
+ G.cy=o.yrs;if(o.tip)G.tipOn=true;G.cid=o.cid;G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';}
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 // Weights keep average careers level; strikers stay about 20 points ahead.
@@ -1782,6 +1803,7 @@ const SHOP=[
 // Return the original price once when continuing a career from the old shop.
 function upgradeShop(G){
  initTalent(G);
+ lockStyle(G.p);
  const removed={tr:60000,diet:40000,psy:50000,inv:500000,biz1:150000,biz2:400000,biz3:800000,biz4:2000000,biz5:6000000};
  G.items=G.items||{};
  for(const [id,price] of Object.entries(removed)){
@@ -2207,13 +2229,21 @@ function home(){const h=hofGet();return `<header class=hero>
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
  if(ex){const r=REGIONS[ex[1]],i=r.towns.indexOf(ex[0]),near=[];for(let d=1;d<=5;d++)near.push(r.towns[(i+d)%r.towns.length]);return '✅ '+ex[0]+' — '+r.n+'. Rywale z okolicy: '+near.join(', ')+'. Klub dostaniesz losowo.';}
  const sg=all.filter(([x])=>x.toLowerCase().startsWith(t.toLowerCase())).slice(0,5).map(([x])=>x);return sg.length?'Podpowiedzi: '+sg.join(', '):'Tej miejscowości nie mam na liście — wpiszę ją jako Twoje miasto, a okolicę dobiorę z wybranego regionu.';}
+const POS_LINE={ATT:3,MID:3,DEF:4,GK:1};
+function positionPicker(selected){
+ return `<div class=posPick role=group aria-label="Pozycja">${Object.keys(POS).map(k=>{
+  const skills=POS[k].key.map(id=>skillsFor(k).find(([key])=>key===id)[1]).join(', ');
+  const line=Array.from({length:POS_LINE[k]},(_,i)=>`<i${i===Math.floor(POS_LINE[k]/2)?' class=me':''}></i>`).join('');
+  return `<button data-a=pos data-k=${k} aria-pressed="${k===selected}"><span class=posLine aria-hidden=true>${line}</span><span class=posText><b>${POS[k].n}</b><small>${skills}</small></span></button>`;
+ }).join('')}</div>`;
+}
 function create(){const c=UI.cr,cu=custGet();return `<h2>Stwórz piłkarza</h2><div class=card><p class=mut>Imię i nazwisko</p><input id=nm value="${esc(c.name)}" maxlength=24 placeholder="np. Jan Kowalski"></div>
- <div class=card><p class=mut>Pozycja</p><div class="seg posGrid">${Object.keys(POS).map(k=>`<button class="${c.pos===k?'on':''}" data-a=pos data-k=${k}>${POS[k].n}</button>`).join('')}</div></div>
+ <div class=card><p class=mut>Pozycja</p>${positionPicker(c.pos)}</div>
  <div class=card><p class=mut>📍 Wpisz miasto lub wieś</p><input id=tw list=twl value="${esc(c.town||'')}" maxlength=30 placeholder="np. Trzcianka"><datalist id=twl>${[...new Set(Object.values(REGIONS).flatMap(r=>r.towns))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist><p class=mut id=twh style="margin-top:6px">${townHint(c.town||'')}</p></div>
  <div class=card id=academy ${c.code?"hidden":""}><p class=mut>🎓 Start w akademii — zacznij jako junior w drużynie U17 dużego klubu (liga CLJ U17). Od 17 lat możesz przejść do pierwszej drużyny.</p><select data-a=acad><option value=''>— nie, zaczynam w lokalnym klubie —</option>${ACAD.map(n=>`<option ${c.acad===n?'selected':''}>${n} U17</option>`).join('')}</select></div>
  <div class=card><p class=mut>Region — stąd pochodzą nazwy lokalnych klubów z niższych lig</p><select data-a=reg>${Object.entries(REGIONS).map(([k,r])=>`<option value=${k} ${k===c.region?'selected':''}>${r.n}</option>`).join('')}</select></div>
  <div class=card><p class=mut>🌍 Wpiszcie ten sam kod pokoju, żeby wylosować wspólny klub. Zostaw puste, żeby grać solo.</p><input id=wc value="${esc(c.code)}" maxlength=20 placeholder="kod świata, np. kasia-jakub"></div>
- <div class=card><p>Punkty startowe: <b>${c.left}</b></p>${stylePreview({pos:c.pos,sk:baseSkills(c.pos,c.ex)})}${skillsFor(c.pos).map(([k,n])=>{const sk=baseSkills(c.pos,c.ex);return `<div class=al><span>${n}</span><button data-a=cm data-k=${k}>−</button><div class=v>${sk[k]}</div><button data-a=cp data-k=${k}>+</button></div>`;}).join('')}<p class=mut>Start: 16 lat. Ocena początkowa ${ovrOf(baseSkills(c.pos,c.ex),c.pos)}.</p></div>
+ <div class=card><p>Punkty startowe: <b>${c.left}</b></p>${skillsFor(c.pos).map(([k,n])=>{const sk=baseSkills(c.pos,c.ex);return `<div class=al><span>${n}</span><button data-a=cm data-k=${k}>−</button><div class=v>${sk[k]}</div><button data-a=cp data-k=${k}>+</button></div>`;}).join('')}<p class=mut>Start: 16 lat. Ocena początkowa ${ovrOf(baseSkills(c.pos,c.ex),c.pos)}.</p></div>
  <button class=btn data-a=start>${c.code?"Przejdź do poczekalni":"Rozpocznij karierę"}</button><button class="btn s" data-a=home>Wróć</button>`;}
 function scoutCard(){
  const options=scoutOptions(G),choice=selectedScout(G,options);
@@ -2245,24 +2275,23 @@ function profileExtras(){
  <p>Fani zwiększają wpływy z reklam o ${Math.min(50,(p.fans||0)/20000).toFixed(1)}% podstawy.</p></details>
  ${G.lastBetrayal?.year===G.year?`<p class=mi>📢 Kibice ${esc(G.lastBetrayal.club)} nie wybaczyli transferu do rywala. Utraceni fani: ${G.lastBetrayal.loss}.</p>`:''}`;
 }
-function stylePreview(p){
- const key=styleKey(p),name=skillsFor(p.pos).find(([k])=>k===key)[1],style=playStyle(p);
- return `<div class=stylePreview><b>⚡ ${style[0]}</b> · ${name} ${p.sk[key]}<p class=mut>+0,2 do oceny za ${style[1]}.</p></div>`;
-}
-function styleCard(){
- const p=G.p;
- return `<details class=seasonPlan><summary>⚡ Styl gry · <b>${playStyle(p)[0]}</b></summary>
- ${stylePreview(p)}<p class=mut>Decyduje najwyższa umiejętność. Przy remisie pierwszeństwo ma cecha kluczowa dla pozycji.</p></details>`;
+// Earned traits, plus the career style once it unlocks.
+function traitBadges(p){
+ const names=(p.traits||[]).map(t=>TRAITS[t][0]),style=playStyle(p);
+ if(style)names.push('⚡ '+style[0]);
+ return names.length?`<p>${names.map(n=>`<span class=bd>${n}</span>`).join('')}</p>`:'';
 }
 function planCard(){
- const plan=seasonPlan(G),[selected]=chosenPlan(G,plan);
+ const plan=seasonPlan(G);
+ if(!plan)return '';
+ const [selected]=chosenPlan(G,plan);
  return `<div class="seasonPlan"><h3>${plan.stage}</h3>
  <div class=seg>${plan.options.map(([id,text])=>`<button data-a=plan data-k="${id}" class="${selected===id?'on':''}" aria-pressed="${selected===id}">${text}</button>`).join('')}</div>
  <p class=mut>${plan.description}</p></div>`;
 }
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${(P.traits||[]).length?`<p>${P.traits.map(t=>`<span class=bd>${TRAITS[t][0]}</span>`).join('')}</p>`:''}${profileExtras()}${styleCard()}${planCard()}${scoutCard()}${primeCard(G.primeGoal)}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
+ ${traitBadges(P)}${profileExtras()}${planCard()}${scoutCard()}${primeCard(G.primeGoal)}<button class=btn data-a=play>${mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon'}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}${P.age>=33?`<button class="btn s" data-a=retire>Zakończ karierę</button>`:''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button></div>${stats()}`;}
 function playReport(m){
  const plays=m.plays||m.stops;
  if(!plays?.length)return '';
@@ -2284,7 +2313,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${scoutReport(s.scout)}
  ${s.prime?primeCard(s.prime.id,null,s.prime):''}
  ${s.plan?`<div class=card><h3>${esc(s.plan.stage)} · ${esc(s.plan.label)}</h3><p>${esc(s.plan.message)}</p></div>`:''}
- <div class=card><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||playStyle(G.p)[0]} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
+ <div class=card><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
  ${awards.length?`<div class=card><h3>Trofea i nagrody</h3>${awards.map(t=>`<span class=bd>${tIcon(t.t,t.i)} ${t.t}</span>`).join('')}</div>`:''}
  ${s.ballon.pending?ballonCard():''}${announced&&s.ballon.rank<=10&&s.ovr1>=70?`<div class=card><h3>Plebiscyt Złotej Piłki</h3>${s.ballon.top.slice(0,5).map((c,i)=>`<p class="${c.you?'pl':''}">${i+1}. ${esc(c.name)} <span class=mut>${c.club}</span></p>`).join('')}${s.ballon.rank>5?`<p class=pl>${s.ballon.rank}. ${G.p.name}</p>`:''}</div>`:''}
  ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
@@ -2324,7 +2353,7 @@ function eliteInfo(P){
  <p>Wybitny sezon to 43 punkty lub 36 punktów i zwycięstwo w lidze, europejskim pucharze albo turnieju kadry.</p>
  ${P.pos==='GK'?`<p>🧤 Złota Piłka dla bramkarza wymaga co najmniej 86 OVR, ligi na poziomie 9 lub wyższym, ${k.minutes} minut, ${k.clean} czystych kont, ${k.saves} obron i średniej ${k.avg.toFixed(2).replace('.',',')}. Nadal musisz pokonać rywali w głosowaniu.</p>`:'<p>Przy 86–89 OVR możesz wygrać Złotą Piłkę od 36 punktów, a przy 90+ od 22.</p>'}</details>`;
 }
-function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrOf(A.sk,P.pos)}</b> <small class=${ovrOf(A.sk,P.pos)>P.ovr?'pl':'mut'}>(${ovrOf(A.sk,P.pos)-P.ovr>=0?'+':''}${ovrOf(A.sk,P.pos)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${stylePreview({pos:P.pos,sk:A.sk})}${eliteInfo(P)}
+function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrOf(A.sk,P.pos)}</b> <small class=${ovrOf(A.sk,P.pos)>P.ovr?'pl':'mut'}>(${ovrOf(A.sk,P.pos)-P.ovr>=0?'+':''}${ovrOf(A.sk,P.pos)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
  <button class="btn s" data-a=aauto>🪄 Rozdaj automatycznie</button><button class=btn data-a=adone>Zatwierdź</button>`;}
 function transferPlace(club,year){
@@ -2693,7 +2722,7 @@ function act(a,d,el){
  case'scout':
    if(G.phase==='hub'&&scoutOptions(G).some(o=>o.cid===+d.cid)){G.scoutChoice=+d.cid;save();}
    break;
- case'plan':if(G.phase==='hub'&&seasonPlan(G).options.some(([id])=>id===d.k)){G.planChoice=d.k;save();}break;
+ case'plan':if(G.phase==='hub'&&seasonPlan(G)?.options.some(([id])=>id===d.k)){G.planChoice=d.k;save();}break;
  case'play':if(G.p.age>=45){retire(G);hofAdd(G.career);mpPublish(true);mpPresence();UI.sub=null;save();break;}if(mpWait()){UI.toast='Poczekaj na '+mpWait().name;render();setTimeout(()=>{UI.toast='';render();},2500);break;}UI.waitT=0;seasonAction(beginSeason);break;
  case'skip':{const nb=nextBig(UI.play.i);if(nb>=0){UI.play.i=nb;}else{UI.play.i=G.S.m.length;clearInterval(UI.tm);}break;}
  case'sum':return seasonAction(async()=>{await autoFinals();toSummary();});
@@ -2711,7 +2740,8 @@ function act(a,d,el){
  case'am':{const A=UI.al;if(A.sk[d.k]>G.p.sk[d.k]){A.sk[d.k]--;A.pts+=costOf(A.sk[d.k]);}break;}
  case'aauto':{const P={pos:G.p.pos,sk:{...UI.al.sk},ovr:0};UI.al.pts=autoAlloc(P,UI.al.pts);UI.al.sk=P.sk;break;}
  case'adone':{G.p.sk=UI.al.sk;G.p.ovr=ovrOf(G.p.sk,G.p.pos);G.p.peak=Math.max(G.p.peak,G.p.ovr);G.offers=genOffers(G);G.phase='offers';save();break;}
- case'pickoff':{const bonus=G.offers[+d.i].signBonus;applyOffer(G,+d.i);if(bonus)lobbyNotice('Premia za podpis +'+walletE(bonus));UI.sub=null;save();mpPublish();mpPresence();break;}
+ case'pickoff':{const bonus=G.offers[+d.i].signBonus,hadStyle=G.p.styleSkill;applyOffer(G,+d.i);
+  const style=playStyle(G.p);if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');if(bonus)lobbyNotice('Premia za podpis +'+walletE(bonus));UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
  case'retire':retire(G);recordActivity();hofAdd(G.career);mpPublish(true);mpPresence();UI.sub=null;save();break;
  case'tbcfg':UI.sub='tbcfg';break;case'tbn':UI.tb.n=+d.n;break;

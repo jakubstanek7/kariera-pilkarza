@@ -28,12 +28,52 @@ assert.deepEqual(original,G.clubs);
 assert.equal(original.filter(c=>c.lg==='sa').length,12);
 UI.screen='game';
 assert.ok(!/data-a=xfer|data-a=xcut/.test(hub()));
-assert.ok(!styleCard().includes('data-a=style'));
+// Nothing reveals the coming style before it unlocks.
+const styleNames=pos=>Object.values(stylesFor(pos)).map(x=>x[0]);
+assert.ok(!styleNames('ATT').some(n=>hub().includes(n)||create().includes(n)));
+assert.ok(!hub().includes('Styl gry'));
+assert.equal((create().match(/data-a=pos/g)||[]).length,4);
+assert.equal((create().match(/data-a=pos[^>]*aria-pressed="true"/g)||[]).length,1);
+// No style and no rating bonus before 28.
+assert.equal(G.p.styleSkill,undefined);
+G.S=runSeason(G);
+assert.ok(!G.S.m.some(m=>m.style)&&!G.S.st.styleGames);
+G.S=null;
+// The 28th birthday picks the leading skill, and later changes do not replace it.
+const veteran=newCareer('Jan','MID',{},{});
+veteran.p.age=26;veteran.p.sk.pas=80;
+const nextYear=()=>{veteran.offers=[{cid:veteran.cid,yrs:1}];applyOffer(veteran,0);};
+nextYear();
+assert.equal(veteran.p.age,27);assert.equal(playStyle(veteran.p),undefined);
+nextYear();
+assert.equal(playStyle(veteran.p)[0],'Wizjoner');
+veteran.p.sk.sho=99;
+for(let i=0;i<8;i++)nextYear();
+assert.equal(playStyle(veteran.p)[0],'Wizjoner');
+upgradeShop(veteran);
+assert.equal(playStyle(JSON.parse(JSON.stringify(veteran)).p)[0],'Wizjoner');
+// The season gives the bonus, and choosing a contract at 28 announces the style once.
+veteran.S=runSeason(veteran);
+assert.equal(veteran.S.st.styleName,'Wizjoner');
+veteran.p.age=27;const kept=veteran.p.styleSkill;delete veteran.p.styleSkill;
+{const saved=G;G=veteran;UI.al={pts:5,sk:{...veteran.p.sk},start:5};
+ assert.ok(!styleNames('MID').some(n=>allocScr().includes(n)||hub().includes(n)));
+ G=saved;UI.al=null;}
+veteran.p.styleSkill=kept;
+const live=G;G=newCareer('Ola','DEF',{},{});G.p.age=27;UI.celeb=[];
+for(let i=0;i<2;i++){G.phase='offers';G.offers=[{cid:G.cid,yrs:1}];act('pickoff',{i:0});}
+assert.equal(UI.celeb.filter(c=>c.t==='Twój styl: Ściana').length,1);
+G.p.traits=['wizjoner'];
+assert.ok(hub().includes('<span class=bd>🪄 Asystent</span><span class=bd>⚡ Ściana</span>'));
+// Saves already past 28 get their style on resume.
+delete G.p.styleSkill;upgradeShop(G);
+assert.equal(playStyle(G.p)[0],'Ściana');
+UI.celeb=[];G=live;
 for(const pos of Object.keys(POS)){
- const p={age:16,pos,style:1,sk:baseSkills(pos,{})};
- assert.equal(styleKey(p),POS[pos].key[0]);
- for(const [key,style] of Object.entries(pos==='GK'?GK_STYLES:PLAY_STYLES)){
-  p.sk[key]=90;
+ const p={age:28,pos,style:1,sk:baseSkills(pos,{})};
+ assert.equal(leadingSkill(p),POS[pos].key[0]);
+ for(const [key,style] of Object.entries(stylesFor(pos))){
+  p.sk[key]=90;delete p.styleSkill;lockStyle(p);
   assert.equal(playStyle(p)[0],style[0]);
   assert.ok(playStyle(p)[2]({a:1,g:1,min:90,cs:true,r:8,saves:5},2,0));
   assert.ok(!playStyle(p)[2]({a:0,g:0,min:20,cs:false,r:6,saves:0},0,1));

@@ -13,14 +13,22 @@ G=newCareer('Player','MID',{},{town:'Trzcianka',sharedStart:true,code:'stages'})
 assert.ok(clubOf().rks);
 assert.equal(squad(G,clubOf()).filter(p=>p.name==='Jan Felsmann'&&p.pos==='MID').length,1);
 UI.screen='game';
-act('plan',{k:'pas'});
-assert.equal(loadN(UI.slot).planChoice,'pas');
+// Under 22 there is nothing to choose and no extra training points.
+for(const age of [16,21]){
+ G.p.age=age;
+ assert.equal(seasonPlan(G),null);
+ assert.equal(planCard(),'');
+ act('plan',{k:'pas'});
+ assert.equal(G.planChoice,undefined);
+}
 const sample={sal0:1000,sal:1000,pts:{tot:49,lines:[]},dev:{pas:0,sta:-3}};
 const games=Array.from({length:8},()=>({comp:'L',min:80,gf:1,ga:0,r:7.5}));
-const start=G.p.sk.pas;
-G.p.age=21;
-resolvePlan(G,{st:{min:1199}},sample);
-assert.equal(G.p.sk.pas,start+1);
+const start=JSON.stringify(G.p.sk);
+G.p.age=21;G.planChoice='pas';
+resolvePlan(G,{st:{min:3000}},sample);
+assert.equal(JSON.stringify(G.p.sk),start);
+assert.equal(sample.plan,undefined);
+delete G.planChoice;
 G.p.age=22;
 resolvePlan(G,{m:games},sample);
 assert.equal(sample.planBonus,200);

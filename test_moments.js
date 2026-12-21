@@ -141,7 +141,7 @@ for(let k=0;k<3;k++){
 G=newCareer('Jan','GK',{sho:10,def:5},{});
 UI.cr.pos='GK';
 assert.ok(create().includes('Bramkarz')&&create().includes('Refleks'));
-assert.ok(hub().includes('Kot'));
+assert.ok(!hub().includes('⚡'));
 G.S=runSeason(G);
 UI.play={i:G.S.m.length};
 assert.ok(playScr().includes('obrony'));
@@ -149,8 +149,6 @@ const keeperSum=finishFlow(G);
 assert.ok(sumScr().includes('czyste konta'));
 assert.ok(keeperSum.st.saves>0&&keeperSum.st.g===0);
 assert.ok(keeperSum.pts.lines.some(([t])=>t.startsWith('Obrony')));
-UI.al={sk:{...G.p.sk,def:95},pts:0};
-assert.ok(allocScr().includes('Ściana'));
 retire(G);
 assert.ok(retScr().includes('Obrony'));
 assert.ok(careerScore(G.career)>careerScore({...G.career,saves:0,clean:0}));
