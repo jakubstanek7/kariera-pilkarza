@@ -290,6 +290,7 @@ const finishOptions={
  ATT:[['↖ Lewy róg'],['↑ Środek'],['↗ Prawy róg']],
  GK:[['Rzuć się w lewo'],['Zostań na środku'],['Rzuć się w prawo']]
 };
+const VAR_UPHELD=.6;
 function finalSequence(lineup,team,opponent,key,choices){
  const log=[];
  const pickRole=(club,pos)=>{
@@ -300,9 +301,9 @@ function finalSequence(lineup,team,opponent,key,choices){
  let attack=team,role=pickRole(team,'DEF')?'DEF':outlet(team),passer=null,shot=null,direction;
  if(!role){attack=opponent;role=outlet(attack)||'GK';}
  const finish=(goal,save=null)=>{
-  const offside=!!(goal&&passer&&seeded(key+'|VAR')()<.09);
-  if(offside){goal=0;log.push('VAR · spalony');}
-  return {goal,offside,team:attack,scorer:goal?shot:null,assist:goal?passer:null,save,log,action:log.join(' → '),pos:shot?.pos};
+  const reviewed=!!goal,denied=reviewed&&seeded(key+'|VAR')()>=VAR_UPHELD;
+  if(denied){goal=0;log.push('VAR · gol anulowany');}
+  return {goal,reviewed,denied,team:attack,scorer:goal?shot:null,assist:goal?passer:null,save,log,action:log.join(' → '),pos:shot?.pos};
  };
  for(let i=0;i<5;i++){
   const club=role==='GK'?(attack===team?opponent:team):attack;

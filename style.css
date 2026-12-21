@@ -599,17 +599,20 @@ body:has(.iosGuide){overflow:hidden}
 .wStakes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px auto}
 .wStakes button[aria-pressed=true]{background:#f8cf78;color:#212111}
 .careerFilm,.videoReview{position:fixed;inset:0;z-index:500;display:grid;place-items:center;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(ellipse at 50% 105%,#376a55 0,#112435 43%,#050910 80%)}
-.filmLights{position:absolute;inset:0;background:linear-gradient(115deg,transparent 14%,#ffeaac25 21%,transparent 34%),linear-gradient(-115deg,transparent 14%,#ffeaac25 21%,transparent 34%);animation:floodlights 5s ease-in-out infinite alternate}
-.filmFrames article{position:absolute;inset:0;display:grid;place-content:center;padding:20px;opacity:0;animation:filmScene 2.35s ease both}
+.careerFilm canvas{position:absolute;inset:0;width:100%;height:100%}
+.filmFrames article{position:absolute;left:0;right:0;bottom:max(84px,12%);padding:0 18px;opacity:0;transform:translateY(26px) scale(.94);transition:opacity .28s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+html:has(.careerFilm){overflow:hidden}
+.filmFrames .on{opacity:1;transform:none}
+.filmStats{position:absolute;top:max(14px,env(safe-area-inset-top));display:flex;gap:26px}
+.filmStats b{display:block;font-size:24px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.filmStats span{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#cfdcec}
+.le.off{opacity:.7}.le em{display:block;margin-top:3px;font-size:11px;font-style:normal;font-weight:800;color:#7fe9b9}.le.off em{color:#ff9a9a}
 .careerFilm small,.videoReview small{font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#ffda8b}
-.careerFilm h1{font-size:clamp(31px,9vw,88px);line-height:1.06;color:#fff5cb;margin:18px 0;overflow-wrap:anywhere;text-shadow:0 10px 38px #000}
-.careerFilm p{font-size:clamp(14px,3vw,24px)}
-.careerFilm .btn{position:absolute;bottom:10%;width:auto;padding:12px 25px}
-.filmTrack{position:absolute;top:10%;width:min(70%,600px);height:3px;background:#ffffff25}
-.filmTrack i{display:block;height:100%;background:#ffdf8a;transform-origin:left;animation:filmBar linear both}
-@keyframes filmScene{0%{opacity:0;transform:translateY(12px) scale(.93)}16%,84%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
-@keyframes floodlights{to{transform:scale(1.35);opacity:.5}}
-@keyframes filmBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.careerFilm h1{font-size:clamp(30px,9.4vw,54px);line-height:1.05;color:#fff5cb;margin:6px 0;overflow-wrap:anywhere;text-shadow:0 3px 0 #0008,0 8px 30px #000}
+.careerFilm .last h1{font-size:clamp(36px,11.5vw,72px);background:linear-gradient(#fffbe3,#ffcf5c 60%,#e09a2c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 14px #000)}
+.careerFilm p{margin:0;font-size:clamp(14px,3vw,20px);font-weight:700;text-shadow:0 2px 10px #000}
+.careerFilm .btn{position:absolute;bottom:max(18px,3%);width:auto;margin:0;padding:11px 24px;background:#0a1424b0;border:1px solid #ffffff40;color:#fff}
+.careerFilm.ending .btn{background:linear-gradient(#ffe9a3,#f0b13d);border-color:#fff3c8;color:#2b1c02}
 .videoReview{background:#020c12ef;animation:reviewFade 3.3s both}
 .videoReview>div{width:min(90%,420px);display:grid;gap:18px}
 .reviewPitch{height:170px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#144b41 0 10%,#185447 10% 20%);border:1px solid #aacdc2;border-radius:10px}
@@ -624,7 +627,7 @@ body:has(.iosGuide){overflow:hidden}
 @keyframes reviewText{to{opacity:0}}
 @keyframes reviewVerdict{from{opacity:0}to{opacity:1}}
 @keyframes checkLine{from{left:0}45%{left:95%}to{left:60%}}
-@media(prefers-reduced-motion:reduce){.filmLights,.reviewPitch:after,.videoReview{animation:none}.filmFrames article{transform:none!important}}
+@media(prefers-reduced-motion:reduce){.reviewPitch:after,.videoReview{animation:none}.filmFrames article{transition:none}}
 
 .lv.intro.decadeGala{background:radial-gradient(ellipse at 50% 0,#624728 0,#20182c 45%,#080d19 90%)}
 .decadeGala .lgt{font-size:clamp(16px,4vw,22px);letter-spacing:.04em;color:#ffe1a3}
