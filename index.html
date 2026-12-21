@@ -312,34 +312,100 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 .theme3{--light:#83e7ff;--shade:#095692}
 .theme4{--light:#ff9e67;--shade:#9c271b}
 .theme5{--light:#c2b2ff;--shade:#44308a}
+.theme6{--light:#ffe08a;--shade:#0c6b3c}
 .card.casino{background:radial-gradient(ellipse at 50% 36%,var(--shade),transparent 62%),repeating-linear-gradient(130deg,#ffffff04 0 1px,transparent 1px 14px),#090f20;border:1px solid var(--light);box-shadow:inset 0 0 24px #ffffff08,0 12px 38px #0005;padding:clamp(10px,3.8vw,22px)}
 .casino h3{display:flex;align-items:center;gap:14px;color:var(--light);letter-spacing:.25em;margin:4px 0 14px}
 .casino h3:before,.casino h3:after{content:'';flex:1;background:radial-gradient(circle,var(--light) 1.5px,transparent 2px) center/12px 100%;height:8px}
-.games,.bets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.games{grid-template-columns:repeat(3,minmax(0,1fr))}
-.games button,.bets button,.allIn{font:700 clamp(12px,3.3vw,15px) system-ui;color:#e3edf6;background:#070c1eaa;border:1px solid #ffffff26;border-radius:11px;padding:11px 1px;cursor:pointer}
-.games button{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 0;background:linear-gradient(125deg,var(--shade),#0b1124 85%)}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.games button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font:700 clamp(12px,3.3vw,15px) system-ui;color:#e3edf6;border:1px solid #ffffff26;border-radius:11px;padding:6px 2px;cursor:pointer;background:linear-gradient(125deg,var(--shade),#0b1124 85%)}
+.games .theme6{grid-column:1/-1;font-size:18px;min-height:54px}
+.games small{font-size:12px;color:var(--light)}
 .games span{font-size:clamp(17px,4.7vw,23px)}
-.games [aria-pressed=true],.bets [aria-pressed=true]{color:#091626;background:var(--light);border-color:transparent;box-shadow:0 2px 14px #0004}
-.bets button:disabled,.allIn:disabled{opacity:.42;cursor:default}
-.marquee{font-size:clamp(30px,8vw,44px);color:white;text-shadow:0 0 20px var(--light);margin:18px 0 14px}
-.marquee i{color:var(--light)}
-.payline{display:inline-block;border:1px solid #ffffff20;background:#080b1c88;padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700;color:var(--light);margin-top:8px}
-.allIn{width:100%;display:flex;justify-content:center;align-items:center;gap:10px;background:#351929;border-color:#ad536d;color:#ffafbb;letter-spacing:.1em}
-.allIn span{letter-spacing:0;font-weight:500}
-.allIn[aria-pressed=true]{background:#ffadba;color:#360e1b}
-.risk{font-size:13px;color:#ffb6be;margin:9px 0;font-weight:600}
+.games [aria-pressed=true]{color:#091626;background:var(--light);border-color:transparent;box-shadow:0 2px 14px #0004}
+.games [aria-pressed=true] small{color:inherit}
+.marquee{font-size:clamp(28px,7.4vw,42px);color:#fff;text-shadow:0 0 20px var(--light);margin:16px 0 12px}
+.marquee i{color:var(--light);font-size:.7em}
 .reels{--size:clamp(74px,21vw,116px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;border-radius:20px;background:#070d19;border:2px solid var(--light);box-shadow:0 0 20px #0005}
 .reels>div{height:var(--size);overflow:hidden;border-radius:11px;background:linear-gradient(#b8b2c4,#fffdf1 26% 74%,#c2bbcb)}
 .reels span{height:var(--size);display:grid;place-items:center;font-size:calc(var(--size)*.57);line-height:1}
-.spinning>div>div{animation:rollReel calc(.65s + var(--i)*.22s) cubic-bezier(.15,.55,.3,1) both}
+.spinning>div>div{animation:rollReel calc(.65s + var(--i)*.22s) cubic-bezier(.15,.55,.3,1) var(--lag,0s) both}
 @keyframes rollReel{0%{transform:translateY(0)}40%{filter:blur(3px)}100%{transform:translateY(calc(-6 * var(--size)))}}
-.outcome{font-size:17px;font-weight:800;margin-top:14px;overflow-wrap:anywhere}.outcome small{font-weight:500;margin-right:6px}
-.outcome.won{color:var(--light);animation:pop .4s}
-.casino .mut{font-size:13px;line-height:1.55}
-.bets{margin:10px 0 6px}
-.casino .btn.g{margin-bottom:2px;background:linear-gradient(110deg,#fff1ad,#ffbc4c);font-size:18px}
-@media(max-width:440px){.bets{grid-template-columns:repeat(2,1fr)}.hero svg{right:-5%;width:41%}}
+.outcome{display:grid;align-content:center;gap:2px;min-height:86px;margin:12px 0;padding:9px 12px;border-radius:14px;background:#050a17b0;border:1px solid #ffffff1c;overflow-wrap:anywhere;font-size:14px;color:#cbd6e4}
+.outcome strong{font-size:26px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+.outcome small{font-size:15px;font-weight:700;color:#e9f0f8}
+.outcome.won{border-color:#5cf0a4;background:#0d3d28}.outcome.won strong{color:#7dffb9;animation:pop .4s}
+.outcome.lost{border-color:#a3485a}.outcome.lost strong{color:#ff9fac}
+.stakeBox{padding:12px;border-radius:16px;background:#050a17b0;border:1px solid #ffffff1c}
+.stakeSum{display:flex;justify-content:space-between;align-items:end;text-align:left;gap:10px;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.stakeSum span+span{text-align:right}
+.stakeSum small{display:block;font-size:12px;font-weight:600;color:#b9c7d6}
+.stakeSum strong{font-size:clamp(23px,6.6vw,31px);line-height:1.15;color:var(--light);overflow-wrap:anywhere}
+.stakeSum b{font-size:15px;color:#e3edf6}
+.tokens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;justify-items:center}
+.token{--c:#3f6fd8;width:min(100%,64px);aspect-ratio:1;border-radius:50%;border:4px dashed #fff;background:radial-gradient(circle,var(--c) 57%,color-mix(in srgb,var(--c) 72%,#000) 59%);background-clip:border-box;color:#fff;font:800 clamp(10.5px,2.9vw,13px)/1.05 system-ui;padding:0 3px;cursor:pointer;box-shadow:0 4px 9px #0008;text-shadow:0 1px 2px #000a}
+.t1{--c:#1d8f56}.t2{--c:#c22f3c}.t3{--c:#7a40bd}.t4{--c:#b9791a}
+.token[aria-pressed=true]{outline:3px solid var(--light);outline-offset:3px;transform:translateY(-3px)}
+.token:active:not(:disabled){transform:scale(.93)}
+.token:disabled{opacity:.32;cursor:default}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:12px}
+.tools button,.tokenAll{min-height:44px;font:700 13px system-ui;color:#e3edf6;background:#17233a;border:1px solid #ffffff2b;border-radius:11px;padding:4px 3px;cursor:pointer}
+.tools .all,.tokenAll{background:#5a1a31;border-color:#c55f7c;color:#ffd0d8}
+.tools button:disabled,.tokenAll:disabled{opacity:.4;cursor:default}
+.risk{font-size:14px;color:#ffb6be;margin:10px 0 0;font-weight:700}
+.payRows{margin:12px 0;border:1px solid #ffffff1c;border-radius:14px;overflow:hidden;text-align:left;font-size:14px}
+.payRows>div{display:grid;grid-template-columns:minmax(0,1fr) 54px 96px;gap:8px;align-items:center;padding:9px 12px;background:#050a17b0}
+.payRows>div+div{border-top:1px solid #ffffff14}
+.payRows>div:first-child{padding:6px 12px;font-size:12px;color:#b9c7d6;background:#0b1326}
+.payRows span+span,.payRows strong{text-align:right}
+.payRows strong{color:var(--light);font-size:16px}.payRows strong small{display:block;font-size:12px;color:#e3edf6}
+.payRows .hit{background:#0d3d28}
+.casino .mut{font-size:13px;line-height:1.55;margin-bottom:0}
+.casino .play{position:sticky;bottom:82px;z-index:3;margin:12px 0 2px;min-height:54px;background:linear-gradient(110deg,#fff1ad,#ffbc4c);font-size:18px;box-shadow:0 8px 24px #000a}
+.casino .play:disabled{opacity:1;background:#3a4151;color:#c4ccd8}
+.roulette,.reels{scroll-margin-top:92px}
+/* Ruletka */
+.roulette{position:relative;width:min(66vw,270px);aspect-ratio:1;margin:18px auto 10px;filter:drop-shadow(0 12px 22px #000a)}
+.roulette .wheel,.roulette .ballArm{position:absolute;inset:0;transform:rotate(var(--to))}
+.roulette svg{display:block;width:100%;height:100%}
+.roulette .ballArm{transform:none}
+.ballArm b{position:absolute;left:50%;top:21.5%;width:5%;aspect-ratio:1;margin-left:-2.5%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9c0ca);box-shadow:0 1px 4px #000}
+.roulette u{position:absolute;left:50%;top:-7px;margin-left:-9px;border:9px solid transparent;border-top:15px solid #ffe08a;filter:drop-shadow(0 2px 2px #000)}
+.hub{position:absolute;inset:32%;display:grid;place-items:center;border-radius:50%;background:#17120c;border:3px solid #d9ac4f;color:#fff;font-size:34px;font-weight:900}
+.turning .wheel{animation:turnWheel 4.4s cubic-bezier(.12,.7,.18,1) var(--lag) both}
+.turning .ballArm{animation:turnBall 4.4s cubic-bezier(.2,.62,.25,1) var(--lag) both}
+.turning .ballArm b{animation:dropBall 4.4s linear var(--lag) both}
+@keyframes turnWheel{from{transform:rotate(var(--from))}to{transform:rotate(var(--to))}}
+@keyframes turnBall{from{transform:rotate(0)}to{transform:rotate(2520deg)}}
+@keyframes dropBall{0%,52%{top:3%}64%{top:17%}71%{top:11%}80%{top:21.5%}86%{top:18%}92%,100%{top:21.5%}}
+.casino .red{background:#b91f2e;color:#fff}.casino .black{background:#171a22;color:#fff}.casino .green{background:#12814b;color:#fff}
+.lastNumbers{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:800;font-size:13px}
+.lastNumbers small{font-weight:600;color:#b9c7d6;margin-right:2px}
+.lastNumbers span{width:27px;height:27px;display:grid;place-items:center;border-radius:7px;border:1px solid #ffffff2b}
+.lastNumbers span:nth-child(2){outline:2px solid var(--light)}
+.betStep{display:flex;align-items:center;gap:8px;margin:18px 0 9px;text-align:left;font-weight:800;font-size:16px}
+.betStep b{flex:none;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:var(--light);color:#17202c;font-size:14px}
+.betStep small{margin-left:auto;font-weight:600;font-size:12.5px;color:#c4d0dd;text-align:right}
+.chipPick .tokenAll{width:100%;margin-top:10px}
+.tokenAll[aria-pressed=true]{background:#ffadba;color:#360e1b}
+.board{padding:10px;border-radius:16px;background:#0a5431;border:2px solid #d9ac4f}
+.board>small{display:block;text-align:left;font-size:13px;font-weight:700;color:#ffe9b0;margin:12px 2px 6px}.board>small:first-child{margin-top:0}
+.pairs,.dozens,.numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.dozens{grid-template-columns:repeat(3,minmax(0,1fr))}.numbers{grid-template-columns:repeat(6,minmax(0,1fr))}
+.board button{position:relative;min-height:46px;font:800 15px system-ui;color:#fff;background:#0d6b3e;border:1px solid #ffffff52;border-radius:9px;padding:0 2px;cursor:pointer}
+.numbers button{min-height:44px;font-size:16px}.zero{grid-column:1/-1}
+.board .red{background:#b91f2e}.board .black{background:#171a22}.board .green{background:#12814b}
+.board .has{outline:3px solid #ffe08a;outline-offset:-2px}
+.board .hit{box-shadow:0 0 0 3px #7dffb9,0 0 16px #7dffb9;z-index:1}
+.board button:disabled{cursor:default}
+.board button i{position:absolute;right:-3px;top:-6px;z-index:2;padding:2px 6px;border-radius:20px;background:#ffe08a;color:#231a05;font:800 11px/1.3 system-ui;box-shadow:0 2px 5px #0009;white-space:nowrap}
+.numbers button i{right:50%;transform:translateX(50%);padding:1px 5px;font-size:10px}
+.slip{border-radius:14px;background:#050a17b0;border:1px solid #ffffff1c;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.slip>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto 36px;gap:8px;align-items:center;min-height:44px;text-align:left}
+.slip>div+div{border-top:1px solid #ffffff14}
+.slip strong{color:var(--light)}
+.slip button{height:36px;border:0;border-radius:9px;background:#ffffff14;color:#ffb6be;font-size:15px;cursor:pointer}
+.slip p{margin:10px 0;color:#b9c7d6}
+@media(max-width:440px){.hero svg{right:-5%;width:41%}}
 
 /* Sklep */
 .shopBar,.offer{display:flex;align-items:center;gap:10px}
@@ -606,8 +672,20 @@ body:has(.iosGuide){overflow:hidden}
 .superBall i{font-style:normal;font-size:52px;filter:drop-shadow(0 0 16px #f4bc4a80)}
 .superBall strong{font-size:clamp(22px,6vw,36px)}.superBall b,.derbyBook small{color:#ffdc89}
 .derbyBook p{font-size:13px;line-height:1.55}.derbyBook details{margin-top:12px}.derbyBook summary{cursor:pointer;color:#a6e3d0}
-.wStakes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px auto}
+.derbyBook h3{margin:6px 0 10px;font-size:19px;color:#fff4cf}
+.pot{display:flex;align-items:stretch;justify-content:center;gap:7px;margin:12px 0}
+.pot>div{flex:1;min-width:0;padding:9px 4px;border-radius:12px;background:#0006;border:1px solid #ffffff1c}
+.pot i{align-self:center;font-style:normal;font-weight:800;color:#ffdc89}
+.pot small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.pot b{font-size:15px}.pot .potAll{flex:1.35;background:#f8cf78;color:#231a05;border-color:transparent}.derbyBook .potAll small{color:inherit}
+.invite{padding:12px;margin:10px 0;border-radius:14px;background:#174a35;border:1px solid #5cf0a4}
+.wStep{margin:16px 0 8px;text-align:left;font-weight:800}.derbyBook .wStep{font-size:15px}
+.wStakes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 auto}
+.wStakes .btn{margin:0}
 .wStakes button[aria-pressed=true]{background:#f8cf78;color:#212111}
+.wPeer{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-bottom:6px;padding:10px 13px;text-align:left;font:inherit;color:inherit;background:#0006;border:1px solid #c3954a;border-radius:12px;cursor:pointer}
+.wPeer small{display:block;font-size:12px}.wPeer em{flex:none;font-style:normal;font-weight:800;color:#ffdc89}
+.wPeer:disabled{opacity:.5;cursor:default}
 .careerFilm,.videoReview{position:fixed;inset:0;z-index:500;display:grid;place-items:center;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(ellipse at 50% 105%,#376a55 0,#112435 43%,#050910 80%)}
 .careerFilm canvas{position:absolute;inset:0;width:100%;height:100%}
 .filmFrames article{position:absolute;left:0;right:0;bottom:max(84px,12%);padding:0 18px;opacity:0;transform:translateY(26px) scale(.94);transition:opacity .28s,transform .45s cubic-bezier(.2,1.4,.4,1)}
@@ -2662,34 +2740,76 @@ const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u
 const clubOf=()=>G.clubs[G.cid];
 function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(P.name)}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span></div></div></div>`;}
 const walletE=n=>n.toLocaleString('pl-PL')+' €';
-const stakes=[100,1000,10000,100000];
-function validBet(player,bet,allIn,maxMult){
- return Number.isSafeInteger(bet)&&bet>0&&bet<=player.money&&
-   (allIn?bet===Math.floor(player.money):stakes.includes(bet))&&Number.isSafeInteger(Math.floor(player.money)+bet*(maxMult-1));
+const CHIPS=[100,1e3,1e4,1e5,1e6,1e7,1e8];
+// Five chips that fit the player's wallet.
+function chipSet(money){
+ const top=Math.max(4,CHIPS.reduce((best,c,i)=>c<=money?i:best,0));
+ return CHIPS.slice(top-4,top+1);
 }
-function playDice(player,bet,allIn=false){
- if(!validBet(player,bet,allIn,5))return null;
+const chipText=n=>{
+ const [value,unit]=n>=1e6?[n/1e6,' mln']:n>=1e3?[n/1e3,' tys.']:[n,''];
+ return (Math.floor(value*10)/10).toLocaleString('pl-PL')+unit;
+};
+function validBet(player,bet,maxMult){
+ return Number.isSafeInteger(bet)&&bet>0&&bet<=player.money&&Number.isSafeInteger(Math.floor(player.money)+bet*(maxMult-1));
+}
+function playDice(player,bet){
+ if(!validBet(player,bet,5))return null;
  const roll=()=>1+Math.floor(Math.random()*6);
  const left=roll(),right=roll(),mult=left===right?5:0;
  const delta=bet*(mult-1);
  player.money+=delta;
- return {left,right,delta,mult,bet};
+ return {left,right,delta,mult,bet,paid:bet*mult};
 }
 const machines=[
  {name:'Derby',icons:['⚽','🥅','👟','🏟️','🧤','🏆'],triple:8},
  {name:'Neon',icons:['🍒','🍋','🍇','🍉','🔔','⭐','💎','7️⃣'],triple:14},
  {name:'Royal',icons:['👑','💍','🏆','💎','💰','⚜️','🪙','⌚','🍾','⭐'],triple:20},
- {name:'Ocean',icons:['🐳','🐚','🐠','🦀','🐙','⚓'],triple:12,rule:'Para obok siebie ×2',pair:([a,b,c])=>a===b||b===c?2:0},
- {name:'Wulkan',icons:['🔥','🌋','🪨','💥','💣','🧨','💎'],triple:32,rule:'Dwa 🔥 ×4',pair:icons=>icons.filter(v=>v==='🔥').length===2?4:0}
+ {name:'Ocean',icons:['🐳','🐚','🐠','🦀','🐙','⚓'],triple:12,rule:'Dwa takie same obok siebie',pair:([a,b,c])=>a===b||b===c?2:0},
+ {name:'Wulkan',icons:['🔥','🌋','🪨','💥','💣','🧨','💎'],triple:32,rule:'Dokładnie dwa 🔥',pair:icons=>icons.filter(v=>v==='🔥').length===2?4:0}
 ];
-function spinSlots(player,bet,machine,allIn=false){
- if(!machine||!validBet(player,bet,allIn,machine.triple))return null;
- const reels=Array.from({length:3},()=>machine.icons[Math.floor(Math.random()*machine.icons.length)]);
+const DICE=machines.length,WHEEL=DICE+1;
+function slotMult(reels,machine){
  const count=new Set(reels).size;
- const mult=count===1?machine.triple:machine.pair?machine.pair(reels):count===2?2:0;
- const delta=bet*(mult-1);
+ return count===1?machine.triple:machine.pair?machine.pair(reels):count===2?2:0;
+}
+function spinSlots(player,bet,machine){
+ if(!machine||!validBet(player,bet,machine.triple))return null;
+ const reels=Array.from({length:3},()=>machine.icons[Math.floor(Math.random()*machine.icons.length)]);
+ const mult=slotMult(reels,machine),delta=bet*(mult-1);
  player.money+=delta;
- return {reels,delta,mult,bet};
+ return {reels,delta,mult,bet,paid:bet*mult};
+}
+// Winning combinations with their real chances: [name, multiplier, chance].
+function payTable(machine){
+ if(!machine)return [['Dwie takie same kostki',5,1/6]];
+ const {icons}=machine,all=icons.length**3;
+ let pairs=0,pay=2;
+ for(const a of icons)for(const b of icons)for(const c of icons){
+  const mult=a===b&&b===c?0:slotMult([a,b,c],machine);
+  if(mult){pairs++;pay=mult;}
+ }
+ return [['Trzy takie same',machine.triple,icons.length/all],[machine.rule||'Dowolne dwa takie same',pay,pairs/all]];
+}
+// Ruletka europejska: kolejność pól na kole.
+const ROULETTE=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const numberColor=n=>!n?'green':RED.has(n)?'red':'black';
+const FIELDS={
+ red:['Czerwone',2,n=>RED.has(n)],black:['Czarne',2,n=>n>0&&!RED.has(n)],
+ even:['Parzyste',2,n=>n>0&&n%2===0],odd:['Nieparzyste',2,n=>n%2===1],
+ low:['1–18',2,n=>n>0&&n<19],high:['19–36',2,n=>n>18],
+ d1:['1–12',3,n=>n>0&&n<13],d2:['13–24',3,n=>n>12&&n<25],d3:['25–36',3,n=>n>24]
+};
+for(let i=0;i<37;i++)FIELDS['n'+i]=['Liczba '+i,36,n=>n===i];
+const tableTotal=table=>Object.values(table).reduce((sum,n)=>sum+n,0);
+function spinRoulette(player,table){
+ const entries=Object.entries(table),bet=tableTotal(table);
+ if(!entries.every(([key,n])=>Object.hasOwn(FIELDS,key)&&Number.isSafeInteger(n)&&n>0)||!validBet(player,bet,36))return null;
+ const number=ROULETTE[Math.floor(Math.random()*37)];
+ const paid=entries.reduce((sum,[key,n])=>sum+(FIELDS[key][2](number)?n*FIELDS[key][1]:0),0);
+ player.money+=paid-bet;
+ return {number,table:{...table},bet,paid,delta:paid-bet};
 }
 const wagerStakes=[1000,10000,100000,1000000];
 function wagerPoints(game){
@@ -2706,18 +2826,26 @@ function wagerHistoryLine(r){return `<div class=card>🎲 ${esc(r.name)} · ${es
 function wagerPanel(){
  if(!G.wcode)return '';
  const w=G.wager,r=G.wagerResult;
- const history=r?`<p>${sy(r.year)} · ${esc(r.name)} · ${esc(r.text)} · ${r.net>0?'+':''}${fmtE(r.net)}</p>`:'';
- if(w)return `<section class="card derbyBook"><small>ZAKŁAD SEZONU · ${sy(w.year)}</small><h3>${esc(w.name)} · pula ${fmtE(w.stake*2)}</h3>
- <p>${w.cancel?'Sprawdzam anulowanie…':!w.accepted?'Czekasz na potwierdzenie':w.score!=null?'Twój wynik '+w.score+' pkt · czekasz na rozliczenie':'Zakład przyjęty · stawka odłożona'}</p>
- ${w.offer&&!w.accepted&&!w.cancel?'<button class="btn s" data-a=wCancel>Wycofaj propozycję</button>':''}
- ${UI.wagerError?'<p>Brak połączenia. Ponowię automatycznie.</p>':''}</section>`;
+ const pot=(name,stake)=>`<div class=pot><div><small>Ty</small><b>${fmtE(stake)}</b></div><i>+</i><div><small>${esc(name)}</small><b>${fmtE(stake)}</b></div><i>=</i><div class=potAll><small>Zwycięzca bierze</small><b>${fmtE(stake*2)}</b></div></div>`;
+ const head=(title,note='')=>`<section class="card derbyBook"><small>ZAKŁAD ZE ZNAJOMYM · SEZON ${sy(G.year)}</small><h3>${title}</h3>${note}`;
+ if(w){
+  const status=w.cancel?['Wycofuję propozycję…','']:!w.accepted?['Czekasz na odpowiedź',`${esc(w.name)} ma 2 minuty na przyjęcie zakładu. Bez odpowiedzi stawka wraca do Ciebie.`]:
+   w.score!=null?['Czekasz na wynik rywala',`Twój wynik: ${w.score} pkt. ${esc(w.name)} musi dokończyć sezon.`]:['Zakład trwa','Graj sezon. Liczą się punkty kariery zdobyte od teraz do jego końca.'];
+  return head(status[0],`<p>${status[1]}</p>`)+pot(w.name,w.stake)+
+  `${w.offer&&!w.accepted&&!w.cancel?'<button class="btn s" data-a=wCancel>Wycofaj propozycję</button>':''}
+  ${UI.wagerError?'<p>Brak połączenia. Ponowię automatycznie.</p>':''}</section>`;
+ }
+ const history=r?`<p class=wLast>Ostatni zakład (${sy(r.year)}): ${esc(r.name)} · ${esc(r.text)} · <b class="${r.net>0?'pl':r.net<0?'mi':''}">${r.net>0?'+':''}${fmtE(r.net)}</b></p>`:'';
+ if(G.wagerYear===G.year)return head('Zakład na ten sezon rozliczony','<p>Następny możesz założyć przed kolejnym sezonem.</p>')+history+'</section>';
  const peers=wagerPeers().filter(x=>!x.wagerBusy),stake=UI.stake||1000;
- return `<section class="card derbyBook"><small>1 NA 1 · ZAKŁAD SEZONU</small>${history}
- ${G.wagerYear===G.year?'Zakład na ten sezon już rozliczony.':`<p>Większy przyrost punktów kariery wygrywa pulę. Obaj wpłacacie tyle samo. Przy remisie lub jeśli po 24 h brakuje wyniku, obaj odzyskujecie stawkę. Rezygnacja z kariery przed wynikiem oznacza przegraną.</p>
- ${incomingWagers().map(p=>`<button class=btn data-a=wAccept data-uid="${esc(p.uid)}" data-id="${esc(p.wager.id)}" ${G.p.money<p.wager.stake?'disabled':''}>Przyjmij · ${esc(p.name)} · ${fmtE(p.wager.stake)}</button>`).join('')}
- ${peers.length?`<div class=wStakes>${wagerStakes.map(v=>`<button class="btn s" data-a=wStake data-n=${v} aria-pressed="${v===stake}">${fmtE(v)}</button>`).join('')}</div>
- ${peers.map(p=>`<button class="btn s" data-a=wOffer data-uid="${esc(p.uid)}" ${G.p.money<stake?'disabled':''}>Zaproś · ${esc(p.name)} · ${fmtE(stake)}</button>`).join('')}
- <small>Stawka zostanie odłożona na 2 minuty lub do startu sezonu.</small>`:'Znajomy musi być online przed tym samym sezonem.'}`}</section>`;
+ const invites=incomingWagers().map(p=>`<div class=invite><b>${esc(p.name)} rzuca Ci wyzwanie!</b>${pot(p.name,p.wager.stake)}
+ <button class=btn data-a=wAccept data-uid="${esc(p.uid)}" data-id="${esc(p.wager.id)}" ${G.p.money<p.wager.stake?'disabled':''}>${G.p.money<p.wager.stake?'Brakuje Ci środków':'Przyjmij zakład za '+fmtE(p.wager.stake)}</button></div>`).join('');
+ return head('Kto zdobędzie więcej punktów w sezonie?')+invites+
+ `${peers.length?`<p class=wStep>1. Wybierz stawkę</p><div class=wStakes>${wagerStakes.map(v=>`<button class="btn s" data-a=wStake data-n=${v} aria-pressed="${v===stake}" ${G.p.money<v?'disabled':''}>${fmtE(v)}</button>`).join('')}</div>
+ ${pot('Znajomy',stake)}
+ <p class=wStep>2. Wybierz rywala</p>
+ ${peers.map(p=>`<button class=wPeer data-a=wOffer data-uid="${esc(p.uid)}" ${G.p.money<stake?'disabled':''}><span><b>${esc(p.name)}</b><small>${esc(p.club||'')}${p.ovr?' · '+(p.ovr|0)+' OVR':''}</small></span><em>${G.p.money<stake?'Brak środków':'Zaproś →'}</em></button>`).join('')}`:'<p>Nikt teraz nie może się założyć. Znajomy musi być online przed tym samym sezonem.</p>'}
+ ${history}<details><summary>Zasady zakładu</summary><p>Obaj wpłacacie tyle samo, a pulę bierze ten, kto w tym sezonie zdobędzie więcej punktów kariery. Przy remisie lub braku wyniku po 24 h stawki wracają. Rezygnacja z kariery przed wynikiem to przegrana. Zaproszenie jest ważne 2 minuty lub do startu sezonu.</p></details></section>`;
 }
 function startWager(uid,invite){
  if(!MP.ok||!G.wcode||G.wager||G.wagerYear===G.year||G.phase!=='hub'||!UI.casino||UI.spinning)return;
@@ -2777,28 +2905,127 @@ function reportWager(year){
  save();syncWager();
 }
 
+let wheelArt='';
+function wheelSvg(){
+ if(wheelArt)return wheelArt;
+ const at=(deg,r)=>{const a=(deg-90)*Math.PI/180;return (Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r).toFixed(1);},step=360/37;
+ return wheelArt=`<svg viewBox="-130 -130 260 260"><circle r="129" fill="#5b3516"/><circle r="126" fill="#8b5a28"/><circle r="110" fill="#d9ac4f"/>${ROULETTE.map((n,i)=>{
+  const a=(i-.5)*step,b=(i+.5)*step;
+  return `<path d="M${at(a,66)}L${at(a,107)}A107 107 0 0 1 ${at(b,107)}L${at(b,66)}A66 66 0 0 0 ${at(a,66)}Z" fill="${{green:'#12894f',red:'#c3212f',black:'#16181f'}[numberColor(n)]}" stroke="#d9ac4f" stroke-width="1"/><text transform="rotate(${(i*step).toFixed(2)}) translate(0 -95)" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="800" fill="#fff">${n}</text>`;
+ }).join('')}<circle r="66" fill="#4a2a10" stroke="#d9ac4f" stroke-width="3"/><g stroke="#d9ac4f" stroke-width="5">${[0,45,90,135].map(d=>`<path d="M0-62V62" transform="rotate(${d})"/>`).join('')}</g></svg>`;
+}
+const lossText=n=>(n>0?'+':n<0?'−':'')+walletE(Math.abs(n));
+function resultBox(r,hint,detail){
+ if(UI.spinning)return '<div class=outcome role=status><strong>Losowanie…</strong><span>Trzymaj kciuki</span></div>';
+ if(!r)return `<div class=outcome role=status><span>${hint}</span></div>`;
+ return `<div class="outcome ${r.delta>0?'won':r.delta<0?'lost':''}" role=status><small>${detail}</small><strong>${lossText(r.delta)}</strong><span>Stawka ${walletE(r.bet)} · Wypłata ${walletE(r.paid)}</span></div>`;
+}
+const chipRow=(chips,on,limit,plus)=>`<div class=tokens>${chips.map((n,i)=>`<button class="token t${CHIPS.indexOf(n)%5}" data-a=token data-n=${n} ${plus?'':`aria-pressed="${on===n}"`} ${UI.spinning||n>limit?'disabled':''} aria-label="${plus?'Dodaj ':'Żeton '}${walletE(n)}">${plus?'+':''}${chipText(n)}</button>`).join('')}</div>`;
+const toolRow=(action,tools)=>`<div class=tools>${tools.map(([k,label,off,cls])=>`<button data-a=${action} data-k=${k} class="${cls||''}" ${UI.spinning||off?'disabled':''}>${label}</button>`).join('')}</div>`;
+// One stake for the slots and the dice: every chip adds to it.
+function stakePanel(m){
+ const money=Math.floor(G.p.money),bet=UI.bet,max=m?.triple||5;
+ return `<div class=stakeBox><div class=stakeSum><span><small>Twoja stawka</small><strong>${walletE(bet)}</strong></span><span><small>Zostanie Ci</small><b>${UI.spinning?'•••':walletE(money-bet)}</b></span></div>
+ ${chipRow(chipSet(money),null,money-bet,true)}
+ ${toolRow('stakeTool',[['clear','Wyczyść',!bet],['half','½',bet<2],['double','×2',!bet||bet*2>money],['all','ALL IN',!money||bet===money,'all']])}
+ ${bet&&bet===money&&!UI.spinning?'<p class=risk>Stawiasz wszystko, co masz!</p>':''}</div>
+ <div class=payRows><div><span>Co wygrywa</span><span>Szansa</span><span>Wypłata</span></div>
+ ${payTable(m).map(([name,mult,chance])=>`<div class="${!UI.spinning&&UI.roll?.mult===mult?'hit':''}"><b>${name}</b><span>${(chance*100).toFixed(1).replace('.',',')}%</span><strong>×${mult}${bet?`<small>${walletE(bet*mult)}</small>`:''}</strong></div>`).join('')}</div>
+ <button class="btn g play" data-a=wager ${UI.spinning||!validBet(G.p,bet,max)?'disabled':''}>${UI.spinning?'Losowanie…':!money?'Brak środków':!bet?'Dodaj żetony, żeby zagrać':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(bet)}</button>`;
+}
+function roulettePanel(){
+ const r=UI.roll,busy=UI.spinning,table=UI.table,total=tableTotal(table),money=Math.floor(G.p.money),left=money-total;
+ const chips=chipSet(money),chip=UI.chip==='all'||chips.includes(UI.chip)?UI.chip:chips[0];
+ const place=chip==='all'?left:chip,blocked=busy||!left||place>left;
+ const before=ROULETTE.indexOf(busy?UI.wheelFrom:0),step=360/37,now=ROULETTE.indexOf(r?.number??UI.numbers[0]??0);
+ const field=(key,label,cls='')=>{
+  const n=table[key],hit=!busy&&r&&FIELDS[key][2](r.number);
+  return `<button class="${cls}${n?' has':''}${hit?' hit':''}" data-a=field data-k=${key} ${blocked?'disabled':''} aria-label="${FIELDS[key][0]}, wypłata razy ${FIELDS[key][1]}${n?', postawione '+walletE(n):''}">${label}${n?`<i>${chipText(n)}</i>`:''}</button>`;
+ };
+ const last=UI.tableLast,repeat=last?tableTotal(last):0;
+ return `<div class="roulette ${busy?'turning':''}" style="--from:${(-before*step).toFixed(2)}deg;--to:${(-now*step-(busy?1440:0)).toFixed(2)}deg;--lag:${busy?UI.spinAt-Date.now():0}ms" aria-hidden=true>
+ <div class=wheel>${wheelSvg()}</div><div class=ballArm><b></b></div><u></u><div class="hub ${busy?'':r?numberColor(r.number):''}">${busy?'•••':r?r.number:'?'}</div></div>
+ ${UI.numbers.length?`<div class=lastNumbers><small>Ostatnie</small>${UI.numbers.slice(0,9).map(n=>`<span class=${numberColor(n)}>${n}</span>`).join('')}</div>`:''}
+ ${resultBox(r,'Wybierz żeton i kliknij pola, na które stawiasz',r?`Wypadło ${r.number} · ${{green:'zero',red:'czerwone',black:'czarne'}[numberColor(r.number)]}`:'')}
+ <p class=betStep><b>1</b> Wybierz żeton</p>
+ <div class=chipPick>${chipRow(chips,chip,left,false)}<button class="tokenAll" data-a=token data-n=all aria-pressed="${chip==='all'}" ${busy||!left?'disabled':''}>ALL IN</button></div>
+ <p class=betStep><b>2</b> Kliknij pola <small>${!busy&&left&&place>left?'Ten żeton jest za duży, wybierz mniejszy':'Każde kliknięcie dokłada żeton'}</small></p>
+ <div class=board>
+ <small>Podwajasz · ×2</small><div class=pairs>${field('red','Czerwone','red')}${field('black','Czarne','black')}${field('even','Parzyste')}${field('odd','Nieparzyste')}${field('low','1–18')}${field('high','19–36')}</div>
+ <small>Tuzin · ×3</small><div class=dozens>${field('d1','1–12')}${field('d2','13–24')}${field('d3','25–36')}</div>
+ <small>Jedna liczba · ×36</small><div class=numbers>${field('n0','0','green zero')}${Array.from({length:36},(_,i)=>field('n'+(i+1),i+1,numberColor(i+1))).join('')}</div></div>
+ <p class=betStep><b>3</b> Twój kupon <small>${total?'Zostanie Ci '+(busy?'•••':walletE(left)):''}</small></p>
+ <div class=slip>${Object.entries(table).map(([key,n])=>`<div><b>${FIELDS[key][0]}</b><span>${walletE(n)}</span><strong>→ ${walletE(n*FIELDS[key][1])}</strong><button data-a=unfield data-k=${key} aria-label="Usuń zakład: ${FIELDS[key][0]}" ${busy?'disabled':''}>✕</button></div>`).join('')||'<p>Kupon jest pusty.</p>'}</div>
+ ${toolRow('tableTool',[['undo','↶ Cofnij',!UI.tableLog.length],['double','×2',!total||total*2>money],['clear','Wyczyść',!total]])}
+ ${total&&total===money&&!busy?'<p class=risk>Na stole leży wszystko, co masz!</p>':''}
+ ${!busy&&!total&&repeat&&repeat<=money?`<button class="btn g play" data-a=tableTool data-k=repeat>↻ Postaw to samo · ${walletE(repeat)}</button>`:`<button class="btn g play" data-a=wager ${busy||!validBet(G.p,total,36)?'disabled':''}>${busy?'Kulka się kręci…':!money?'Brak środków':!total?'Postaw żetony, żeby zagrać':'Zakręć za '+walletE(total)}</button>`}`;
+}
 function casinoScr(){
- const m=machines[UI.machine],r=UI.roll,busy=UI.spinning;
+ const m=machines[UI.machine],r=UI.roll,busy=UI.spinning,wheel=UI.machine===WHEEL;
  const die=n=>n?String.fromCodePoint(0x267f+n):'·';
  const icons=r?.reels||m?.icons.slice(0,3);
- const result=r?(r.delta>0?'Zysk +':'Strata ')+walletE(r.delta):'';
- const max=m?.triple||5,money=Math.floor(G.p.money),bet=UI.allIn?money:UI.bet;
- const allAllowed=validBet(G.p,money,true,max);
- const ready=validBet(G.p,bet,UI.allIn,max);
+ const tile=(i,icon,name,note='')=>`<button class="theme${i}" data-a=machine data-k=${i} aria-pressed="${UI.machine===i}" ${busy?'disabled':''}><span aria-hidden="true">${icon}</span>${name}${note}</button>`;
  return `<section class="card casino theme${UI.machine}">
  <h3>★ &nbsp; Kasyno &nbsp; ★</h3>
- <div class="games">${[...machines,{name:'Kości',icons:['🎲']}].map((x,i)=>`<button class="theme${i}" data-a=machine data-k=${i} aria-pressed="${UI.machine===i}" ${busy?'disabled':''}><span aria-hidden="true">${x.icons[0]}</span>${x.name}</button>`).join('')}</div>
- <div class="marquee">${m?.name||'Kości'} <i>×${max}</i></div>
- ${m?`<div class="reels ${busy?'spinning':''}" aria-hidden="true">${icons.map((icon,i)=>`<div><div style="--i:${i}">${(busy?[...m.icons.slice(0,6),icon]:[icon]).map(v=>`<span>${v}</span>`).join('')}</div></div>`).join('')}</div>`:
+ <div class="games">${tile(WHEEL,'🎡','Ruletka','<small>do ×36</small>')}${machines.map((x,i)=>tile(i,x.icons[0],x.name)).join('')}${tile(DICE,'🎲','Kości')}</div>
+ ${wheel?roulettePanel():`<div class="marquee">${m?.name||'Kości'} <i>do ×${m?.triple||5}</i></div>
+ ${m?`<div class="reels ${busy?'spinning':''}" style="--lag:${busy?UI.spinAt-Date.now():0}ms" aria-hidden="true">${icons.map((icon,i)=>`<div><div style="--i:${i}">${(busy?[...m.icons.slice(0,6),icon]:[icon]).map(v=>`<span>${v}</span>`).join('')}</div></div>`).join('')}</div>`:
  `<div class="dice" aria-hidden="true"><span>${die(r?.left)}</span><span>${die(r?.right)}</span></div>`}
- <div class="outcome ${!busy&&r?.delta>0?'won':''}" role=status>${busy?'Losowanie…':r?`<small>${m?r.reels.join(' '):r.left+' i '+r.right}</small> ${result}`:m?'Wybierz stawkę i zakręć':'Traf dublet'}</div>
- <div class=payline>${m?`${m.rule||'Dowolna para ×2'} · Trójka ×${m.triple}`:'Dublet ×5 · Szansa 1/6'}</div>
- <p class=mut>Wypłata zawiera stawkę. Brak trafienia oznacza jej utratę.</p>
- <div class=bets>${stakes.map(b=>`<button data-a=stake data-bet=${b} aria-pressed="${!UI.allIn&&UI.bet===b}" ${busy||!validBet(G.p,b,false,max)?'disabled':''}>${walletE(b)}</button>`).join('')}</div>
- <button class=allIn data-a=allin aria-pressed="${UI.allIn}" ${busy||!allAllowed?'disabled':''}>ALL IN <span>${UI.allIn?'Cofnij wybór':'Pełne euro'}</span></button>
- ${UI.allIn?`<p class=risk>Możesz stracić: ${walletE(bet)}.</p>`:''}
- <button class="btn g" data-a=wager ${busy||!ready?'disabled':''}>${busy?'Losowanie…':!money?'Brak środków':!ready?'Wybierz stawkę':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(bet)}</button>
+ ${resultBox(r,'Dodaj żetony i graj',r?m?r.reels.join(' '):`Wypadło ${r.left} i ${r.right}`:'')}
+ ${stakePanel(m)}`}
+ <p class=mut>Wypłata zawiera Twoją stawkę. Grasz tylko pieniędzmi z gry.</p>
  </section>`;
+}
+function openCasino(){
+ Object.assign(UI,{casino:true,sub:'shop',sy:0,roll:null,spinning:false,bet:0,chip:null,table:{},tableLog:[]});
+ UI.machine??=WHEEL;UI.numbers??=[];
+}
+// Stake buttons: all of them only change what lies on the table before the draw.
+function casinoStake(a,d){
+ if(UI.sub!=='shop'||!UI.casino||UI.spinning)return;
+ const money=Math.floor(G.p.money),left=money-tableTotal(UI.table);
+ const put=(key,n)=>{UI.table[key]=(UI.table[key]||0)+n;UI.tableLog.push([key,n]);};
+ if(a==='token'){
+  if(UI.machine===WHEEL)UI.chip=d.n==='all'?'all':CHIPS.includes(+d.n)?+d.n:UI.chip;
+  else if(CHIPS.includes(+d.n)&&UI.bet+ +d.n<=money)UI.bet+=+d.n;
+ }else if(a==='stakeTool'){
+  const next={clear:0,half:Math.floor(UI.bet/2),double:UI.bet*2,all:money}[d.k];
+  if(next<=money)UI.bet=next;
+ }else if(a==='field'){
+  const chips=chipSet(money),chip=UI.chip==='all'?left:chips.includes(UI.chip)?UI.chip:chips[0];
+  if(Object.hasOwn(FIELDS,d.k)&&chip>0&&chip<=left)put(d.k,chip);
+ }else if(a==='unfield'){
+  delete UI.table[d.k];UI.tableLog=UI.tableLog.filter(([key])=>key!==d.k);
+ }else if(d.k==='undo'){
+  const step=UI.tableLog.pop();
+  if(step&&!(UI.table[step[0]]-=step[1]))delete UI.table[step[0]];
+ }else if(d.k==='clear'){UI.table={};UI.tableLog=[];
+ }else if(d.k==='double'&&money-left<=left)Object.entries(UI.table).forEach(([key,n])=>put(key,n));
+ else if(d.k==='repeat'&&UI.tableLast&&left===money&&tableTotal(UI.tableLast)<=money)Object.entries(UI.tableLast).forEach(([key,n])=>put(key,n));
+}
+function casinoPlay(){
+ if(UI.sub!=='shop'||!UI.casino||G.phase!=='hub'||UI.spinning)return;
+ const wheel=UI.machine===WHEEL,before=Math.floor(G.p.money);
+ const result=wheel?spinRoulette(G.p,UI.table):UI.machine===DICE?playDice(G.p,UI.bet):spinSlots(G.p,UI.bet,machines[UI.machine]);
+ if(!result)return;
+ UI.wheelFrom=UI.numbers[0]??0;UI.roll=result;
+ if(wheel)UI.tableLast=result.table;
+ save();
+ const finish=()=>{
+  UI.spinning=false;
+  if(wheel){UI.numbers=[result.number,...UI.numbers].slice(0,12);UI.table={};UI.tableLog=[];}
+  // Going all in never carries over to the next round.
+  else if(UI.bet===before||UI.bet>G.p.money)UI.bet=0;
+ };
+ if(UI.machine===DICE||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
+ UI.spinning=true;UI.spinAt=Date.now();
+ // The button is far below the wheel on a phone, so bring the draw into view.
+ setTimeout(()=>document.querySelector('.roulette,.reels')?.scrollIntoView(),30);
+ setTimeout(()=>{
+  if(UI.roll!==result)return;
+  finish();
+  if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
+ },wheel?4600:1150);
 }
 function serviceShop(){
  const active=activeServices(G);
@@ -2834,7 +3061,7 @@ function shopScr(){
  <strong aria-live=polite>${UI.spinning?'••• €':walletE(money)}</strong>
  <button class="btn sm s" data-a=casino ${UI.spinning?'disabled':''}>${UI.casino?'Sklep':'Kasyno'}</button>
  </div>`;
- if(UI.casino)return header+wagerPanel()+casinoScr();
+ if(UI.casino)return header+(G.wager||incomingWagers().length?wagerPanel()+casinoScr():casinoScr()+wagerPanel());
  return header+`<div class=market><h2>Sklep</h2><div class=seg>
  ${['Na stałe','★ Premium'].map((name,i)=>`<button data-a=services data-i=${i} aria-pressed="${!!i===!!UI.servicesOpen}" class="${!!i===!!UI.servicesOpen?'on':''}">${name}${i?' · '+activeServices(G).length+'/'+SERVICE_LIMIT:''}</button>`).join('')}</div>
  ${UI.servicesOpen?serviceShop():permanentShop()}
@@ -3475,44 +3702,21 @@ function act(a,d,el){
   case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
  case'cmpPlayer':UI.cmpWorld=G.wcode;UI.cmpUid=d.uid;break;
- case'shop':UI.allIn=false;UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
- case'wOpen':act('shop',{});UI.casino=true;break;
+ case'shop':UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.spinning=false;G.items=G.items||{};break;
+ case'wOpen':act('shop',{});openCasino();break;
  case'wStake':UI.stake=+d.n;break;
  case'wOffer':startWager(d.uid);break;
  case'wAccept':if(d.id)startWager(d.uid,d.id);break;
  case'wCancel':if(G.wager?.offer&&!G.wager.accepted){G.wager.cancel=true;save();syncWager();}break;
- case'casino':if(!UI.spinning){UI.allIn=false;UI.casino=!UI.casino;UI.sy=0;}break;
+ case'casino':if(!UI.spinning){if(UI.casino){UI.casino=false;UI.sy=0;}else openCasino();}break;
  case'machine':
-   if(!UI.spinning&&Number.isInteger(+d.k)&&+d.k>=0&&+d.k<=machines.length){UI.machine=+d.k;UI.roll=null;UI.allIn=false;}
+   if(!UI.spinning&&Number.isInteger(+d.k)&&+d.k>=0&&+d.k<=WHEEL){UI.machine=+d.k;UI.roll=null;}
    break;
- case'stake':
-   if(!UI.spinning&&stakes.includes(+d.bet)&&G.p.money>=+d.bet){UI.bet=+d.bet;UI.allIn=false;}
-   break;
- case'allin':
-   if(UI.casino&&!UI.spinning&&validBet(G.p,Math.floor(G.p.money),true,machines[UI.machine]?.triple||5))UI.allIn=!UI.allIn;
-   break;
- case'wager':{
-   if(UI.sub!=='shop'||!UI.casino||G.phase!=='hub'||UI.spinning)break;
-   const bet=UI.allIn?Math.floor(G.p.money):UI.bet;
-   const result=UI.machine===machines.length?playDice(G.p,bet,UI.allIn):spinSlots(G.p,bet,machines[UI.machine],UI.allIn);
-   if(!result)break;
-   UI.roll=result;UI.allIn=false;
-   if(G.p.money<UI.bet)UI.bet=100;
-   save();
-   if(result.reels&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-     UI.spinning=true;
-     setTimeout(()=>{
-       if(UI.roll!==result)return;
-       UI.spinning=false;
-       if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
-     },1150);
-   }
-   break;
- }
+ case'token':case'stakeTool':case'field':case'unfield':case'tableTool':casinoStake(a,d);break;
+ case'wager':casinoPlay();break;
  case'services':UI.servicesOpen=+d.i===1;UI.sy=0;break;
  case'subscribe':
    if(UI.sub==='shop'&&!UI.casino&&subscribe(G,d.k)){
-     if(G.p.money<UI.bet)UI.bet=100;
      save();
    }
    break;
@@ -3521,7 +3725,6 @@ function act(a,d,el){
    if(!item||UI.sub!=='shop'||UI.casino||G.phase!=='hub'||G.items[d.k]||G.p.money<item[3])break;
    G.p.money-=item[3];
    G.items[d.k]=true;
-   if(G.p.money<UI.bet)UI.bet=100;
    save();break;
  }
  case'farewell':if(G.phase==='retired'&&G.farewell&&!G.farewell.seen&&!LIVE.on)liveStart(G.farewell,'🏟️ MECZ POŻEGNALNY','farewell');return;

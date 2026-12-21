@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(__dirname + '/ui.js', 'utf8');
-const code = source.slice(source.indexOf('const stakes='), source.indexOf('function casinoScr'));
+const code = source.slice(source.indexOf('const CHIPS='), source.indexOf('function casinoScr'));
 let random;
 const {machines, spinSlots, playDice} = vm.runInNewContext(
   code + '\n({machines, spinSlots, playDice})',
@@ -32,7 +32,7 @@ for(let i=0;i<36;i++){
   assert.equal(player.money,i%7===0?500:0);
 }
 for(const play of [spinSlots,playDice]){
-  for(const stake of [-100,0,50,1000,NaN]){
+  for(const stake of [-100,0,.5,1000,NaN]){
     const player={money:100};
     assert.equal(play(player,stake,machines[0]),null);
     assert.equal(player.money,100);
@@ -40,21 +40,20 @@ for(const play of [spinSlots,playDice]){
 }
 for(const m of machines){
   const player={money:12345};
-  assert.equal(spinSlots(player,12345,m),null);
-  assert.equal(spinSlots(player,12344,m,true),null);
+  assert.equal(spinSlots(player,12346,m),null);
   random=[0,0,0];
-  assert.equal(spinSlots(player,12345,m,true).mult,m.triple);
+  assert.equal(spinSlots(player,12345,m).mult,m.triple);
   assert.equal(player.money,12345*m.triple);
   random=[0,.2,.4];
-  spinSlots(player,player.money,m,true);
+  spinSlots(player,player.money,m);
   assert.equal(player.money,0);
-  assert.equal(spinSlots(player,0,m,true),null);
-  assert.equal(spinSlots({money:Number.MAX_SAFE_INTEGER},Number.MAX_SAFE_INTEGER,m,true),null);
+  assert.equal(spinSlots(player,0,m),null);
+  assert.equal(spinSlots({money:Number.MAX_SAFE_INTEGER},Number.MAX_SAFE_INTEGER,m),null);
 }
 const dicePlayer={money:57};
 random=[0,0,0,.8];
-playDice(dicePlayer,57,true);
+playDice(dicePlayer,57);
 assert.equal(dicePlayer.money,285);
-playDice(dicePlayer,285,true);
+playDice(dicePlayer,285);
 assert.equal(dicePlayer.money,0);
 console.log('Casino OK');

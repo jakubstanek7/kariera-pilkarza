@@ -246,34 +246,76 @@ const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u
 const clubOf=()=>G.clubs[G.cid];
 function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(P.name)}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span></div></div></div>`;}
 const walletE=n=>n.toLocaleString('pl-PL')+' €';
-const stakes=[100,1000,10000,100000];
-function validBet(player,bet,allIn,maxMult){
- return Number.isSafeInteger(bet)&&bet>0&&bet<=player.money&&
-   (allIn?bet===Math.floor(player.money):stakes.includes(bet))&&Number.isSafeInteger(Math.floor(player.money)+bet*(maxMult-1));
+const CHIPS=[100,1e3,1e4,1e5,1e6,1e7,1e8];
+// Five chips that fit the player's wallet.
+function chipSet(money){
+ const top=Math.max(4,CHIPS.reduce((best,c,i)=>c<=money?i:best,0));
+ return CHIPS.slice(top-4,top+1);
 }
-function playDice(player,bet,allIn=false){
- if(!validBet(player,bet,allIn,5))return null;
+const chipText=n=>{
+ const [value,unit]=n>=1e6?[n/1e6,' mln']:n>=1e3?[n/1e3,' tys.']:[n,''];
+ return (Math.floor(value*10)/10).toLocaleString('pl-PL')+unit;
+};
+function validBet(player,bet,maxMult){
+ return Number.isSafeInteger(bet)&&bet>0&&bet<=player.money&&Number.isSafeInteger(Math.floor(player.money)+bet*(maxMult-1));
+}
+function playDice(player,bet){
+ if(!validBet(player,bet,5))return null;
  const roll=()=>1+Math.floor(Math.random()*6);
  const left=roll(),right=roll(),mult=left===right?5:0;
  const delta=bet*(mult-1);
  player.money+=delta;
- return {left,right,delta,mult,bet};
+ return {left,right,delta,mult,bet,paid:bet*mult};
 }
 const machines=[
  {name:'Derby',icons:['⚽','🥅','👟','🏟️','🧤','🏆'],triple:8},
  {name:'Neon',icons:['🍒','🍋','🍇','🍉','🔔','⭐','💎','7️⃣'],triple:14},
  {name:'Royal',icons:['👑','💍','🏆','💎','💰','⚜️','🪙','⌚','🍾','⭐'],triple:20},
- {name:'Ocean',icons:['🐳','🐚','🐠','🦀','🐙','⚓'],triple:12,rule:'Para obok siebie ×2',pair:([a,b,c])=>a===b||b===c?2:0},
- {name:'Wulkan',icons:['🔥','🌋','🪨','💥','💣','🧨','💎'],triple:32,rule:'Dwa 🔥 ×4',pair:icons=>icons.filter(v=>v==='🔥').length===2?4:0}
+ {name:'Ocean',icons:['🐳','🐚','🐠','🦀','🐙','⚓'],triple:12,rule:'Dwa takie same obok siebie',pair:([a,b,c])=>a===b||b===c?2:0},
+ {name:'Wulkan',icons:['🔥','🌋','🪨','💥','💣','🧨','💎'],triple:32,rule:'Dokładnie dwa 🔥',pair:icons=>icons.filter(v=>v==='🔥').length===2?4:0}
 ];
-function spinSlots(player,bet,machine,allIn=false){
- if(!machine||!validBet(player,bet,allIn,machine.triple))return null;
- const reels=Array.from({length:3},()=>machine.icons[Math.floor(Math.random()*machine.icons.length)]);
+const DICE=machines.length,WHEEL=DICE+1;
+function slotMult(reels,machine){
  const count=new Set(reels).size;
- const mult=count===1?machine.triple:machine.pair?machine.pair(reels):count===2?2:0;
- const delta=bet*(mult-1);
+ return count===1?machine.triple:machine.pair?machine.pair(reels):count===2?2:0;
+}
+function spinSlots(player,bet,machine){
+ if(!machine||!validBet(player,bet,machine.triple))return null;
+ const reels=Array.from({length:3},()=>machine.icons[Math.floor(Math.random()*machine.icons.length)]);
+ const mult=slotMult(reels,machine),delta=bet*(mult-1);
  player.money+=delta;
- return {reels,delta,mult,bet};
+ return {reels,delta,mult,bet,paid:bet*mult};
+}
+// Winning combinations with their real chances: [name, multiplier, chance].
+function payTable(machine){
+ if(!machine)return [['Dwie takie same kostki',5,1/6]];
+ const {icons}=machine,all=icons.length**3;
+ let pairs=0,pay=2;
+ for(const a of icons)for(const b of icons)for(const c of icons){
+  const mult=a===b&&b===c?0:slotMult([a,b,c],machine);
+  if(mult){pairs++;pay=mult;}
+ }
+ return [['Trzy takie same',machine.triple,icons.length/all],[machine.rule||'Dowolne dwa takie same',pay,pairs/all]];
+}
+// Ruletka europejska: kolejność pól na kole.
+const ROULETTE=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const numberColor=n=>!n?'green':RED.has(n)?'red':'black';
+const FIELDS={
+ red:['Czerwone',2,n=>RED.has(n)],black:['Czarne',2,n=>n>0&&!RED.has(n)],
+ even:['Parzyste',2,n=>n>0&&n%2===0],odd:['Nieparzyste',2,n=>n%2===1],
+ low:['1–18',2,n=>n>0&&n<19],high:['19–36',2,n=>n>18],
+ d1:['1–12',3,n=>n>0&&n<13],d2:['13–24',3,n=>n>12&&n<25],d3:['25–36',3,n=>n>24]
+};
+for(let i=0;i<37;i++)FIELDS['n'+i]=['Liczba '+i,36,n=>n===i];
+const tableTotal=table=>Object.values(table).reduce((sum,n)=>sum+n,0);
+function spinRoulette(player,table){
+ const entries=Object.entries(table),bet=tableTotal(table);
+ if(!entries.every(([key,n])=>Object.hasOwn(FIELDS,key)&&Number.isSafeInteger(n)&&n>0)||!validBet(player,bet,36))return null;
+ const number=ROULETTE[Math.floor(Math.random()*37)];
+ const paid=entries.reduce((sum,[key,n])=>sum+(FIELDS[key][2](number)?n*FIELDS[key][1]:0),0);
+ player.money+=paid-bet;
+ return {number,table:{...table},bet,paid,delta:paid-bet};
 }
 const wagerStakes=[1000,10000,100000,1000000];
 function wagerPoints(game){
@@ -290,18 +332,26 @@ function wagerHistoryLine(r){return `<div class=card>🎲 ${esc(r.name)} · ${es
 function wagerPanel(){
  if(!G.wcode)return '';
  const w=G.wager,r=G.wagerResult;
- const history=r?`<p>${sy(r.year)} · ${esc(r.name)} · ${esc(r.text)} · ${r.net>0?'+':''}${fmtE(r.net)}</p>`:'';
- if(w)return `<section class="card derbyBook"><small>ZAKŁAD SEZONU · ${sy(w.year)}</small><h3>${esc(w.name)} · pula ${fmtE(w.stake*2)}</h3>
- <p>${w.cancel?'Sprawdzam anulowanie…':!w.accepted?'Czekasz na potwierdzenie':w.score!=null?'Twój wynik '+w.score+' pkt · czekasz na rozliczenie':'Zakład przyjęty · stawka odłożona'}</p>
- ${w.offer&&!w.accepted&&!w.cancel?'<button class="btn s" data-a=wCancel>Wycofaj propozycję</button>':''}
- ${UI.wagerError?'<p>Brak połączenia. Ponowię automatycznie.</p>':''}</section>`;
+ const pot=(name,stake)=>`<div class=pot><div><small>Ty</small><b>${fmtE(stake)}</b></div><i>+</i><div><small>${esc(name)}</small><b>${fmtE(stake)}</b></div><i>=</i><div class=potAll><small>Zwycięzca bierze</small><b>${fmtE(stake*2)}</b></div></div>`;
+ const head=(title,note='')=>`<section class="card derbyBook"><small>ZAKŁAD ZE ZNAJOMYM · SEZON ${sy(G.year)}</small><h3>${title}</h3>${note}`;
+ if(w){
+  const status=w.cancel?['Wycofuję propozycję…','']:!w.accepted?['Czekasz na odpowiedź',`${esc(w.name)} ma 2 minuty na przyjęcie zakładu. Bez odpowiedzi stawka wraca do Ciebie.`]:
+   w.score!=null?['Czekasz na wynik rywala',`Twój wynik: ${w.score} pkt. ${esc(w.name)} musi dokończyć sezon.`]:['Zakład trwa','Graj sezon. Liczą się punkty kariery zdobyte od teraz do jego końca.'];
+  return head(status[0],`<p>${status[1]}</p>`)+pot(w.name,w.stake)+
+  `${w.offer&&!w.accepted&&!w.cancel?'<button class="btn s" data-a=wCancel>Wycofaj propozycję</button>':''}
+  ${UI.wagerError?'<p>Brak połączenia. Ponowię automatycznie.</p>':''}</section>`;
+ }
+ const history=r?`<p class=wLast>Ostatni zakład (${sy(r.year)}): ${esc(r.name)} · ${esc(r.text)} · <b class="${r.net>0?'pl':r.net<0?'mi':''}">${r.net>0?'+':''}${fmtE(r.net)}</b></p>`:'';
+ if(G.wagerYear===G.year)return head('Zakład na ten sezon rozliczony','<p>Następny możesz założyć przed kolejnym sezonem.</p>')+history+'</section>';
  const peers=wagerPeers().filter(x=>!x.wagerBusy),stake=UI.stake||1000;
- return `<section class="card derbyBook"><small>1 NA 1 · ZAKŁAD SEZONU</small>${history}
- ${G.wagerYear===G.year?'Zakład na ten sezon już rozliczony.':`<p>Większy przyrost punktów kariery wygrywa pulę. Obaj wpłacacie tyle samo. Przy remisie lub jeśli po 24 h brakuje wyniku, obaj odzyskujecie stawkę. Rezygnacja z kariery przed wynikiem oznacza przegraną.</p>
- ${incomingWagers().map(p=>`<button class=btn data-a=wAccept data-uid="${esc(p.uid)}" data-id="${esc(p.wager.id)}" ${G.p.money<p.wager.stake?'disabled':''}>Przyjmij · ${esc(p.name)} · ${fmtE(p.wager.stake)}</button>`).join('')}
- ${peers.length?`<div class=wStakes>${wagerStakes.map(v=>`<button class="btn s" data-a=wStake data-n=${v} aria-pressed="${v===stake}">${fmtE(v)}</button>`).join('')}</div>
- ${peers.map(p=>`<button class="btn s" data-a=wOffer data-uid="${esc(p.uid)}" ${G.p.money<stake?'disabled':''}>Zaproś · ${esc(p.name)} · ${fmtE(stake)}</button>`).join('')}
- <small>Stawka zostanie odłożona na 2 minuty lub do startu sezonu.</small>`:'Znajomy musi być online przed tym samym sezonem.'}`}</section>`;
+ const invites=incomingWagers().map(p=>`<div class=invite><b>${esc(p.name)} rzuca Ci wyzwanie!</b>${pot(p.name,p.wager.stake)}
+ <button class=btn data-a=wAccept data-uid="${esc(p.uid)}" data-id="${esc(p.wager.id)}" ${G.p.money<p.wager.stake?'disabled':''}>${G.p.money<p.wager.stake?'Brakuje Ci środków':'Przyjmij zakład za '+fmtE(p.wager.stake)}</button></div>`).join('');
+ return head('Kto zdobędzie więcej punktów w sezonie?')+invites+
+ `${peers.length?`<p class=wStep>1. Wybierz stawkę</p><div class=wStakes>${wagerStakes.map(v=>`<button class="btn s" data-a=wStake data-n=${v} aria-pressed="${v===stake}" ${G.p.money<v?'disabled':''}>${fmtE(v)}</button>`).join('')}</div>
+ ${pot('Znajomy',stake)}
+ <p class=wStep>2. Wybierz rywala</p>
+ ${peers.map(p=>`<button class=wPeer data-a=wOffer data-uid="${esc(p.uid)}" ${G.p.money<stake?'disabled':''}><span><b>${esc(p.name)}</b><small>${esc(p.club||'')}${p.ovr?' · '+(p.ovr|0)+' OVR':''}</small></span><em>${G.p.money<stake?'Brak środków':'Zaproś →'}</em></button>`).join('')}`:'<p>Nikt teraz nie może się założyć. Znajomy musi być online przed tym samym sezonem.</p>'}
+ ${history}<details><summary>Zasady zakładu</summary><p>Obaj wpłacacie tyle samo, a pulę bierze ten, kto w tym sezonie zdobędzie więcej punktów kariery. Przy remisie lub braku wyniku po 24 h stawki wracają. Rezygnacja z kariery przed wynikiem to przegrana. Zaproszenie jest ważne 2 minuty lub do startu sezonu.</p></details></section>`;
 }
 function startWager(uid,invite){
  if(!MP.ok||!G.wcode||G.wager||G.wagerYear===G.year||G.phase!=='hub'||!UI.casino||UI.spinning)return;
@@ -361,28 +411,127 @@ function reportWager(year){
  save();syncWager();
 }
 
+let wheelArt='';
+function wheelSvg(){
+ if(wheelArt)return wheelArt;
+ const at=(deg,r)=>{const a=(deg-90)*Math.PI/180;return (Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r).toFixed(1);},step=360/37;
+ return wheelArt=`<svg viewBox="-130 -130 260 260"><circle r="129" fill="#5b3516"/><circle r="126" fill="#8b5a28"/><circle r="110" fill="#d9ac4f"/>${ROULETTE.map((n,i)=>{
+  const a=(i-.5)*step,b=(i+.5)*step;
+  return `<path d="M${at(a,66)}L${at(a,107)}A107 107 0 0 1 ${at(b,107)}L${at(b,66)}A66 66 0 0 0 ${at(a,66)}Z" fill="${{green:'#12894f',red:'#c3212f',black:'#16181f'}[numberColor(n)]}" stroke="#d9ac4f" stroke-width="1"/><text transform="rotate(${(i*step).toFixed(2)}) translate(0 -95)" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="800" fill="#fff">${n}</text>`;
+ }).join('')}<circle r="66" fill="#4a2a10" stroke="#d9ac4f" stroke-width="3"/><g stroke="#d9ac4f" stroke-width="5">${[0,45,90,135].map(d=>`<path d="M0-62V62" transform="rotate(${d})"/>`).join('')}</g></svg>`;
+}
+const lossText=n=>(n>0?'+':n<0?'−':'')+walletE(Math.abs(n));
+function resultBox(r,hint,detail){
+ if(UI.spinning)return '<div class=outcome role=status><strong>Losowanie…</strong><span>Trzymaj kciuki</span></div>';
+ if(!r)return `<div class=outcome role=status><span>${hint}</span></div>`;
+ return `<div class="outcome ${r.delta>0?'won':r.delta<0?'lost':''}" role=status><small>${detail}</small><strong>${lossText(r.delta)}</strong><span>Stawka ${walletE(r.bet)} · Wypłata ${walletE(r.paid)}</span></div>`;
+}
+const chipRow=(chips,on,limit,plus)=>`<div class=tokens>${chips.map((n,i)=>`<button class="token t${CHIPS.indexOf(n)%5}" data-a=token data-n=${n} ${plus?'':`aria-pressed="${on===n}"`} ${UI.spinning||n>limit?'disabled':''} aria-label="${plus?'Dodaj ':'Żeton '}${walletE(n)}">${plus?'+':''}${chipText(n)}</button>`).join('')}</div>`;
+const toolRow=(action,tools)=>`<div class=tools>${tools.map(([k,label,off,cls])=>`<button data-a=${action} data-k=${k} class="${cls||''}" ${UI.spinning||off?'disabled':''}>${label}</button>`).join('')}</div>`;
+// One stake for the slots and the dice: every chip adds to it.
+function stakePanel(m){
+ const money=Math.floor(G.p.money),bet=UI.bet,max=m?.triple||5;
+ return `<div class=stakeBox><div class=stakeSum><span><small>Twoja stawka</small><strong>${walletE(bet)}</strong></span><span><small>Zostanie Ci</small><b>${UI.spinning?'•••':walletE(money-bet)}</b></span></div>
+ ${chipRow(chipSet(money),null,money-bet,true)}
+ ${toolRow('stakeTool',[['clear','Wyczyść',!bet],['half','½',bet<2],['double','×2',!bet||bet*2>money],['all','ALL IN',!money||bet===money,'all']])}
+ ${bet&&bet===money&&!UI.spinning?'<p class=risk>Stawiasz wszystko, co masz!</p>':''}</div>
+ <div class=payRows><div><span>Co wygrywa</span><span>Szansa</span><span>Wypłata</span></div>
+ ${payTable(m).map(([name,mult,chance])=>`<div class="${!UI.spinning&&UI.roll?.mult===mult?'hit':''}"><b>${name}</b><span>${(chance*100).toFixed(1).replace('.',',')}%</span><strong>×${mult}${bet?`<small>${walletE(bet*mult)}</small>`:''}</strong></div>`).join('')}</div>
+ <button class="btn g play" data-a=wager ${UI.spinning||!validBet(G.p,bet,max)?'disabled':''}>${UI.spinning?'Losowanie…':!money?'Brak środków':!bet?'Dodaj żetony, żeby zagrać':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(bet)}</button>`;
+}
+function roulettePanel(){
+ const r=UI.roll,busy=UI.spinning,table=UI.table,total=tableTotal(table),money=Math.floor(G.p.money),left=money-total;
+ const chips=chipSet(money),chip=UI.chip==='all'||chips.includes(UI.chip)?UI.chip:chips[0];
+ const place=chip==='all'?left:chip,blocked=busy||!left||place>left;
+ const before=ROULETTE.indexOf(busy?UI.wheelFrom:0),step=360/37,now=ROULETTE.indexOf(r?.number??UI.numbers[0]??0);
+ const field=(key,label,cls='')=>{
+  const n=table[key],hit=!busy&&r&&FIELDS[key][2](r.number);
+  return `<button class="${cls}${n?' has':''}${hit?' hit':''}" data-a=field data-k=${key} ${blocked?'disabled':''} aria-label="${FIELDS[key][0]}, wypłata razy ${FIELDS[key][1]}${n?', postawione '+walletE(n):''}">${label}${n?`<i>${chipText(n)}</i>`:''}</button>`;
+ };
+ const last=UI.tableLast,repeat=last?tableTotal(last):0;
+ return `<div class="roulette ${busy?'turning':''}" style="--from:${(-before*step).toFixed(2)}deg;--to:${(-now*step-(busy?1440:0)).toFixed(2)}deg;--lag:${busy?UI.spinAt-Date.now():0}ms" aria-hidden=true>
+ <div class=wheel>${wheelSvg()}</div><div class=ballArm><b></b></div><u></u><div class="hub ${busy?'':r?numberColor(r.number):''}">${busy?'•••':r?r.number:'?'}</div></div>
+ ${UI.numbers.length?`<div class=lastNumbers><small>Ostatnie</small>${UI.numbers.slice(0,9).map(n=>`<span class=${numberColor(n)}>${n}</span>`).join('')}</div>`:''}
+ ${resultBox(r,'Wybierz żeton i kliknij pola, na które stawiasz',r?`Wypadło ${r.number} · ${{green:'zero',red:'czerwone',black:'czarne'}[numberColor(r.number)]}`:'')}
+ <p class=betStep><b>1</b> Wybierz żeton</p>
+ <div class=chipPick>${chipRow(chips,chip,left,false)}<button class="tokenAll" data-a=token data-n=all aria-pressed="${chip==='all'}" ${busy||!left?'disabled':''}>ALL IN</button></div>
+ <p class=betStep><b>2</b> Kliknij pola <small>${!busy&&left&&place>left?'Ten żeton jest za duży, wybierz mniejszy':'Każde kliknięcie dokłada żeton'}</small></p>
+ <div class=board>
+ <small>Podwajasz · ×2</small><div class=pairs>${field('red','Czerwone','red')}${field('black','Czarne','black')}${field('even','Parzyste')}${field('odd','Nieparzyste')}${field('low','1–18')}${field('high','19–36')}</div>
+ <small>Tuzin · ×3</small><div class=dozens>${field('d1','1–12')}${field('d2','13–24')}${field('d3','25–36')}</div>
+ <small>Jedna liczba · ×36</small><div class=numbers>${field('n0','0','green zero')}${Array.from({length:36},(_,i)=>field('n'+(i+1),i+1,numberColor(i+1))).join('')}</div></div>
+ <p class=betStep><b>3</b> Twój kupon <small>${total?'Zostanie Ci '+(busy?'•••':walletE(left)):''}</small></p>
+ <div class=slip>${Object.entries(table).map(([key,n])=>`<div><b>${FIELDS[key][0]}</b><span>${walletE(n)}</span><strong>→ ${walletE(n*FIELDS[key][1])}</strong><button data-a=unfield data-k=${key} aria-label="Usuń zakład: ${FIELDS[key][0]}" ${busy?'disabled':''}>✕</button></div>`).join('')||'<p>Kupon jest pusty.</p>'}</div>
+ ${toolRow('tableTool',[['undo','↶ Cofnij',!UI.tableLog.length],['double','×2',!total||total*2>money],['clear','Wyczyść',!total]])}
+ ${total&&total===money&&!busy?'<p class=risk>Na stole leży wszystko, co masz!</p>':''}
+ ${!busy&&!total&&repeat&&repeat<=money?`<button class="btn g play" data-a=tableTool data-k=repeat>↻ Postaw to samo · ${walletE(repeat)}</button>`:`<button class="btn g play" data-a=wager ${busy||!validBet(G.p,total,36)?'disabled':''}>${busy?'Kulka się kręci…':!money?'Brak środków':!total?'Postaw żetony, żeby zagrać':'Zakręć za '+walletE(total)}</button>`}`;
+}
 function casinoScr(){
- const m=machines[UI.machine],r=UI.roll,busy=UI.spinning;
+ const m=machines[UI.machine],r=UI.roll,busy=UI.spinning,wheel=UI.machine===WHEEL;
  const die=n=>n?String.fromCodePoint(0x267f+n):'·';
  const icons=r?.reels||m?.icons.slice(0,3);
- const result=r?(r.delta>0?'Zysk +':'Strata ')+walletE(r.delta):'';
- const max=m?.triple||5,money=Math.floor(G.p.money),bet=UI.allIn?money:UI.bet;
- const allAllowed=validBet(G.p,money,true,max);
- const ready=validBet(G.p,bet,UI.allIn,max);
+ const tile=(i,icon,name,note='')=>`<button class="theme${i}" data-a=machine data-k=${i} aria-pressed="${UI.machine===i}" ${busy?'disabled':''}><span aria-hidden="true">${icon}</span>${name}${note}</button>`;
  return `<section class="card casino theme${UI.machine}">
  <h3>★ &nbsp; Kasyno &nbsp; ★</h3>
- <div class="games">${[...machines,{name:'Kości',icons:['🎲']}].map((x,i)=>`<button class="theme${i}" data-a=machine data-k=${i} aria-pressed="${UI.machine===i}" ${busy?'disabled':''}><span aria-hidden="true">${x.icons[0]}</span>${x.name}</button>`).join('')}</div>
- <div class="marquee">${m?.name||'Kości'} <i>×${max}</i></div>
- ${m?`<div class="reels ${busy?'spinning':''}" aria-hidden="true">${icons.map((icon,i)=>`<div><div style="--i:${i}">${(busy?[...m.icons.slice(0,6),icon]:[icon]).map(v=>`<span>${v}</span>`).join('')}</div></div>`).join('')}</div>`:
+ <div class="games">${tile(WHEEL,'🎡','Ruletka','<small>do ×36</small>')}${machines.map((x,i)=>tile(i,x.icons[0],x.name)).join('')}${tile(DICE,'🎲','Kości')}</div>
+ ${wheel?roulettePanel():`<div class="marquee">${m?.name||'Kości'} <i>do ×${m?.triple||5}</i></div>
+ ${m?`<div class="reels ${busy?'spinning':''}" style="--lag:${busy?UI.spinAt-Date.now():0}ms" aria-hidden="true">${icons.map((icon,i)=>`<div><div style="--i:${i}">${(busy?[...m.icons.slice(0,6),icon]:[icon]).map(v=>`<span>${v}</span>`).join('')}</div></div>`).join('')}</div>`:
  `<div class="dice" aria-hidden="true"><span>${die(r?.left)}</span><span>${die(r?.right)}</span></div>`}
- <div class="outcome ${!busy&&r?.delta>0?'won':''}" role=status>${busy?'Losowanie…':r?`<small>${m?r.reels.join(' '):r.left+' i '+r.right}</small> ${result}`:m?'Wybierz stawkę i zakręć':'Traf dublet'}</div>
- <div class=payline>${m?`${m.rule||'Dowolna para ×2'} · Trójka ×${m.triple}`:'Dublet ×5 · Szansa 1/6'}</div>
- <p class=mut>Wypłata zawiera stawkę. Brak trafienia oznacza jej utratę.</p>
- <div class=bets>${stakes.map(b=>`<button data-a=stake data-bet=${b} aria-pressed="${!UI.allIn&&UI.bet===b}" ${busy||!validBet(G.p,b,false,max)?'disabled':''}>${walletE(b)}</button>`).join('')}</div>
- <button class=allIn data-a=allin aria-pressed="${UI.allIn}" ${busy||!allAllowed?'disabled':''}>ALL IN <span>${UI.allIn?'Cofnij wybór':'Pełne euro'}</span></button>
- ${UI.allIn?`<p class=risk>Możesz stracić: ${walletE(bet)}.</p>`:''}
- <button class="btn g" data-a=wager ${busy||!ready?'disabled':''}>${busy?'Losowanie…':!money?'Brak środków':!ready?'Wybierz stawkę':(m?'Zakręć':'Rzuć kośćmi')+' za '+walletE(bet)}</button>
+ ${resultBox(r,'Dodaj żetony i graj',r?m?r.reels.join(' '):`Wypadło ${r.left} i ${r.right}`:'')}
+ ${stakePanel(m)}`}
+ <p class=mut>Wypłata zawiera Twoją stawkę. Grasz tylko pieniędzmi z gry.</p>
  </section>`;
+}
+function openCasino(){
+ Object.assign(UI,{casino:true,sub:'shop',sy:0,roll:null,spinning:false,bet:0,chip:null,table:{},tableLog:[]});
+ UI.machine??=WHEEL;UI.numbers??=[];
+}
+// Stake buttons: all of them only change what lies on the table before the draw.
+function casinoStake(a,d){
+ if(UI.sub!=='shop'||!UI.casino||UI.spinning)return;
+ const money=Math.floor(G.p.money),left=money-tableTotal(UI.table);
+ const put=(key,n)=>{UI.table[key]=(UI.table[key]||0)+n;UI.tableLog.push([key,n]);};
+ if(a==='token'){
+  if(UI.machine===WHEEL)UI.chip=d.n==='all'?'all':CHIPS.includes(+d.n)?+d.n:UI.chip;
+  else if(CHIPS.includes(+d.n)&&UI.bet+ +d.n<=money)UI.bet+=+d.n;
+ }else if(a==='stakeTool'){
+  const next={clear:0,half:Math.floor(UI.bet/2),double:UI.bet*2,all:money}[d.k];
+  if(next<=money)UI.bet=next;
+ }else if(a==='field'){
+  const chips=chipSet(money),chip=UI.chip==='all'?left:chips.includes(UI.chip)?UI.chip:chips[0];
+  if(Object.hasOwn(FIELDS,d.k)&&chip>0&&chip<=left)put(d.k,chip);
+ }else if(a==='unfield'){
+  delete UI.table[d.k];UI.tableLog=UI.tableLog.filter(([key])=>key!==d.k);
+ }else if(d.k==='undo'){
+  const step=UI.tableLog.pop();
+  if(step&&!(UI.table[step[0]]-=step[1]))delete UI.table[step[0]];
+ }else if(d.k==='clear'){UI.table={};UI.tableLog=[];
+ }else if(d.k==='double'&&money-left<=left)Object.entries(UI.table).forEach(([key,n])=>put(key,n));
+ else if(d.k==='repeat'&&UI.tableLast&&left===money&&tableTotal(UI.tableLast)<=money)Object.entries(UI.tableLast).forEach(([key,n])=>put(key,n));
+}
+function casinoPlay(){
+ if(UI.sub!=='shop'||!UI.casino||G.phase!=='hub'||UI.spinning)return;
+ const wheel=UI.machine===WHEEL,before=Math.floor(G.p.money);
+ const result=wheel?spinRoulette(G.p,UI.table):UI.machine===DICE?playDice(G.p,UI.bet):spinSlots(G.p,UI.bet,machines[UI.machine]);
+ if(!result)return;
+ UI.wheelFrom=UI.numbers[0]??0;UI.roll=result;
+ if(wheel)UI.tableLast=result.table;
+ save();
+ const finish=()=>{
+  UI.spinning=false;
+  if(wheel){UI.numbers=[result.number,...UI.numbers].slice(0,12);UI.table={};UI.tableLog=[];}
+  // Going all in never carries over to the next round.
+  else if(UI.bet===before||UI.bet>G.p.money)UI.bet=0;
+ };
+ if(UI.machine===DICE||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
+ UI.spinning=true;UI.spinAt=Date.now();
+ // The button is far below the wheel on a phone, so bring the draw into view.
+ setTimeout(()=>document.querySelector('.roulette,.reels')?.scrollIntoView(),30);
+ setTimeout(()=>{
+  if(UI.roll!==result)return;
+  finish();
+  if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
+ },wheel?4600:1150);
 }
 function serviceShop(){
  const active=activeServices(G);
@@ -418,7 +567,7 @@ function shopScr(){
  <strong aria-live=polite>${UI.spinning?'••• €':walletE(money)}</strong>
  <button class="btn sm s" data-a=casino ${UI.spinning?'disabled':''}>${UI.casino?'Sklep':'Kasyno'}</button>
  </div>`;
- if(UI.casino)return header+wagerPanel()+casinoScr();
+ if(UI.casino)return header+(G.wager||incomingWagers().length?wagerPanel()+casinoScr():casinoScr()+wagerPanel());
  return header+`<div class=market><h2>Sklep</h2><div class=seg>
  ${['Na stałe','★ Premium'].map((name,i)=>`<button data-a=services data-i=${i} aria-pressed="${!!i===!!UI.servicesOpen}" class="${!!i===!!UI.servicesOpen?'on':''}">${name}${i?' · '+activeServices(G).length+'/'+SERVICE_LIMIT:''}</button>`).join('')}</div>
  ${UI.servicesOpen?serviceShop():permanentShop()}
@@ -1059,44 +1208,21 @@ function act(a,d,el){
   case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
  case'cmpPlayer':UI.cmpWorld=G.wcode;UI.cmpUid=d.uid;break;
- case'shop':UI.allIn=false;UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.machine=0;UI.bet=100;UI.spinning=false;G.items=G.items||{};break;
- case'wOpen':act('shop',{});UI.casino=true;break;
+ case'shop':UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.spinning=false;G.items=G.items||{};break;
+ case'wOpen':act('shop',{});openCasino();break;
  case'wStake':UI.stake=+d.n;break;
  case'wOffer':startWager(d.uid);break;
  case'wAccept':if(d.id)startWager(d.uid,d.id);break;
  case'wCancel':if(G.wager?.offer&&!G.wager.accepted){G.wager.cancel=true;save();syncWager();}break;
- case'casino':if(!UI.spinning){UI.allIn=false;UI.casino=!UI.casino;UI.sy=0;}break;
+ case'casino':if(!UI.spinning){if(UI.casino){UI.casino=false;UI.sy=0;}else openCasino();}break;
  case'machine':
-   if(!UI.spinning&&Number.isInteger(+d.k)&&+d.k>=0&&+d.k<=machines.length){UI.machine=+d.k;UI.roll=null;UI.allIn=false;}
+   if(!UI.spinning&&Number.isInteger(+d.k)&&+d.k>=0&&+d.k<=WHEEL){UI.machine=+d.k;UI.roll=null;}
    break;
- case'stake':
-   if(!UI.spinning&&stakes.includes(+d.bet)&&G.p.money>=+d.bet){UI.bet=+d.bet;UI.allIn=false;}
-   break;
- case'allin':
-   if(UI.casino&&!UI.spinning&&validBet(G.p,Math.floor(G.p.money),true,machines[UI.machine]?.triple||5))UI.allIn=!UI.allIn;
-   break;
- case'wager':{
-   if(UI.sub!=='shop'||!UI.casino||G.phase!=='hub'||UI.spinning)break;
-   const bet=UI.allIn?Math.floor(G.p.money):UI.bet;
-   const result=UI.machine===machines.length?playDice(G.p,bet,UI.allIn):spinSlots(G.p,bet,machines[UI.machine],UI.allIn);
-   if(!result)break;
-   UI.roll=result;UI.allIn=false;
-   if(G.p.money<UI.bet)UI.bet=100;
-   save();
-   if(result.reels&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-     UI.spinning=true;
-     setTimeout(()=>{
-       if(UI.roll!==result)return;
-       UI.spinning=false;
-       if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
-     },1150);
-   }
-   break;
- }
+ case'token':case'stakeTool':case'field':case'unfield':case'tableTool':casinoStake(a,d);break;
+ case'wager':casinoPlay();break;
  case'services':UI.servicesOpen=+d.i===1;UI.sy=0;break;
  case'subscribe':
    if(UI.sub==='shop'&&!UI.casino&&subscribe(G,d.k)){
-     if(G.p.money<UI.bet)UI.bet=100;
      save();
    }
    break;
@@ -1105,7 +1231,6 @@ function act(a,d,el){
    if(!item||UI.sub!=='shop'||UI.casino||G.phase!=='hub'||G.items[d.k]||G.p.money<item[3])break;
    G.p.money-=item[3];
    G.items[d.k]=true;
-   if(G.p.money<UI.bet)UI.bet=100;
    save();break;
  }
  case'farewell':if(G.phase==='retired'&&G.farewell&&!G.farewell.seen&&!LIVE.on)liveStart(G.farewell,'🏟️ MECZ POŻEGNALNY','farewell');return;
