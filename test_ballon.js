@@ -83,5 +83,54 @@ assert.ok(screen.innerHTML.includes('Gold0'));
 advanceGala();
 assert.ok(!G.sum.ballon.deferred&&sumScr().includes('Brązowa Piłka'));
 assert.equal(G.p.balls,0);
+
+for(const place of [1,8]){
+ G=newCareer('Mistrz','ATT',{},{});
+ G.S=runSeason(G);G.phase='summary';
+ const sum=finishFlow(G,true);
+ G.hist=Array.from({length:10},(_,i)=>({y:sum.y-9+i,m:40,rt:9}));
+ G.decades=[{from:sum.y-9,to:sum.y,pool:Array.from({length:10},(_,i)=>({name:'Finalista'+i,pos:i<2?'ATT':i<5?'MID':i<9?'DEF':'GK',score:90-i}))}];
+ sum.decade={from:sum.y-9,to:sum.y,xi:[]};
+ sum.ballon.base=Array.from({length:10},(_,i)=>({name:'Roczny'+i,score:105-i,you:i===place-1,club:'FC'}));
+ ballonFinal(sum);
+ if(place===1){
+  assert.ok(!RV.decade);
+  revealPlaces('all');assert.match(screen.innerHTML,/Przejdź do Super/);
+  advanceGala();
+ }
+ assert.ok(RV.on&&RV.decade);
+ assert.match(screen.innerHTML,/Super Złota Piłka/);
+ assert.doesNotMatch(screen.innerHTML,/Mistrz|Finalista/);
+ assert.doesNotMatch(sumScr(),/Jedenastka dekady/);
+ revealPlaces('next');
+ assert.match(screen.innerHTML,/Finalista3/);
+ assert.doesNotMatch(screen.innerHTML,/Mistrz/);
+ G=loadN(1);resumeBallon();
+ assert.ok(RV.decade);assert.equal(RV.i,1);
+ assert.ok(!G.p.superBalls&&!G.sum.decade.superBall);
+ revealPlaces('all');
+ assert.match(screen.innerHTML,/Mistrz/);
+ advanceGala();
+ assert.ok(RV.xi&&RV.on);
+ assert.match(screen.innerHTML,/Jedenastka dekady/);
+ assert.doesNotMatch(screen.innerHTML,/Mistrz|Finalista/);
+ revealPlaces('next');
+ assert.match(screen.innerHTML,/Finalista9/);
+ assert.doesNotMatch(screen.innerHTML,/Finalista[0-8]/);
+ G=loadN(1);resumeBallon();
+ assert.ok(RV.xi&&RV.i===1);
+ for(let i=0;i<4;i++)revealPlaces('next');
+ assert.match(screen.innerHTML,/Finalista5/);
+ assert.doesNotMatch(screen.innerHTML,/Finalista[0-4]|Mistrz/);
+ for(let i=0;i<3;i++)revealPlaces('next');
+ assert.match(screen.innerHTML,/Finalista2/);
+ assert.doesNotMatch(screen.innerHTML,/Mistrz/);
+ revealPlaces('all');assert.match(screen.innerHTML,/Mistrz/);
+ advanceGala();advanceGala();publishBallon(G.sum);
+ assert.equal(G.p.superBalls,1);
+ assert.equal(G.p.balls,Number(place===1));
+ assert.equal(G.cab.filter(t=>t.t==='SUPER ZŁOTA PIŁKA').length,1);
+ assert.ok(G.sum.decade.superBall.self&&!RV.on);
+}
 `,ctx);
 console.log('Ballon reveal OK');

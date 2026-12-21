@@ -124,6 +124,39 @@ settlePrime(G,{year:2028,m:matches.slice(0,6)},results);
 assert.equal(results.prime.won,false);
 assert.equal(results.sal,11500);
 assert.equal(G.primeWins.primePass,2027);
+{
+ const pl={comp:'N',label:'Euro 2028 — grupa A',min:90,gf:2,ga:0,g:2,a:1,saves:4,r:8};
+ const club={...pl,comp:'L',home:false,goalMinutes:[80,85]};
+ const ko={...pl,label:'Euro 2028 — Finał',gf:0,pen:'k+'};
+ const loss={...ko,pen:'k-'};
+ const sample=[pl,ko,loss,club,{...pl,min:0}];
+ for(const challenge of Object.values(PRIME).filter(x=>x.national)){
+  assert.ok(!challenge.when({ovr:90,pos:'ATT'},{year:2027}));
+  assert.equal(primeProgress(challenge,[club,{...pl,min:0}]),0);
+ }
+ assert.ok(PRIME.primePolandSaves.when({ovr:75,pos:'GK'},{year:2026}));
+ assert.ok(!PRIME.primePolandSaves.when({ovr:90,pos:'MID'},{year:2026}));
+ assert.equal(primeProgress(PRIME.primePolandGroup,sample),1);
+ assert.equal(primeProgress(PRIME.primePolandKO,sample),1);
+ assert.equal(primeProgress(PRIME.primePolandRun,sample),2);
+ assert.equal(primeProgress(PRIME.primePolandGoals,[pl,club]),1);
+ assert.equal(primeProgress(PRIME.primePolandWall,[pl,{...pl,min:59}]),1);
+ assert.equal(primeProgress(PRIME.primeClubLate,[club,{...club,goalMinutes:[79]}]),1);
+ assert.equal(primeProgress(PRIME.primeClubAway,sample),1);
+ assert.equal(primeProgress(PRIME.primeClubFortress,sample),0);
+ assert.equal(primeProgress(PRIME.primeClubKnockout,[{...ko,comp:'C'},loss]),1);
+ assert.equal(primeProgress(PRIME.primeClubLeader,sample),1);
+ assert.ok(primeCard('primePolandSaves',[club,pl]).includes('4 / 6'));
+ const result={sal0:10000,sal:10000,pts:{tot:10,lines:[]}};
+ G.primeGoal='primePolandSaves';
+ settlePrime(G,{year:2027,m:[pl,ko]},result);
+ assert.ok(result.prime.won&&result.prime.value===8&&result.sal===11500);
+ G.primeGoal='primePolandStar';
+ settlePrime(G,{year:2029,m:[club],ntt:{pl:false}},result);
+ assert.equal(result.pts.tot,11);
+ assert.ok(primeCard('primePolandStar',null,result.prime).includes('nie awansowała'));
+ assert.ok(!G.primeWins.primePolandStar);
+}
 for(const pos of ['ATT','MID','DEF','GK']){
  G=newCareer('Scout',pos,{},{});
  G.p.age=26;G.p.ovr=83;

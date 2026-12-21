@@ -626,3 +626,18 @@ body:has(.iosGuide){overflow:hidden}
 @keyframes reviewVerdict{from{opacity:0}to{opacity:1}}
 @keyframes checkLine{from{left:0}45%{left:95%}to{left:60%}}
 @media(prefers-reduced-motion:reduce){.filmLights,.reviewPitch:after,.videoReview{animation:none}.filmFrames article{transform:none!important}}
+
+.lv.intro.decadeGala{background:radial-gradient(ellipse at 50% 0,#624728 0,#20182c 45%,#080d19 90%)}
+.decadeGala .lgt{font-size:clamp(16px,4vw,22px);letter-spacing:.04em;color:#ffe1a3}
+.decadePrize{font-size:11px;letter-spacing:2px;color:#ffeac4;margin:12px auto}
+.decadeGala .rvi.top{background:linear-gradient(120deg,#7b4d21,#392126);border-color:#ffda8d;box-shadow:0 0 25px #ffc14c38}
+.decadeGala .rvi span{min-width:0;overflow-wrap:anywhere}
+.decadeGala .lbtn{display:grid;gap:8px}
+
+.xiGala .xiField>div{min-height:clamp(72px,12vh,96px)}
+.xiGala .xiHidden{opacity:.42}
+.xiGala .xiHidden i{border-style:dashed;background:#092d29}
+.xiGala .xiNew{animation:xiRise .85s ease-out both}
+.xiGala .xiNew i{box-shadow:0 0 18px #ffda8d99;border-color:#ffe098}
+@keyframes xiRise{from{opacity:0;transform:translateY(16px) scale(.8)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.xiGala .xiNew{animation:none}}

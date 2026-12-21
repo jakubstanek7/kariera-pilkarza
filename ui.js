@@ -582,7 +582,7 @@ function sumScr(){const s=G.sum,st=s.st;
  <div class=seasonTotals><div><small>OVR</small><b>${s.ovr0} → ${s.ovr1}</b></div><div><small>Do rozdania</small><b>${s.pts.tot} pkt</b></div><div><small>Zarobki</small><b>${fmtE(s.sal||0)}</b></div></div></header>
  ${s.deal!=null?`<p class=card>💎 Kontrakt życia · ${st.m}/25 występów · ${s.avg.toFixed(2)}/7,00 · ${s.deal?'+'+fmtE(s.deal):'bez premii'}</p>`:''}
  ${G.wagerResult?.year===s.y?wagerHistoryLine(G.wagerResult):''}
- ${s.decade&&(!G.wcode||announced)?decadeCard(s.decade):''}
+ ${s.decade&&announced?decadeCard(s.decade):''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
  ${s.ballon.pending?ballonCard():announced&&s.ballon.rank<=10&&s.ovr1>=70?`<section class="card galaResults">
  <h3>Plebiscyt Złotej Piłki</h3>
@@ -611,6 +611,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${UI.bw||RV.on?'<p class="mut galaHint">Po ogłoszeniu wyników możesz przejść dalej.</p>':'<button class=btn data-a=toev>Dalej →</button>'}</section>`;}
 function primeCard(id,matches,result){
  const e=PRIME[id];if(!e)return '';
+ if(result?.cancelled)return '<div class=primeCard><b>'+e.title+'</b><p>'+esc(result.cancelled)+'</p></div>';
  const progress=result?result.value:matches?primeProgress(e,matches):0;
  return `<div class="primeCard"><b>${e.title}</b><p>${e.goal}.</p>
  ${matches||result?`<div class=pg><u style="width:${Math.min(100,progress/e.target*100)}%"></u></div><strong>${progress} / ${e.target}</strong> · `:''}
@@ -626,7 +627,7 @@ function evScr(){
  const label=t=>G.p.pos==='GK'?({'Technika i strzały':'Chwyt i refleks','Siła i obrona':'Siła i ustawienie','Weź piłkę':'Stań w bramce'})[t]||t:t;
  return `<div class=card><h2>${e.t}</h2><p>${e.x}</p>
  ${G.eventResult?`<p class=pl style="margin:12px 0">${G.eventResult}</p><button class=btn data-a=evn>Dalej →</button>`:
- (e.prime?`<div class=primeCard><b>W następnym sezonie</b><p>${PRIME[id].goal}.</p>🏅 ${PRIME[id].prize} i 15% pensji za sezon</div>`:'')+
+ (e.prime?`<div class=primeCard><b>W następnym sezonie</b><p>${PRIME[id].goal}.${PRIME[id].national?' Bez awansu Polski lub powołania otrzymasz 1 pkt za trening.':''}</p>🏅 ${PRIME[id].prize} i 15% pensji za sezon</div>`:'')+
  e.o.map((o,i)=>`<button class="btn ${e.prime&&i===1?'g':'s'}" data-a=evo data-i=${i}>${label(o[0])}</button>`).join('')}</div>`;
 }
 function eliteInfo(P){
@@ -680,9 +681,19 @@ function shirtCard(x){
  <strong>${esc(G.p.name)}</strong><p>${x.seasons} sez. &nbsp; · &nbsp; ${x.m} meczów &nbsp; · &nbsp; ${x.titles} trofeów</p>
  <em>Nikt już nie wybiegnie tu z Twoim numerem.</em></section>`;
 }
+function decadePitch(xi,shown=xi.length,latest=null){
+ const order=['GK','DEF','MID','ATT'];
+ let index=0;
+ const lines=order.map(pos=>`<div>${xi.filter(x=>x.pos===pos).map(x=>{
+  const n=++index;
+  if(n>shown)return '<b class="xiHidden"><i>?</i>—</b>';
+  return `<b class="${x.self?'xiMe':x.human?'xiFriend':''}${n===latest?' xiNew':''}"><i>${x.self?'★':x.human?'◆':pos}</i>${esc(x.name)}</b>`;
+ }).join('')}</div>`);
+ return `<div class=xiField>${lines.reverse().join('')}</div>`;
+}
 function decadeCard(d){
  return `<section class=decade><small>${d.from} — ${d.to+1} &nbsp; / &nbsp; 4–3–3</small>${d.superBall?`<div class=superBall><i>👑</i><small>SUPER ZŁOTA PIŁKA</small><strong>${esc(d.superBall.name)}</strong><b>+200 pkt kariery</b></div>`:''}<h2>Jedenastka dekady</h2>
- <div class=xiField>${['ATT','MID','DEF','GK'].map(pos=>`<div>${d.xi.filter(x=>x.pos===pos).map(x=>`<b class="${x.self?'xiMe':x.human?'xiFriend':''}"><i>${x.self?'★':x.human?'◆':pos}</i>${esc(x.name)}</b>`).join('')}</div>`).join('')}</div>
+ ${decadePitch(d.xi)}
  <small>★ Ty &nbsp; ◆ Znajomi &nbsp; · &nbsp; 10 sezonów</small></section>`;
 }
 function duelCard(pair){
@@ -988,7 +999,7 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
   G.friends=mpFriends();const sum=finishFlow(G);reportWager(sum.y);checkTasks(sum,true);friendRivalSum(sum);mpAnnounce(sum);
   G.ev.forEach(id=>EV[id].o[EV[id].prime?1:0][1](G));G.ev=[];autoAlloc(G.p,Math.max(0,G.pend.pts));
   const t=[...sum.tro,...sum.aw].map(x=>x.i).join('');rows.push({y:sy(sum.y),club:sum.club,m:sum.st.m,g:sum.st.g,saves:sum.st.saves,o:G.p.ovr,t});
-  if(sum.prime)log.push(sy(sum.y)+' · '+PRIME[sum.prime.id].title+(sum.prime.won?' 🏅 +'+walletE(sum.prime.bonus):' — niezaliczone'));
+  if(sum.prime)log.push(sy(sum.y)+' · '+PRIME[sum.prime.id].title+(sum.prime.cancelled?' · '+sum.prime.cancelled:sum.prime.won?' 🏅 +'+walletE(sum.prime.bonus):' — niezaliczone'));
   if(sum.discovery)log.push(sy(sum.y)+' · 🧬 '+sum.discovery.name+' +'+sum.discovery.delta);
   if(sum.plan)log.push(sy(sum.y)+' · '+sum.plan.message);
   sum.tro.concat(sum.aw).filter(x=>x.big).forEach(x=>log.push(`${sy(sum.y)}: ${x.i} ${x.t}`));if(sum.promo)log.push(`${sy(sum.y)}: ⬆️ awans (${sum.newLg})`);
@@ -1906,8 +1917,20 @@ function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.
 function publishBallon(sum){
  const b=sum.ballon;
  if(!b.deferred)return;
+ if(b.superTop){
+  if(RV.on)return;
+  awardDecade(G,sum,b.superTop[0]);
+  delete b.superTop;delete b.superShown;delete b.xiShown;
+ }else if(sum.decade){
+  const peers=G.wcode?(MP.wl||[]).filter(p=>p.uid!==MP.uid&&playingCareer(p)&&(!p.world||p.world===G.wcode)):[];
+  const top=electDecade(G,sum,peers);
+  if(top?.length){
+   b.superTop=top;delete b.revealing;save();
+   revealSuper(sum);
+   return;
+  }
+ }
  delete b.deferred;delete b.revealing;
- electDecade(G,sum,(MP.wl||[]).filter(p=>p.uid!==MP.uid&&playingCareer(p)));
  G.rank=b.top;
  if(b.won){
    G.p.balls++;G.cab.push({y:sum.y,t:'ZŁOTA PIŁKA',i:'🌟'});
@@ -1931,7 +1954,9 @@ function resumeBallon(){
      G.rank=null;b.deferred=true;save();
    }
    UI.bw={y:s.y,t0:Date.now(),sum:s,loading:true};
- }else if(b.revealing)revealStart(s.y,b.top.slice(0,5),b.bronzeSeen?null:b.bronze);
+ }else if(b.xiShown!=null)revealXI(s);
+ else if(b.superTop)revealSuper(s);
+ else if(b.revealing)revealStart(s.y,b.top.slice(0,5),b.bronzeSeen?null:b.bronze);
 }
 function celebrateGold(){if(!UI.goldPending)return;UI.goldPending=false;celebrate('ZŁOTA PIŁKA!',`${G.p.name} jest najlepszym piłkarzem świata!`,'🌟',true);mpEmit('wygrywa ZŁOTĄ PIŁKĘ! 🌟');render();}
 setInterval(()=>{try{if(!UI.bw||!G)return;const p=ballonPending();if((!UI.bw.loading&&!p.length)||Date.now()-UI.bw.t0>WMAX){ballonFinal(UI.bw.sum);render();}}catch(e){}},1000);
@@ -1951,22 +1976,45 @@ function ballonCard(){
 
 // odsłanianie: od 5. miejsca do zwycięzcy
 const RV={};
-function revealStart(y,top,bronze=null){
+function revealSuper(sum){
+ const top=sum.ballon.superTop.map(x=>({
+  name:x.name,you:!!x.self,fr:x.human&&!x.self,
+  club:[POS[x.pos]?.n,x.human&&!x.self?'Gracz z pokoju':''].filter(Boolean).join(' · ')
+ }));
+ revealStart(sum.y,top,null,sum.decade);
+}
+function revealXI(sum){
+ const b=sum.ballon;
+ if(b.xiShown==null){b.xiShown=0;save();}
+ revealStart(sum.y,sum.decade.xi,null,sum.decade,true);
+}
+function revealStart(y,top,bronze=null,decade=null,xi=false){
  clearInterval(RV.tm);
- Object.assign(RV,{on:true,y,top,i:0,bronze});
+ Object.assign(RV,{on:true,y,top,i:xi?G.sum.ballon.xiShown:decade?G.sum.ballon.superShown||0:0,bronze,decade,xi});
  revealRender();
- if(!bronze)RV.tm=setInterval(()=>{RV.i++;revealRender();if(RV.i>=top.length)clearInterval(RV.tm);},1700);
+ if(!bronze&&RV.i<top.length)RV.tm=setInterval(()=>revealPlaces('next'),1700);
+}
+function revealPlaces(action){
+ if(!RV.on||RV.bronze)return;
+ RV.i=action==='next'?Math.min(RV.i+1,RV.top.length):RV.top.length;
+ if(RV.i===RV.top.length)clearInterval(RV.tm);
+ if(RV.decade){G.sum.ballon[RV.xi?'xiShown':'superShown']=RV.i;save();}
+ revealRender();
 }
 function advanceGala(){
+ if(!RV.on)return;
  if(RV.bronze){
   G.sum.ballon.bronzeSeen=true;save();
   revealStart(RV.y,RV.top);
   return;
  }
- RV.on=false;revealRender();publishBallon(G.sum);render();celebrateGold();
+ if(RV.i<RV.top.length)return;
+ if(RV.decade&&!RV.xi&&RV.decade.xi.length)return revealXI(G.sum);
+ clearInterval(RV.tm);
+ RV.on=false;revealRender();publishBallon(G.sum);render();if(!RV.on)celebrateGold();
 }
 function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(el)el.remove();return;}
- if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',()=>{RV.i=RV.top.length;clearInterval(RV.tm);revealRender();},advanceGala);}
+ if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',revealPlaces,advanceGala);}
  if(RV.bronze){
   const b=RV.bronze;
   el.innerHTML=`<div class="lv intro bronzeGala"><div class=lintro>
@@ -1978,10 +2026,26 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
   <div class=lbtn><button class=btn data-r=close>Przejdź do Złotej Piłki →</button></div></div></div>`;
   return;
  }
+ if(RV.xi){
+  const done=RV.i===RV.top.length,d=RV.decade;
+  el.innerHTML=`<div class="lv intro decadeGala xiGala"><div class=lintro>
+   <div class=lgt>Jedenastka dekady</div>
+   <div class=decadePrize>${d.from}–${d.to+1} · 4–3–3 · ${RV.i} / ${RV.top.length}</div>
+   ${decadePitch(RV.top,RV.i,RV.i)}
+   <small>★ Ty &nbsp; ◆ Znajomi</small>
+   <div class=lbtn>${done?'<button class=btn data-r=close>Dalej →</button>':'<button class=btn data-r=next>Odsłoń zawodnika</button><button class="btn s" data-r=all>Pokaż cały skład</button>'}</div>
+  </div></div>`;
+  return;
+ }
  const n=RV.top.length,shown=RV.top.map((c,i)=>({c,place:i+1})).filter(x=>x.place>n-RV.i).sort((a,b)=>b.place-a.place),done=RV.i>=n,w=RV.top[0];
- el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lgt>🏆 Złota Piłka ${sy(RV.y)}</div><div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':'Odsłaniamy…'}</div>
- <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?'🏆':''}</div>`).join('')}</div>
- ${done?`<p class=lead style="margin-top:10px">${w.you?'🎉 To Ty! Najlepszy piłkarz świata!':w.fr?'👤 Wygrywa Twój kumpel!':'Wygrywa '+esc(w.name)}</p><div class=lbtn><button class=btn data-r=close>Dalej →</button></div>`:'<div class=lbtn><button class="btn s" data-r=all>⏭ Pokaż od razu</button></div>'}</div></div>`;}
+ const decade=RV.decade;
+ const heading=decade?`👑 Super Złota Piłka · ${decade.from}–${decade.to+1}`:'🏆 Złota Piłka '+sy(RV.y);
+ const prize=decade?'Najlepszy piłkarz dekady!':'Najlepszy piłkarz świata!';
+ el.innerHTML=`<div class="lv intro ${decade?'decadeGala':''}"><div class=lintro><div class=lgt>${heading}</div>
+ ${decade?'<div class=decadePrize>10 SEZONÓW · +200 PKT KARIERY</div>':''}
+ <div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':decade&&n-RV.i===1?'Kto wygra dekadę?':'Odsłaniamy…'}</div>
+ <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?(decade?'👑':'🏆'):''}</div>`).join('')}</div>
+ ${done?`<p class=lead style="margin-top:10px">${w.you?'🎉 To Ty! '+prize:w.fr?'👤 Wygrywa Twój kumpel!':'Wygrywa '+esc(w.name)}</p><div class=lbtn><button class=btn data-r=close>${decade?'Odsłoń jedenastkę dekady →':G.sum.decade?'Przejdź do Super Złotej Piłki →':'Dalej →'}</button></div>`:`<div class=lbtn>${decade?'<button class=btn data-r=next>Odsłoń kolejne miejsce</button>':''}<button class="btn s" data-r=all>⏭ Pokaż od razu</button></div>`}</div></div>`;}
 
 // ===== LICZNIKI: zmienia się tylko liczba =====
 const cd=end=>`<b class=cd data-end="${end}">${Math.max(0,Math.ceil((end-Date.now())/1000))}</b>`;

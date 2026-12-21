@@ -822,18 +822,21 @@ function electDecade(G,sum,peers){
  const all=[...d.pool,...humans].filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
  d.xi=Object.entries({ATT:3,MID:3,DEF:4,GK:1}).flatMap(([pos,n])=>all.filter(x=>x.pos===pos).slice(0,n));
  sum.decade={from:d.from,to:d.to,xi:d.xi};
- if(!sum.ballon?.deferred){
-  const best=all[0];
-  if(best){
-   d.superBall=sum.decade.superBall={name:best.name,self:!!best.self};
-   if(best.self&&!G.cab.some(x=>x.y===d.to&&x.t==='SUPER ZŁOTA PIŁKA')){
-    G.p.superBalls=(G.p.superBalls||0)+1;
-    G.cab.push({y:d.to,t:'SUPER ZŁOTA PIŁKA',i:'👑'});
-    sum.aw?.push({t:'SUPER ZŁOTA PIŁKA',i:'👑',big:true});
-   }
+ if(!sum.ballon?.deferred)awardDecade(G,sum,all[0]);
+ return all.slice(0,5);
+}
+function awardDecade(G,sum,best){
+ const d=G.decades?.at(-1);
+ if(!d?.pool||d.to!==sum.y)return;
+ if(best){
+  d.superBall=sum.decade.superBall={name:best.name,self:!!best.self};
+  if(best.self&&!G.cab.some(x=>x.y===d.to&&x.t==='SUPER ZŁOTA PIŁKA')){
+   G.p.superBalls=(G.p.superBalls||0)+1;
+   G.cab.push({y:d.to,t:'SUPER ZŁOTA PIŁKA',i:'👑'});
+   sum.aw?.push({t:'SUPER ZŁOTA PIŁKA',i:'👑',big:true});
   }
-  delete d.pool;
  }
+ delete d.pool;
 }
 function honourShirt(G){
  const clubs=new Map();
@@ -1409,6 +1412,11 @@ for(const [id,t,x,a,one,b,two,cond] of STORIES){
  EV[id]={t,x,w:3,cond:cond||(()=>true),o:[[a,G=>storyReward(G,one)],[b,G=>storyReward(G,two)]]};
 }
 // One shared definition drives the offer, the next season's target and the keepsake.
+function nationalChallenge(title,story,goal,target,count,prize,pos){
+ return {title,story,goal,target,prize,national:true,
+  when:(p,s)=>p.ovr>=70&&s.year>=2026&&s.year%2===0&&(!pos||p.pos===pos),
+  count:m=>m.comp==='N'&&count(m)};
+}
 const PRIME={
  primeGloves:{title:'🧤 Latający bramkarz',story:'Fotograf obiecuje Ci oprawione zdjęcie najlepszej parady. Daj mu z czego wybierać.',
   when:p=>p.pos==='GK',goal:'Obroń co najmniej 5 strzałów w 6 meczach',target:6,count:m=>m.saves>=5,prize:'Zdjęcie parady sezonu'},
@@ -1426,8 +1434,34 @@ const PRIME={
   goal:'Rozegraj co najmniej 75 minut w 12 meczach ligowych',target:12,count:m=>m.comp==='L'&&m.min>=75,prize:'Stoper trenera'},
  primeDerby:{title:'🔥 Miasto czeka na derby',story:'W kawiarni obok stadionu właściciel zostawił puste miejsce na ścianie. Zawiśnie tam zdjęcie po wygranych derbach.',
   when:(p,s)=>s.m.some(m=>m.derby),goal:'Zagraj w zwycięskich derbach',target:1,count:m=>m.derby&&m.gf>m.ga,prize:'Fotografia z derbów'},
- primeEagle:{title:'🦅 Telefon od selekcjonera',story:'Selekcjoner dzwoni tuż przed urlopem. Pyta, czy w roku turniejowym może na Ciebie liczyć.',
-  when:(p,s)=>p.ovr>=70&&s.year%2===0,goal:'Zagraj w 3 meczach turniejowych Polski',target:3,count:m=>m.comp==='N',prize:'Proporczyk reprezentacji'},
+ primeEagle:nationalChallenge('🦅 Telefon od selekcjonera','Selekcjoner dzwoni tuż przed urlopem. Pyta, czy w roku turniejowym może na Ciebie liczyć.',
+  'Zagraj w 3 meczach turniejowych Polski',3,()=>true,'Proporczyk reprezentacji'),
+ primePolandGroup:nationalChallenge('🇵🇱 Sześć punktów na start','Kapitan zakreśla dwa terminy w kalendarzu. Chce zapewnić sobie awans bez liczenia na wyniki rywali.',
+  'Zagraj w 2 zwycięskich meczach grupowych Polski',2,m=>m.label.includes(' — grupa ')&&m.gf>m.ga,'Tablica wyników grupy'),
+ primePolandRun:nationalChallenge('🛡️ Niepokonani','Przed wyjazdem kibice wręczają drużynie flagę. Po każdym meczu bez porażki dopiszą na niej nazwę miasta.',
+  'Zagraj w 3 meczach Polski bez porażki na turnieju',3,m=>m.gf>m.ga||(m.gf===m.ga&&m.pen!=='k-'),'Flaga z trasy reprezentacji'),
+ primePolandKO:nationalChallenge('🔥 Mecz o wszystko','Po odprawie selekcjoner pokazuje zdjęcie pustego autokaru. Nikt nie chce wracać nim do domu po pierwszym meczu o wszystko.',
+  'Zagraj w wygranym meczu Polski w fazie pucharowej turnieju',1,m=>!m.label.includes(' — grupa ')&&(m.gf>m.ga||m.pen==='k+'),'Piłka z fazy pucharowej'),
+ primePolandStar:nationalChallenge('🌟 Na oczach całego kraju','Reporter prosi o wywiad po turnieju. Obiecuje, że pokaże w nim dwa Twoje najlepsze występy.',
+  'Zdobądź ocenę minimum 7,0 w 2 meczach turniejowych Polski',2,m=>m.r>=7,'Okładka wydania turniejowego'),
+ primePolandGoals:nationalChallenge('🎯 Polski snajper','Po treningu selekcjoner prosi Cię o regularność. Jeden wielki wieczór to dla niego za mało.',
+  'Strzel gola w 2 różnych meczach turniejowych Polski',2,m=>m.g>0,'Biało-czerwone korki','ATT'),
+ primePolandAssist:nationalChallenge('🧭 Ostatnie podanie','Napastnik kadry pokazuje Ci, gdzie będzie uciekał obrońcom. Wystarczy jedna idealna piłka.',
+  'Zalicz asystę na turnieju z Polską',1,m=>m.a>0,'Koszulka z podpisem strzelca','MID'),
+ primePolandWall:nationalChallenge('🧱 Polska twierdza','Bramkarz kadry rzuca Ci wyzwanie. Dwa razy zamknijcie rywalom drogę do bramki.',
+  'Zagraj dla Polski co najmniej 60 minut w 2 meczach turniejowych bez straty gola',2,m=>m.min>=60&&m.ga===0,'Tarcza obrony reprezentacji','DEF'),
+ primePolandSaves:nationalChallenge('🧤 Ręce, które ratują Polskę','Trener bramkarzy przygotowuje film dla młodzieży. Chce zebrać sześć Twoich parad z jednego turnieju.',
+  'Obroń łącznie 6 strzałów na turnieju z Polską',6,m=>m.saves||0,'Rękawice z orłem','GK'),
+ primeClubLate:{title:'⏱️ Do ostatniego gwizdka',story:'Spiker stadionowy obiecuje, że następnym razem zedrze gardło. Daj mu powód w końcówce meczu.',
+  when:p=>p.pos==='ATT'||p.pos==='MID',goal:'Strzel gola od 80. minuty w 2 różnych meczach klubowych',target:2,count:m=>m.comp!=='N'&&m.goalMinutes?.some(t=>t>=80),prize:'Mikrofon spikera'},
+ primeClubAway:{title:'🔒 Cisza na trybunach',story:'W drodze na wyjazd trener obrony proponuje mały zakład. Ile razy uciszycie miejscowych kibiców?',
+  when:p=>p.pos==='DEF'||p.pos==='GK',goal:'Zagraj co najmniej 60 minut w 3 ligowych meczach wyjazdowych bez straty gola',target:3,count:m=>m.comp==='L'&&m.home===false&&m.min>=60&&m.ga===0,prize:'Klucz do szatni gości'},
+ primeClubKnockout:{title:'🏆 Jeszcze jedna runda',story:'Kierownik drużyny trzyma wolne miejsca w kalendarzu. Liczy na długą pucharową wiosnę.',
+  goal:'Zagraj w 2 wygranych meczach krajowego pucharu, także po karnych',target:2,count:m=>m.comp==='C'&&(m.gf>m.ga||m.pen==='k+'),prize:'Pamiątkowa drabinka pucharu'},
+ primeClubFortress:{title:'🏟️ Nasz stadion',story:'Kibice przygotowują nową oprawę. Chcą ją pokazać po szóstym domowym zwycięstwie z Tobą na boisku.',
+  goal:'Zagraj w 6 ligowych zwycięstwach u siebie',target:6,count:m=>m.comp==='L'&&m.home&&m.gf>m.ga,prize:'Fragment oprawy trybun'},
+ primeClubLeader:{title:'⭐ Pewny punkt',story:'Trener chce wiedzieć, czy może na Tobie polegać również w zwykłą ligową sobotę.',
+  goal:'Zdobądź ocenę co najmniej 7,0 w 8 meczach ligowych',target:8,count:m=>m.comp==='L'&&m.r>=7,prize:'Notes trenera'},
  primeEurope:{title:'🌍 Wieczory pod reflektorami',story:'Po ostatnim europejskim meczu wymieniasz koszulkę z rywalem. „Za rok widzimy się znowu?”',
   when:(p,s)=>s.m.some(m=>m.comp==='E'&&m.min),goal:'Wygraj z drużyną 2 mecze w europejskich pucharach',target:2,count:m=>m.comp==='E'&&(m.gf>m.ga||m.pen==='k+'),prize:'Koszulka europejskiego rywala'},
  primeCover:{title:'📸 Na okładce',story:'Redaktor sportowy ma dla Ciebie propozycję. Jeśli kilka razy zachwycisz trybuny, odda Ci pierwszą stronę.',
@@ -1445,19 +1479,30 @@ function offerPrime(G,S,events){
  const eligible=Object.keys(PRIME).filter(id=>!G.primeWins?.[id]&&(!PRIME[id].when||PRIME[id].when(G.p,S)));
  const fresh=eligible.filter(id=>!recent.includes(id));
  if(!fresh.length)return events;
- const special=fresh.filter(id=>PRIME[id].when);
- const id=pick(special.length&&rand()<.6?special:fresh);
+ const national=fresh.filter(id=>PRIME[id].national);
+ const club=fresh.filter(id=>!PRIME[id].national);
+ const special=club.filter(id=>PRIME[id].when);
+ const id=pick(national.length&&(!club.length||rand()<.45)?national:special.length&&rand()<.6?special:club);
  G.primeRecent=[...recent,id].slice(-2);
  // Keep the first RKS payout and replace at most one ordinary event.
  if(events.length>=2)events.pop();
  events.push(id);
  return events;
 }
-function primeProgress(e,matches){return matches.filter(m=>m.min>0&&e.count(m)).length;}
+function primeProgress(e,matches){
+ return matches.reduce((total,m)=>total+(m.min>0?Number(e.count(m)||0):0),0);
+}
 function settlePrime(G,S,sum){
  const id=G.primeGoal,e=PRIME[id];
  if(!e)return;
  delete G.primeGoal;
+ if(e.national&&!S.m.some(m=>m.comp==='N')){
+  const reason=S.ntt?.pl?'Brak powołania':'Polska nie awansowała na turniej';
+  sum.pts.tot++;
+  sum.pts.lines.push(['Trening zamiast wyzwania kadry',1]);
+  sum.prime={id,value:0,won:false,bonus:0,cancelled:reason+' · +1 pkt za trening'};
+  return;
+ }
  const value=primeProgress(e,S.m);
  const won=value>=e.target;
  const bonus=won?Math.round(sum.sal0*.15):0;
