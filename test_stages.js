@@ -34,7 +34,7 @@ for(const age of [16,21]){
  assert.equal(G.planChoice,undefined);
 }
 const sample={sal0:1000,sal:1000,pts:{tot:49,lines:[]},dev:{pas:0,sta:-3}};
-const games=Array.from({length:8},()=>({comp:'L',min:80,gf:1,ga:0,r:7.5}));
+const games=Array.from({length:8},()=>({comp:'L',min:80,gf:1,ga:0,r:8}));
 const start=JSON.stringify(G.p.sk);
 G.p.age=21;G.planChoice='pas';
 resolvePlan(G,{st:{min:3000}},sample);
@@ -50,7 +50,7 @@ assert.equal(sample.planBonus,200);
 assert.equal(G.p.money,200);
 G.p.age=32;act('plan',{k:'personal'});
 assert.ok(planMeter(games.slice(0,4)).includes('4 / 5'));
-assert.equal(planProgress('personal',[{min:0,r:9},{min:90,r:7.4},{min:1,r:7.5}]),1);
+assert.equal(planProgress('personal',[{min:0,r:9},{min:90,r:7.9},{min:1,r:8}]),1);
 resolvePlan(G,{m:games.slice(0,4)},sample);
 assert.equal(sample.pts.tot,49);
 resolvePlan(G,{m:games},sample);

@@ -49,7 +49,7 @@ const wins=(pos,rt)=>{
 };
 for(const pos of ['ATT','MID','DEF','GK'])assert.ok(wins(pos,7.2)&&!wins(pos,6.4),pos);
 // The same ratings are worth more where high ratings are rarer.
-assert.ok(!wins('ATT',6.7)&&wins('MID',6.7)&&wins('DEF',6.7));
+assert.ok(!wins('ATT',6.7)&&wins('MID',6.7)&&wins('DEF',6.7)&&wins('GK',6.7));
 G.hist=[{y:2026,club:'A',m:1,g:0,a:0,rt:6,ovr:50}];retire(G);
 assert.equal(careerRecord(G.career,'x').decadeXI,1);
 `,ctx);
