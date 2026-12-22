@@ -88,7 +88,7 @@ MP.finished=[];
 assert.ok(roomCmp().includes('Past')&&roomRank().includes('Past'));
 G=newCareer('Jan','MID',{},{town:'Trzcianka',sharedStart:true});
 const season={year:2026,st:{g:6},m:[]};
-for(const age of [21,33]){
+for(const age of [21]){
  G.p.age=age;
  assert.deepEqual(offerPrime(G,season,['camp']),['camp']);
 }

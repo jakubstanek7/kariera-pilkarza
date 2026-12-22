@@ -144,10 +144,11 @@ for(const place of [1,8]){
  assert.doesNotMatch(screen.innerHTML,/Finalista[0-8]/);
  G=loadN(1);resumeBallon();
  assert.ok(RV.xi&&RV.i===1);
- for(let i=0;i<4;i++)revealPlaces('next');
+ // One step shows the whole line.
+ revealPlaces('next');assert.equal(RV.i,5);
  assert.match(screen.innerHTML,/Finalista5/);
  assert.doesNotMatch(screen.innerHTML,/Finalista[0-4]|Mistrz/);
- for(let i=0;i<3;i++)revealPlaces('next');
+ revealPlaces('next');assert.equal(RV.i,8);
  assert.match(screen.innerHTML,/Finalista2/);
  assert.doesNotMatch(screen.innerHTML,/Mistrz/);
  revealPlaces('all');assert.match(screen.innerHTML,/Mistrz/);

@@ -472,13 +472,27 @@ body:has(.iosGuide){overflow:hidden}
 .seasonPlan summary,.farewell summary,.paper summary{cursor:pointer;padding:7px 0}
 .farewell{background:linear-gradient(130deg,#352916,#102b32);border-color:#b59656}
 .farewell h3{color:#ffd681}
-.paper{background:#f4efdf;color:#1a2e30;overflow-wrap:anywhere}
-.paper header{font:900 28px Georgia,serif;text-align:center;border-block:3px double #243737;padding:7px 0;margin:0}
-.paper article{padding:12px 0;border-bottom:1px solid #c5bca3}
-.paper article h3{font:bold 18px/1.18 Georgia,serif;color:#172c30;margin:4px 0}
-.paper article:first-of-type h3{font-size:23px}
-.paper article small,.paper summary{color:#8e361d;font-weight:700}
-.paper p{font-size:13px;color:#37484a;margin:5px 0}
+.paper.card{background:radial-gradient(ellipse at 20% 0,#fffaf0,transparent 60%),radial-gradient(ellipse at 100% 100%,#d9cba7,transparent 55%),#f1e9d5;color:#1b1a17;border:0;border-radius:3px;padding:16px 16px 20px;overflow-wrap:anywhere;font-family:Georgia,"Times New Roman",serif;box-shadow:0 1px 0 #fff inset,5px 6px 0 -1px #dccfae,6px 7px 0 -1px #a99a75,0 16px 32px #0007}
+.paperTop{display:flex;justify-content:space-between;font-size:12px;color:#4c473c}
+.paper header{font:900 clamp(31px,9.4vw,50px)/1 "Playfair Display",Didot,"Bodoni MT",Georgia,serif;letter-spacing:-.035em;text-align:center;border-block:1px solid #1b1a17;padding:9px 0 12px;margin:5px 0 0}
+.paperStrap{text-align:center;font-size:13px;font-style:italic;border-bottom:4px double #1b1a17;padding:5px 0;margin-bottom:12px}
+.paper h3{font:900 18px/1.12 Georgia,serif;letter-spacing:-.01em;color:#1b1a17;text-transform:none;margin:3px 0 5px}
+.paper article>small,.paper article div>small,.paperBoxes small{display:block;color:#a12a17;font:700 13px/1.3 Georgia,serif}
+.paperLead h3{font-size:clamp(25px,7.3vw,38px);line-height:1.02;margin:4px 0 10px}
+.paperLead figure{margin:0 0 9px}
+.paperLead img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;filter:grayscale(1) contrast(1.22) sepia(.22);border:1px solid #1b1a17}
+.paper figcaption{font-size:12px;font-style:italic;color:#4c473c;padding-top:4px}
+.paper p{color:#2b2923;margin:6px 0;line-height:1.45}
+.paper .paperLede{font-size:16px}.paperLede:first-letter{float:left;font-size:49px;line-height:.82;font-weight:900;padding:5px 7px 0 0}
+.paper .paperFacts{font-size:13px;border-top:1px solid #1b1a1740;padding-top:6px}
+.paperBoxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-block:2px solid #1b1a17;margin:14px 0 4px}
+.paperBoxes>div{padding:10px;border-left:1px solid #1b1a1740}.paperBoxes>div:first-child{border-left:0;padding-left:0}
+.paperBoxes b{display:block;font:900 44px/1 Georgia,serif}.paperBoxes strong{display:block;font:900 20px/1.1 Georgia,serif;margin:5px 0}
+.paperBoxes span{font-size:13px}.paperBoxes em{font-size:15px;line-height:1.35}
+.paperBoxes .paperQuote{grid-column:1/-1;border-left:0;border-top:1px solid #1b1a1740;padding-left:0}
+.paperSmall{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #1b1a1740}.paperSmall>div{min-width:0;flex:1}
+.paperSmall img{width:66px;height:82px;object-fit:cover;filter:grayscale(1) contrast(1.2) sepia(.22);border:1px solid #1b1a17;flex:none}
+.paper summary{color:#a12a17;font-weight:700}
 @media(max-width:440px){.seg:has([data-k=paper]) button{font-size:12px;padding-inline:1px}}
 
 .grade,.bronze{background:linear-gradient(120deg,#38281d,#142532);border-color:#ad844d}
@@ -732,3 +746,64 @@ html:has(.careerFilm){overflow:hidden}
 .superBall .trophy{width:120px;height:128px;margin:0 auto}
 .bronze h3 .trophy{display:inline-block;width:30px;height:32px;vertical-align:middle}
 .xiPrize{color:#ffe09a;font-weight:800;margin:10px auto}
+
+/* Gala: koperty, scena i linie jedenastki */
+.galaShow .lgt{font-size:clamp(17px,4.6vw,23px);letter-spacing:0;color:#ffe1a3}
+.lv.intro.galaShow{background:radial-gradient(ellipse at 50% 18%,#5a4120 0,#1b1622 48%,#080a12 92%)}
+.lv.intro.galaShow.royal{background:radial-gradient(ellipse at 50% 18%,#4c3190 0,#1a1238 50%,#080713 92%)}
+.envelope{--paper:#f3e3bd;--shade:#d9bf86;position:relative;width:min(300px,84vw);height:312px;margin:10px auto 4px}
+.royal .envelope{--paper:#d9c9f7;--shade:#a88fdf}
+.envelope:before{content:"";position:absolute;inset:auto 0 0;height:125px;background:var(--shade);border-radius:8px;box-shadow:0 18px 38px #0009}
+.flap,.pocket,.seal{position:absolute;display:block}
+.flap{left:0;right:0;bottom:37px;height:88px;background:var(--paper);clip-path:polygon(0 0,100% 0,50% 100%);z-index:4;transform-origin:50% 0;filter:brightness(.94)}
+.envelope.open .flap{z-index:1;transform:scaleY(-1);filter:brightness(.8)}
+.pocket{inset:auto 0 0;height:125px;border-radius:8px;z-index:3;background:linear-gradient(var(--paper),var(--shade));clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+.seal{z-index:5;left:50%;bottom:18px;width:46px;height:46px;margin-left:-23px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e25343,#8c1717);color:#ffd9a8;font:900 21px/1 system-ui;box-shadow:0 3px 8px #0007}
+.envelope.open .seal{opacity:0}
+.letter{position:absolute;z-index:2;left:22px;right:22px;bottom:72px;height:232px;padding:12px 12px 0;background:#fffdf6;color:#1d1a14;border-radius:5px;box-shadow:0 6px 20px #0007;display:flex;flex-direction:column;align-items:center;animation:letterUp .75s cubic-bezier(.2,.9,.3,1.1) both}
+.letter img{width:92px;height:92px;border-radius:50%;border:3px solid #d9a63e;object-fit:cover}
+.letter small{margin-top:6px;font-size:14px;color:#7b5c1c;font-weight:700}
+.letter b{font:900 21px/1.1 Georgia,serif;overflow-wrap:anywhere}.letter span{font-size:14px;color:#5c574b}
+.letter.mine{background:#e4ffe9}.letter.friend{background:#e2efff}
+@keyframes letterUp{from{transform:translateY(130px)}to{transform:none}}
+.galaRead{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0;padding:0;font-size:14px;color:#d9cfbb}.galaRead .mine{color:#8ff0bf}
+.galaShow .lbtn{display:grid;gap:8px;height:auto}
+canvas.galaStage{display:block;width:100%;height:min(56vh,440px);margin:10px 0 0;border-radius:18px}
+.galaWinner{animation:winnerIn .6s 4.7s ease-out both}
+.galaWinner small{font-size:14px;color:#ffe1a3}.galaWinner h2{font:900 clamp(28px,8vw,40px)/1.05 Georgia,serif;color:#fff;margin:4px 0;overflow-wrap:anywhere}.galaWinner p{margin:0 0 6px;color:#e9dfca}
+@keyframes winnerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.xiField i{position:relative;overflow:visible;width:44px;height:44px}
+.xiField i img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.xiField i u{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#ffdf91;color:#372307;font-size:12px;text-decoration:none}
+
+/* Album kariery */
+.chips .boost{background:#ffd15c;color:#2f1f00;border-color:#ffd15c}
+.albumRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:6px 0 12px}
+.polaroid{margin:4px auto;max-width:270px;width:100%;background:#fbf9f2;color:#1f1d18;padding:9px 9px 12px;border-radius:3px;box-shadow:0 8px 20px #0006;transform:rotate(var(--tilt))}
+.polaroid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.polaroid figcaption{display:grid;gap:2px;padding-top:9px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.polaroid small{font-weight:700;color:#6a5a2c}.polaroid.prime small{color:#a06a00}.polaroid b{font-size:16px;line-height:1.2}.polaroid span{color:#57534a}
+@media(prefers-reduced-motion:reduce){.letter,.galaWinner{animation:none}}
+
+/* Forma sezonu i upgrade */
+.formMeter{margin:12px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;background:#0b1c29}
+.formMeter>div:first-child,.formTop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.formMeter strong{font-size:22px;color:#ffd97f;font-variant-numeric:tabular-nums}
+.formMeter small{display:block;color:var(--mu);font-size:13px;line-height:1.45;margin-top:4px}
+.formBar{position:relative;height:9px;margin:9px 0;border-radius:5px;background:#ffffff1a}
+.formBar i{display:block;height:100%;border-radius:5px;background:#55c8a5}.formBar.super i{background:#ffd15c}
+.formBar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.recordLine{font-size:14px;margin:9px 0 0;color:#c9d7e2}.recordLine.beaten{color:#ffd97f}
+.pathPick{margin:14px 0}.pathPick button{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:12px;border:1px solid #7a6130;border-radius:14px;background:#231f1c;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.pathPick button:hover{background:#33291d}.pathPick i{font-size:26px;font-style:normal}.pathPick b{display:block;color:#ffd97f}.pathPick small{color:#d6cfc2;font-size:13px;line-height:1.35}
+.pathLine{font-size:14px;color:#d6cfc2}.pathLine b{color:#ffd97f}
+.formResult h3{font-size:20px;letter-spacing:0;text-transform:none;color:var(--tx);margin:0}
+.formResult .formTop p{margin:3px 0;color:var(--mu)}.formTop>strong{font-size:32px}
+.formResult.up{border-color:#d9a63e;background:linear-gradient(120deg,#3b2c12,#101d2b 75%)}.formResult.up .formTop p{color:#ffd97f;font-weight:700}
+.formResult.down{border-color:#a5484f}.formResult.down .formTop p{color:#ffb0b0}
+.formCards{display:flex;align-items:center;gap:7px;flex:none}.formCards span{display:grid;place-items:center;width:44px;height:52px;border-radius:9px 9px 18px 18px;background:#33475a;font-size:21px;font-weight:900}
+.formCards .now{width:54px;height:64px;font-size:27px;background:linear-gradient(160deg,#ffe79a,#f2b632 50%,#b77d10);color:#2a1c00;animation:upgradeIn .7s .3s cubic-bezier(.2,1.5,.4,1) both}
+.down .formCards .now{background:#5a2b33;color:#ffd5d5}.formCards i{font-style:normal;color:#ffd15c}.down .formCards i{color:#ff9a9a}
+.formResult summary{cursor:pointer;color:var(--mu);font-size:14px}.formResult details p{display:flex;justify-content:space-between;margin:6px 0}
+@keyframes upgradeIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.formCards .now{animation:none}}

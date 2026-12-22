@@ -181,5 +181,59 @@ for(const town of ['Trzcianka','Poznań']){
  }
  assert.ok(counts[2]>counts[3]+counts[4]);
 }
+// Skills alone never go past 93. The rest comes from upgrades.
+{const all=v=>Object.fromEntries(SK.map(([k])=>[k,v]));
+ for(const pos of Object.keys(POS)){
+  const rows=Array.from({length:70},(_,i)=>ovrOf(all(30+i),pos));
+  assert.ok(rows.every((v,i)=>!i||v>=rows[i-1])&&rows[0]===30&&rows[50]===80&&rows[69]===93);
+ }
+ const old=newCareer('Old','ATT',{},{});old.p.sk=all(97);old.p.ovr=97;
+ upgradeShop(old);assert.equal(old.p.boost,97-ovrOf(old.p.sk,'ATT')>6?6:97-ovrOf(old.p.sk,'ATT'));
+ const kept=old.p.ovr;upgradeShop(old);assert.equal(old.p.ovr,kept);}
+// Only a super season raises OVR past the skills, and a weak one takes it back.
+{const g=newCareer('Form','ATT',{},{}),L=LGBY.epl;g.cid=g.clubs.find(c=>c.lg==='epl').id;
+ const settle=(o,goals,avg,pos=9,L2=L)=>{Object.assign(g.p,{age:25,boost:0,path:undefined},o.p);g.p.ovr=ovrNow(g.p);
+  const sum={avg,aw:[],pts:{tot:20,lines:[]}};settleForm(g,{st:{m:35,min:3000,g:goals,a:5,cs:0,saves:0},pos,...o.s},sum,L2);return sum;};
+ for(const k in g.p.sk)g.p.sk[k]=90;
+ const base=ovrOf(g.p.sk,'ATT');
+ let s=settle({},36,7.9,1);assert.ok(s.form.total>=100&&s.form.change>0&&g.p.ovr===base+s.form.change);
+ assert.equal(settle({},10,6.8).form.change,0);
+ assert.equal(settle({p:{boost:3}},4,6.5).form.change,-1);assert.equal(g.p.boost,2);
+ assert.equal(settle({p:{boost:3,age:30,path:'iron'}},4,6.5).form.change,0);
+ assert.equal(settle({p:{boost:3},s:{inj:{sv:true}}},4,6.5).form.change,0);
+ assert.equal(settle({p:{boost:3,age:35}},14,7).form.change,-1);
+ assert.ok(settle({},36,7.9,1,LGBY.sa).form.total<100);
+ // From 95 OVR a normal super season is not enough.
+ g.p.sk=Object.fromEntries(SK.map(([k])=>[k,99]));
+ s=settle({p:{boost:3}},30,7.6,1);assert.ok(s.form.total>=100&&s.form.total<HISTORIC_SEASON&&s.form.change===0);
+ for(const k in g.p.sk)g.p.sk[k]=55;
+ s=settle({},36,7.9,1);assert.equal(s.form.change,0);assert.equal(s.pts.tot,24);
+ // Paths change the score, and only in the prime.
+ for(const k in g.p.sk)g.p.sk[k]=90;
+ const at=(age,path)=>settle({p:{age,path}},20,7,1).form.total;
+ assert.ok(at(30,'hunter')>at(30)&&at(30,'captain')>at(30));assert.equal(at(25,'hunter'),at(25));
+ // A record is beaten once and then belongs to the player.
+ const S={club:g.cid,year:2030,st:{g:60}};g.p.age=30;let r={};settleRecord(g,S,r);assert.ok(r.record.beaten);
+ r={};settleRecord(g,S,r);assert.ok(!r.record.beaten&&r.record.v===60);
+ r={};g.p.age=25;settleRecord(g,S,r);assert.equal(r.record,undefined);
+ const live=G;G=g;g.p.age=30;g.p.path=undefined;G.phase='hub';UI.screen='game';
+ assert.ok(hub().includes('Twoja droga w prime'));act('path',{k:'captain'});act('path',{k:'iron'});assert.equal(G.p.path,'captain');
+ assert.ok(!hub().includes('class="stage'));G=live;}
+// Veterans get their own challenges, younger players never do.
+{const g=newCareer('Vet','ATT',{},{}),s={year:2026,st:{g:9},m:[]},offered=age=>{g.p.age=age;return Array.from({length:80},()=>offerPrime(g,s,['camp']).at(-1)).filter(id=>id!=='camp');};
+ assert.ok(offered(35).length&&offered(35).every(id=>PRIME[id].vet));
+ assert.ok(offered(28).every(id=>!PRIME[id].vet));}
+// The album keeps the best match of a stage and never a weaker one.
+{const live=G;G=newCareer('Album','ATT',{},{});
+ const play=(age,g)=>{G.p.age=age;const sum={club:'FC <X>'};recordMoment(G,{year:2026,m:[{min:90,g,a:0,r:7+g/4,gf:g,ga:0,opp:'Rywal',label:'Kolejka 1',comp:'L'}]},sum);return sum.moment;};
+ assert.equal(play(20,1).phase,'young');assert.ok(!play(21,0));assert.equal(play(22,3).g,3);
+ assert.equal(play(30,2).phase,'prime');assert.equal(play(35,1).phase,'vet');
+ const html=momentAlbum();assert.ok(html.includes('Moment prime')&&html.includes('Hat-trick')&&!html.includes('<X>'));
+ G=live;}
+// The same name always looks the same, and different names differ.
+assert.equal(JSON.stringify(person('Jan Kowalski')),JSON.stringify(person('Jan Kowalski')));
+assert.ok(new Set(Array.from({length:60},(_,i)=>JSON.stringify(person('Gracz '+i).look))).size>50);
+assert.equal(person('Virgil van Dijk').surname,'VAN DIJK');
+assert.equal(person('Erling Haaland').number,9);
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);

@@ -244,7 +244,7 @@ window.addEventListener('online',()=>syncCareers());
 const sy=y=>`${y}/${String(y+1).slice(2)}`;
 const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b>${d?`<small class="${d>0?'pl':'mi'}">${d>0?'+':''}${d}</small>`:''}</div>`;
 const clubOf=()=>G.clubs[G.cid];
-function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(P.name)}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span></div></div></div>`;}
+function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(P.name)}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span>${P.boost?`<span class=boost>▲ +${P.boost} OVR</span>`:''}</div></div></div>`;}
 const walletE=n=>n.toLocaleString('pl-PL')+' €';
 const CHIPS=[100,1e3,1e4,1e5,1e6,1e7,1e8];
 // Five chips that fit the player's wallet.
@@ -675,6 +675,47 @@ function traitBadges(p){
  if(G.deal)names.push('Kontrakt życia · 25 meczów i średnia 7,00 → +'+fmtE(G.deal.bonus));
  return names.length?`<p>${names.map(n=>`<span class=bd>${n}</span>`).join('')}</p>`:'';
 }
+// ===== FORMA SEZONU: pasek, wynik i wybory prime =====
+function formSoFar(ms){
+ const st={m:0,g:0,a:0,cs:0,saves:0,min:0};let r=0;
+ for(const m of ms)if(m.min){st.m++;st.g+=m.g||0;st.a+=m.a||0;st.cs+=Number(!!m.cs);st.saves+=m.saves||0;st.min+=m.min;r+=m.r;}
+ return formRows(G.p,LGBY[clubOf().lg],st,st.m?r/st.m:0,G.S,null).total;
+}
+const formPrize=p=>p.ovr>=ELITE_OVR?`Od ${ELITE_OVR} OVR upgrade +1 daje tylko historyczny sezon (${HISTORIC_SEASON})`:p.ovr>=UPGRADE_FROM?`${SUPER_SEASON} = upgrade +1 OVR, ${HISTORIC_SEASON} = +2`:`${SUPER_SEASON} = +4 pkt rozwoju. Upgrade OVR działa od ${UPGRADE_FROM} OVR`;
+function formBar(v){
+ return `<div class="formBar ${v>=SUPER_SEASON?'super':''}" role=img aria-label="Forma ${v}"><i style="width:${Math.min(100,100*v/HISTORIC_SEASON)}%"></i><u style="left:${100*SUPER_SEASON/HISTORIC_SEASON}%"></u></div>`;
+}
+function formMeter(ms){
+ const v=formSoFar(ms);
+ return `<div class=formMeter><div><b>Forma sezonu</b><strong>${v}</strong></div>${formBar(v)}<small>${formPrize(G.p)}. Trofea doliczymy po sezonie.</small>${recordLine(ms)}</div>`;
+}
+function recordLine(ms){
+ if(!inPeak(G.p))return '';
+ const r=clubRecord(G),now=ms.reduce((n,m)=>n+(m.min?Number(m[r.key]||0):0),0);
+ return `<p class="recordLine ${now>r.v?'beaten':''}">📜 Rekord klubu: <b>${recordText(r.v,G.p.pos)}</b> w sezonie · ${esc(r.name)}, ${sy(r.y)}${ms.length?` · Ty: <b>${now}</b>`:''}</p>`;
+}
+function formHub(){
+ const p=G.p,last=G.formLast;
+ return `<div class=formMeter><div><b>Forma i upgrade</b>${p.boost?`<strong>+${p.boost} OVR</strong>`:''}</div>
+ <small>${formPrize(p)}.${p.boost?(p.age>33?' Po 33. roku życia każdy sezon poniżej super zabiera 1.':primePath(p)==='iron'?' Twój upgrade jest chroniony.':` Forma poniżej ${WEAK_SEASON} zabiera 1.`):''}${last!=null?` Poprzedni sezon: ${last}.`:''}</small>${recordLine([])}</div>${pathCard()}`;
+}
+function pathCard(){
+ const p=G.p;if(!inPeak(p))return '';
+ const path=PRIME_PATHS[p.path];
+ if(path)return `<p class=pathLine><b>${path.icon} ${path.name}</b> ${path.text}</p>`;
+ return `<section class=pathPick><h3>Twoja droga w prime</h3><p class=mut>Wybierasz raz. Działa do końca prime, czyli do 33. roku życia.</p>
+ ${Object.entries(PRIME_PATHS).map(([id,x])=>`<button data-a=path data-k=${id}><i>${x.icon}</i><span><b>${x.name}</b><small>${x.text}</small></span></button>`).join('')}</section>`;
+}
+function formResult(s){
+ const f=s.form;if(!f)return '';
+ const title={historic:'Historyczny sezon',super:'Super sezon',normal:'Zwykły sezon',weak:'Słaby sezon'}[f.kind];
+ const line=f.change>0?`Upgrade: +${f.change} OVR`:f.change<0?'Tracisz jeden upgrade: −1 OVR':f.points?`+${f.points} pkt rozwoju`:f.total>=SUPER_SEASON?`Od ${ELITE_OVR} OVR wyżej wejdziesz tylko po historycznym sezonie (${HISTORIC_SEASON})`:`Do super sezonu zabrakło ${SUPER_SEASON-f.total}`;
+ return `<section class="card formResult ${f.kind} ${f.change>0?'up':f.change<0?'down':''}">
+ <div class=formTop><div><h3>${title}</h3><p>${line}</p></div>${f.change?`<div class=formCards><span>${f.ovr-f.change}</span><i>${f.change>0?'▲':'▼'}</i><span class=now>${f.ovr}</span></div>`:`<strong>${f.total}</strong>`}</div>
+ ${formBar(f.total)}
+ <details><summary>Forma ${f.total} · skąd ten wynik?</summary>${f.rows.map(([t,v])=>`<p>${esc(t)}<b>${v>0?'+':'−'}${Math.abs(v)}</b></p>`).join('')}</details>
+ ${s.record?`<p class="recordLine ${s.record.beaten?'beaten':''}">📜 ${s.record.beaten?`Nowy rekord klubu: <b>${s.record.done}</b>! Poprzedni: ${s.record.text}, ${esc(s.record.name)}.`:`Rekord klubu: ${s.record.text} · Ty: ${s.record.value}`}</p>`:''}</section>`;
+}
 function planMeter(matches){
  const plan=seasonPlan(G);
  if(!plan||G.p.age>=33)return '';
@@ -709,7 +750,7 @@ function retireControl(){
 }
 function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
  return `${waitBanner()}${card()}${G.wcode&&(G.wager||incomingWagers().length)?`<button class="btn s" data-a=wOpen>🎲 ${G.wager?'Zakład z '+esc(G.wager.name):'Zaproszenie do zakładu'} · Kasyno</button>`:''}${friendCards()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p><p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${traitBadges(P)}${profileExtras()}${planCard()}${scoutReport(selectedScout(G),[])}${primeCard(G.primeGoal)}<button class=btn data-a=play ${needsVeteran()?'disabled':''}>${preseasonChoice()||(mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon')}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button>${retireControl()}</div>${stats()}`;}
+ ${traitBadges(P)}${profileExtras()}${formHub()}${planCard()}${scoutReport(selectedScout(G),[])}${primeCard(G.primeGoal)}<button class=btn data-a=play ${needsVeteran()?'disabled':''}>${preseasonChoice()||(mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon')}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button>${retireControl()}</div>${stats()}`;}
 function playReport(m){
  const plays=m.plays||m.stops;
  if(!plays?.length)return '';
@@ -718,7 +759,7 @@ function playReport(m){
 }
 function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0,saves=0,cs=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;saves+=m.saves||0;cs+=Number(!!m.cs);if(m.min){r+=m.r;n++;}}
  return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div>${matchNumbers({g,a,saves,cs})}<div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
- ${planMeter(ms.slice(0,i))}${scoutReport(S.scout,ms.slice(0,i))}${primeCard(G.primeGoal,ms.slice(0,i))}${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.whistles?'📢 Gwizdy trybun · ':''}${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${playReport(m)}${mateGoals(m)}${m.inj?'🩹 '+(S.inj?.name||'kontuzja'):m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ${G.p.pos==='GK'?'🧤 '+(m.saves||0)+(m.cs?' · czyste konto':'')+' · ':''}ocena ${m.r.toFixed(1)}${m.style?' ⚡':''}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
+ ${formMeter(ms.slice(0,i))}${planMeter(ms.slice(0,i))}${scoutReport(S.scout,ms.slice(0,i))}${primeCard(G.primeGoal,ms.slice(0,i))}${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map(m=>`<div class="${m.g?'g':''}"><small>${m.whistles?'📢 Gwizdy trybun · ':''}${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${playReport(m)}${mateGoals(m)}${m.inj?'🩹 '+(S.inj?.name||'kontuzja'):m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ${G.p.pos==='GK'?'🧤 '+(m.saves||0)+(m.cs?' · czyste konto':'')+' · ':''}ocena ${m.r.toFixed(1)}${m.style?' ⚡':''}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
  ${i<ms.length?`<button class=btn data-a=skip>⏭ Pomiń do końca sezonu</button>`:`<button class=btn data-a=sum>Podsumowanie sezonu →</button>`}`;}
 function sumScr(){const s=G.sum,st=s.st;
  const announced=!s.ballon.pending&&!s.ballon.deferred&&!RV.on;
@@ -729,6 +770,7 @@ function sumScr(){const s=G.sum,st=s.st;
  <header class=seasonHero><small>SEZON ${sy(s.y)} · PODSUMOWANIE</small>
  <div class=seasonClub><div><h2>${esc(s.club)}</h2><p>${esc(s.lg)}</p></div><b>${s.pos}. <small>/ ${s.sz}</small></b></div>
  <div class=seasonTotals><div><small>OVR</small><b>${s.ovr0} → ${s.ovr1}</b></div><div><small>Do rozdania</small><b>${s.pts.tot} pkt</b></div><div><small>Zarobki</small><b>${fmtE(s.sal||0)}</b></div></div></header>
+ ${formResult(s)}
  ${s.deal!=null?`<p class=card>💎 Kontrakt życia · ${st.m}/25 występów · ${s.avg.toFixed(2)}/7,00 · ${s.deal?'+'+fmtE(s.deal):'bez premii'}</p>`:''}
  ${G.wagerResult?.year===s.y?wagerHistoryLine(G.wagerResult):''}
  ${s.decade&&announced?decadeCard(s.decade):''}
@@ -745,6 +787,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${s.fans!=null?`<p class=mut>📣 ${fame(G.p)} · ${s.fans>=0?'+':''}${s.fans.toLocaleString('pl-PL')} fanów w sezonie</p>`:''}
  ${scoutReport(s.scout)}
  ${s.prime?primeCard(s.prime.id,null,s.prime):''}
+ ${momentCard(s)}
  ${s.plan?`<div class=card><h3>${esc(s.plan.stage)} · ${esc(s.plan.label)}</h3><p>${esc(s.plan.message)}</p></div>`:''}
 
  ${awards.length?`<div class=card><h3>Trofea i nagrody</h3>${awards.map(t=>`<span class="bd award">${trophyArt(t.t,t.i)}${t.t}</span>`).join('')}</div>`:''}
@@ -754,7 +797,6 @@ function sumScr(){const s=G.sum,st=s.st;
  ${sportPaper()}
  ${news.length?`<div class=card><h3>Wieści ze świata</h3>${news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
- ${s.ovr0>=86?`<div class=card><h3>${s.elite?'Wybitny sezon!':'Rozwój powyżej 90 OVR'}</h3><p>Wynik sezonu: ${Number(seasonImpact(G.p.pos,s.st).toFixed(2))} pkt</p>${eliteInfo(G.p)}</div>`:''}
  <details class="card recapFold"><summary>Punkty do rozdania <b>${s.pts.tot} pkt</b></summary>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" >${v>0?'+':''}${v}</b></p>`).join('')}${s.clinicSaved?`<p class=pl>Prywatna klinika ochroniła ${s.clinicSaved} pkt umiejętności przed spadkiem.</p>`:''}<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></details>
  ${UI.bw||RV.on?'<p class="mut galaHint">Po ogłoszeniu wyników możesz przejść dalej.</p>':'<button class=btn data-a=toev>Dalej →</button>'}</section>`;}
 function primeCard(id,matches,result){
@@ -782,12 +824,12 @@ function eliteInfo(P){
  const k=KEEPER_BALLON;
  const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + dwukrotność asyst',DEF:'gole + asysty + 1,95 za każde czyste konto'};
  return `<details class=mut><summary>Jak przekroczyć 90 OVR?</summary>
- <p>O ocenie decydują umiejętności. Wybitny sezon do 32. roku życia włącznie przyspiesza ich rozwój lub łagodzi spadek formy.</p>
- <p>Potrzebujesz 86 OVR, 1800 minut w sezonie i gry w lidze zagranicznej. Twój wynik to ${formula[P.pos]}.</p>
- <p>Wybitny sezon to 43 punkty lub 36 punktów i zwycięstwo w lidze, europejskim pucharze albo turnieju kadry.</p>
+ <p>Same umiejętności prowadzą do około 90 OVR. Wyżej wejdziesz dzięki upgrade’om za super sezony.</p>
+ <p>Forma sezonu to średnia ocena, liczby z boiska i trofea. ${formPrize(P)}. W słabszych ligach forma liczy się mniej.</p>
+ <p>Przy Złotej Piłce liczy się: ${formula[P.pos]}.</p>
  ${P.pos==='GK'?`<p>🧤 Złota Piłka dla bramkarza wymaga co najmniej 86 OVR, ligi na poziomie 9 lub wyższym, ${k.minutes} minut, ${k.clean} czystych kont, ${k.saves} obron i średniej ${k.avg.toFixed(2).replace('.',',')}. Nadal musisz pokonać rywali w głosowaniu.</p>`:'<p>Przy 86–89 OVR możesz wygrać Złotą Piłkę od 36 punktów, a przy 90+ od 22.</p>'}</details>`;
 }
-function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrOf(A.sk,P.pos)}</b> <small class=${ovrOf(A.sk,P.pos)>P.ovr?'pl':'mut'}>(${ovrOf(A.sk,P.pos)-P.ovr>=0?'+':''}${ovrOf(A.sk,P.pos)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
+function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrNow(P,A.sk)}</b> <small class=${ovrNow(P,A.sk)>P.ovr?'pl':'mut'}>(${ovrNow(P,A.sk)-P.ovr>=0?'+':''}${ovrNow(P,A.sk)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
  <button class="btn s" data-a=aauto>🪄 Rozdaj automatycznie</button><button class=btn data-a=adone>Zatwierdź</button>`;}
 function transferPlace(club,year){
@@ -829,13 +871,13 @@ function shirtCard(x){
  <strong>${esc(G.p.name)}</strong><p>${x.seasons} sez. &nbsp; · &nbsp; ${x.m} meczów &nbsp; · &nbsp; ${x.titles} trofeów</p>
  <em>Nikt już nie wybiegnie tu z Twoim numerem.</em></section>`;
 }
-function decadePitch(xi,shown=xi.length,latest=null){
- const order=['GK','DEF','MID','ATT'];
+function decadePitch(xi,shown=xi.length,fresh=null){
  let index=0;
- const lines=order.map(pos=>`<div>${xi.filter(x=>x.pos===pos).map(x=>{
+ const lines=XI_LINES.map(pos=>`<div>${xi.filter(x=>x.pos===pos).map(x=>{
   const n=++index;
   if(n>shown)return '<b class="xiHidden"><i>?</i>—</b>';
-  return `<b class="${x.self?'xiMe':x.human?'xiFriend':''}${n===latest?' xiNew':''}"><i>${x.self?'★':x.human?'◆':pos}</i>${esc(x.name)}</b>`;
+  const face=photoTag(person(x.name,{you:!!x.self,pos,club:'Dekada',kit:pos==='GK'?null:DECADE_KIT}),'face');
+  return `<b class="${x.self?'xiMe':x.human?'xiFriend':''}${fresh!=null&&n>fresh?' xiNew':''}"><i>${face||pos}${x.self||x.human?`<u>${x.self?'★':'◆'}</u>`:''}</i>${esc(x.name)}</b>`;
  }).join('')}</div>`);
  return `<div class=xiField>${lines.reverse().join('')}</div>`;
 }
@@ -875,6 +917,7 @@ function retScr(){
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
  <p class=mut>Mecze ${best.m} · ${c.pos==='GK'?'Obrony '+(best.saves||0)+' · Czyste konta '+(best.clean||0):'Gole '+(best.g||0)+' · Asysty '+(best.a||0)}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
+ ${momentAlbum()}
  ${farewellCard()}
  <div class="card endDetails">${details.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}
  <details><summary>Historia klubów (${c.clubs.length})</summary>
@@ -892,7 +935,7 @@ function clubScr(){const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,
  return `<h2>Kluby i kadry</h2><select data-a=lgsel2>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><select data-a=clsel style="margin-top:8px">${list.map(x=>`<option value=${x.id} ${x.id===cid?'selected':''}>${x.name}</option>`).join('')}</select>
  <div class=card><h2>${c.name}</h2><p class=mut>${LGBY[c.lg].n} · siła ${Math.round(c.s0)}${c.id===G.cid?' · Twój klub':''}</p><table><tr><th></th><th>Zawodnik</th><th>Poz</th><th>Wiek</th><th>OVR</th></tr>${sq.map(p=>`<tr class="${p.you?'me':''}"><td>${p.star?'⭐':p.ghost?'👤':p.rl?'●':''}</td><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.ovr}</td></tr>`).join('')}</table><p class=mut style="margin-top:6px">${c.rks?'● Skład RKS Autyści. Wiek i oceny przypisano na potrzeby gry.':'⭐ gwiazdy światowe, ● prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny orientacyjne; w niższych ligach kadry są generowane.'}</p></div>`;}
 const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🎽 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
-function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
+function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${momentAlbum()}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
 
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th>${G.p.pos==='GK'?'<th>Obr.</th><th>CK</th>':'<th>G</th><th>A</th>'}<th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td><td>${G.p.pos==='GK'?h.saves||0:h.g}</td><td>${G.p.pos==='GK'?h.clean||0:h.a}</td><td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
 function seasonMarks(game){
@@ -934,30 +977,62 @@ function pressStats(game){
  return {year:h.y,betrayal:game.lastBetrayal?.year===game.year?game.lastBetrayal.club:null,club:h.club,g:h.g,a:h.a,rt:h.rt,pos:h.pos,m:h.m,
    record:h.g>0&&game.hist.slice(0,-1).every(old=>old.g<h.g)};
 }
+const PAPER_QUOTES=['„Tabela nie kłamie, ale czasem mruga.”','„Piłka jest okrągła, a boisko nierówne.”','„Najgorszy rzut karny to ten, którego się nie strzela.”','„Dobry trener widzi mecz. Bardzo dobry widzi rezerwowych.”','„W dziewięćdziesiątej minucie wszyscy mają tyle samo lat.”','„Kto nie biega w listopadzie, ten nie tańczy w maju.”','„Derby wygrywa się nogami, a wspomina latami.”'];
+const goalWord=n=>n===1?'gol':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'gole':'goli';
+function paperStory(p,h){
+ const by=p.name,goals=h.g+' '+goalWord(h.g);
+ if(h.betrayal&&h.club!==p.club)return {kicker:'Szok transferowy',priority:6,title:by+' przechodzi do rywala! Kibice '+h.betrayal+' nie kryją złości',lede:'Jeszcze niedawno był pocałunek w herb. Teraz będzie koszulka, na którą trybuny gwizdały latami.'};
+ if(h.club!==p.club)return {kicker:'Transfer',priority:5,title:by+' zmienia barwy! '+h.club+' → '+p.club,lede:'Ostatni trening, uścisk dłoni w szatni i nowy adres. '+p.club+' liczy, że to ruch, który odmieni drużynę.'};
+ if(h.pos===1)return {kicker:'Mistrzowie',priority:4,title:'Mistrzostwo dla '+h.club+'! '+by+' kończy sezon na szczycie',lede:'Korki od szampana wystrzeliły jeszcze przed końcowym gwizdkiem. Świętowało całe miasto.'};
+ if(h.record&&h.g>=3)return {kicker:'Rekord życia',priority:3,title:by+' bije swój rekord. '+h.g+' goli w sezonie!',lede:'Takiej skuteczności jeszcze tu nie było. Bramkarze ligi mogą wreszcie odetchnąć, przynajmniej do sierpnia.'};
+ if(h.a>=8)return {kicker:'Reżyser gry',priority:2,title:by+' rozdaje ostatnie podania. Asysty: '+h.a,lede:'Napastnicy zbierają brawa, ale dobrze wiedzą, komu mają dziękować. Bez tych podań nie byłoby bramek.'};
+ if(h.m>=8&&h.rt<6.4)return {kicker:'Pod lupą',sad:true,priority:2,title:'Trudny sezon w '+h.club+'. '+by+' szuka formy',lede:'Były mecze, o których lepiej zapomnieć. Zapowiada się pracowite lato.'};
+ if(!h.m)return {kicker:'Na ławce',sad:true,priority:1,title:by+' bez występu. Czy przyjdzie szansa w '+p.club+'?',lede:'Cały sezon w dresie. Cierpliwość to też umiejętność.'};
+ return {kicker:'Liga',priority:1,title:by+' · '+h.club+' na '+h.pos+'. miejscu w lidze',lede:h.g?goals+' i '+h.m+' występów. Solidnie, choć apetyty były większe.':'Sezon bez fajerwerków, za to z '+h.m+' występami w nogach.'};
+}
 function sportPaper(){
  const articles=[];
  const people=MP.wl.filter(p=>playingCareer(p)&&p.uid!==MP.uid&&(!p.world||p.world===G.wcode));
- if(G.phase!=='retired')people.push({name:G.p.name,club:clubOf().name,press:pressStats(G)});
- for(const p of people){
-  const h=p.press;if(!h)continue;
-  const by=p.name;
-  let title,priority;
-  if(h.betrayal&&h.club!==p.club){title=by+' przechodzi do rywala! Kibice '+h.betrayal+' nie kryją złości';priority=6;}
-  else if(h.club!==p.club){title=by+' zmienia barwy! '+h.club+' → '+p.club;priority=5;}
-  else if(h.pos===1){title='Mistrzostwo dla '+h.club+'! '+by+' kończy sezon na szczycie';priority=4;}
-  else if(h.record&&h.g>=3){title=by+' bije swój rekord. '+h.g+' goli w sezonie!';priority=3;}
-  else if(h.a>=8){title=by+' rozdaje ostatnie podania. Asysty: '+h.a;priority=2;}
-  else if(h.m>=8&&h.rt<6.4){title='Trudny sezon w '+h.club+'. '+by+' szuka formy';priority=2;}
-  else if(!h.m){title=by+' bez występu. Czy przyjdzie szansa w '+p.club+'?';priority=1;}
-  else {title=by+' · '+h.club+' na '+h.pos+'. miejscu w lidze';priority=1;}
-  articles.push({title,priority,h});
- }
+ if(G.phase!=='retired')people.push({name:G.p.name,pos:G.p.pos,club:clubOf().name,press:pressStats(G),you:true});
+ for(const p of people)if(p.press)articles.push({...paperStory(p,p.press),p,h:p.press});
  articles.sort((a,b)=>b.h.year-a.h.year||b.priority-a.priority||a.title.localeCompare(b.title,'pl'));
- const article=({title,h})=>`<article><small>${sy(h.year)} · ${esc(h.club)}</small><h3>${esc(title)}</h3>
- <p>Mecze ${+h.m} · Gole ${+h.g} · Asysty ${+h.a}${h.m?' · Ocena '+Number(h.rt).toFixed(2):''}</p></article>`;
- return `<section class="card paper"><header>Piłkarski Kurier</header>
- ${articles.slice(0,3).map(article).join('')||'<p>Pierwsze wydanie po zakończeniu sezonu.</p>'}
- ${articles.length>3?`<details><summary>Pozostałe wiadomości (${articles.length-3})</summary>${articles.slice(3).map(article).join('')}</details>`:''}</section>`;
+ const facts=h=>`<p class=paperFacts>Mecze <b>${+h.m}</b> · Gole <b>${+h.g}</b> · Asysty <b>${+h.a}</b>${h.m?` · Ocena <b>${Number(h.rt).toFixed(2)}</b>`:''}</p>`;
+ const face=(x,shot,alt)=>photoTag(person(x.p.name,{you:!!x.p.you,pos:x.p.pos,club:x.p.club}),shot,alt);
+ const small=x=>`<article class=paperSmall>${face(x,'face')}<div><small>${esc(x.kicker)} · ${sy(x.h.year)}</small><h3>${esc(x.title)}</h3>${facts(x.h)}</div></article>`;
+ const [lead,...rest]=articles,year=lead?.h.year??G.year;
+ const top=[...articles].filter(x=>x.h.year===year).sort((a,b)=>b.h.g-a.h.g)[0];
+ // Last year's winner would spoil nothing, but a vote in progress must stay secret.
+ const best=!G.sum?.ballon?.deferred&&!G.sum?.ballon?.pending&&G.rank?.[0];
+ return `<section class="card paper">
+ <div class=paperTop><span>Rok ${Math.max(1,year-1987)}</span><span>Sezon ${sy(year)}</span><span>Cena 2,50 zł</span></div>
+ <header>Piłkarski Kurier</header>
+ <div class=paperStrap>Transfery · Wyniki · Opinie</div>
+ ${lead?`<article class=paperLead><small>${esc(lead.kicker)}</small><h3>${esc(lead.title)}</h3>
+ <figure>${face(lead,lead.h.club!==lead.p.club||lead.sad?'back':'photo',lead.p.name)}<figcaption>${esc(lead.p.name)}, ${esc(lead.p.club)}</figcaption></figure>
+ <p class=paperLede>${esc(lead.lede)}</p>${facts(lead.h)}</article>
+ <div class=paperBoxes>${top?.h.g?`<div><small>Liczba sezonu</small><b>${+top.h.g}</b><span>${goalWord(top.h.g)} · ${esc(top.p.name)}</span></div>`:''}
+ ${best?`<div><small>Najlepszy na świecie</small><strong>${esc(best.name.replace('👤 ',''))}</strong><span>${esc(best.club)}</span></div>`:''}
+ <div class=paperQuote><small>Podsłuchane w szatni</small><em>${PAPER_QUOTES[year%PAPER_QUOTES.length]}</em></div></div>`:'<p>Pierwsze wydanie po zakończeniu sezonu.</p>'}
+ ${rest.slice(0,3).map(small).join('')}
+ ${rest.length>3?`<details><summary>Pozostałe wiadomości (${rest.length-3})</summary>${rest.slice(3).map(small).join('')}</details>`:''}</section>`;
+}
+// ===== ALBUM: najlepszy mecz z każdego etapu kariery =====
+const MOMENT_TITLES={young:'Moment młodości',prime:'Moment prime',vet:'Moment weterana'};
+function momentText(m){
+ const what=m.g>=3?'Hat-trick':m.g===2?'Dublet':m.g?'Gol':m.saves>=4?'Obrony: '+m.saves:m.a>1?'Asysty: '+m.a:m.a?'Asysta':m.cs?'Czyste konto':'Ocena '+m.r.toFixed(1).replace('.',',');
+ return {what,extra:[m.g>3?'Gole: '+m.g:'',m.g&&m.a?'asysty: '+m.a:'','ocena '+m.r.toFixed(1).replace('.',',')].filter(Boolean).join(' · ')};
+}
+function momentPhoto(phase,m,tilt=0){
+ const t=momentText(m),who=person(G.p.name,{you:true,pos:G.p.pos,club:m.club});
+ return `<figure class="polaroid ${phase}" style="--tilt:${tilt}deg">${photoTag(who,'photo',t.what)}<figcaption><small>${MOMENT_TITLES[phase]} · ${m.age} lat</small><b>${esc(t.what)} · ${esc(m.opp)} ${m.gf}:${m.ga}</b><span>${esc(m.label)} · ${sy(m.y)}</span><span>${esc(t.extra)}</span></figcaption></figure>`;
+}
+function momentCard(s){
+ return s.moment?`<section class="card album"><h3>📸 Nowe zdjęcie w albumie</h3>${momentPhoto(s.moment.phase,s.moment,-1.5)}</section>`:'';
+}
+function momentAlbum(){
+ const list=PHASES.filter(([id])=>G.moments?.[id]);
+ return list.length?`<section class="card album"><h3>📸 Album kariery</h3><div class=albumRow>${list.map(([id],i)=>momentPhoto(id,G.moments[id],[-2,1.5,-1][i])).join('')}</div>
+ <p class=mut>Najlepszy mecz młodości (do 27 lat), prime (28–33) i weterana (od 34). Lepszy występ podmienia zdjęcie.</p></section>`:'';
 }
 function rankScr(){
  const tabs=G?.wcode?[['room','🏆 Pokój']]:[];
@@ -1126,6 +1201,8 @@ async function autoFinals(){
 }
 function toSummary(){clearInterval(UI.tm);G.friends=mpFriends();const sum=finishFlow(G,true);friendRivalSum(sum);G.phase='summary';UI.sub=null;
  [...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold).forEach(t=>celebrate(t.gold?'ZŁOTA PIŁKA!':t.t,t.gold?`${G.p.name} jest najlepszym piłkarzem świata!`:`Sezon ${sy(sum.y)}`,trophyArt(t.t,t.i),t.gold));
+ if(sum.form?.change>0)celebrate(sum.form.kind==='historic'?'HISTORYCZNY SEZON!':'SUPER SEZON!',`Upgrade: ${sum.form.ovr-sum.form.change} → <b>${sum.form.ovr} OVR</b>`,'⬆️',true);
+ if(sum.record?.beaten)celebrate('REKORD KLUBU!',`${sum.record.done} w sezonie. Poprzedni rekord: ${sum.record.text}.`,'📜');
  if(sum.promo)celebrate('AWANS!',`${sum.club} w górę — ${sum.newLg}`,'⬆️');if(sum.rel)celebrate('Spadek…',`${sum.club} spada do ${sum.newLg}`,'⬇️');
  mpAnnounce(sum);mpPublish();mpPresence();ballonStart(sum);save();}
 function mpAnnounce(sum){[...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold).forEach(t=>mpEmit(t.gold?'wygrywa ZŁOTĄ PIŁKĘ! 🏆':`zdobywa: ${t.t} (${sy(sum.y)})`));if(sum.promo)mpEmit(`awansuje do ${sum.newLg}!`);}
@@ -1138,6 +1215,8 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
   const t=[...sum.tro,...sum.aw].map(x=>x.i).join('');rows.push({y:sy(sum.y),club:sum.club,m:sum.st.m,g:sum.st.g,saves:sum.st.saves,o:G.p.ovr,t});
   if(sum.prime)log.push(sy(sum.y)+' · '+PRIME[sum.prime.id].title+(sum.prime.cancelled?' · '+sum.prime.cancelled:sum.prime.won?' 🏅 +'+walletE(sum.prime.bonus):' — niezaliczone'));
   if(sum.discovery)log.push(sy(sum.y)+' · 🧬 '+sum.discovery.name+' +'+sum.discovery.delta);
+  if(sum.form?.change)log.push(sy(sum.y)+(sum.form.change>0?' · ▲ Super sezon: +'+sum.form.change+' OVR':' · ▼ Słabsza forma: −1 OVR'));
+  if(sum.record?.beaten)log.push(sy(sum.y)+' · 📜 Rekord klubu: '+sum.record.done);
   if(sum.plan)log.push(sy(sum.y)+' · '+sum.plan.message);
   sum.tro.concat(sum.aw).filter(x=>x.big).forEach(x=>log.push(`${sy(sum.y)}: ${x.i} ${x.t}`));if(sum.promo)log.push(`${sy(sum.y)}: ⬆️ awans (${sum.newLg})`);
   const gold=sum.aw.some(a=>a.gold)||(sum.nt&&sum.nt.won);
@@ -1237,6 +1316,7 @@ function act(a,d,el){
  case'scout':
    if(chooseScout(G,+d.cid)){UI.sub=null;save();}
    break;
+ case'path':if(G.phase==='hub'&&inPeak(G.p)&&!G.p.path&&PRIME_PATHS[d.k]){G.p.path=d.k;save();}break;
  case'plan':
    if(G.phase==='hub'&&seasonPlan(G)?.options.some(([id])=>id===d.k)){
     if(G.p.age>=33)G.p.veteranSkill=d.k;
@@ -1266,7 +1346,7 @@ function act(a,d,el){
  case'ap':{const A=UI.al,c=costOf(A.sk[d.k]);if(A.pts>=c&&A.sk[d.k]<99){A.pts-=c;A.sk[d.k]++;}break;}
  case'am':{const A=UI.al;if(A.sk[d.k]>G.p.sk[d.k]){A.sk[d.k]--;A.pts+=costOf(A.sk[d.k]);}break;}
  case'aauto':{const P={pos:G.p.pos,sk:{...UI.al.sk},ovr:0};UI.al.pts=autoAlloc(P,UI.al.pts);UI.al.sk=P.sk;break;}
- case'adone':{G.p.sk=UI.al.sk;G.p.ovr=ovrOf(G.p.sk,G.p.pos);G.p.peak=Math.max(G.p.peak,G.p.ovr);G.offers=genOffers(G);G.phase='offers';save();break;}
+ case'adone':{G.p.sk=UI.al.sk;G.p.ovr=ovrNow(G.p);G.p.peak=Math.max(G.p.peak,G.p.ovr);G.offers=genOffers(G);G.phase='offers';save();break;}
  case'pickoff':{const bonus=G.offers[+d.i].signBonus,hadStyle=G.p.styleSkill,hadSecond=G.p.secondSkill;applyOffer(G,+d.i);
   const style=playStyle(G.p);if(!hadSecond&&G.p.secondSkill)celebrate('Drugi styl · '+stylesFor(G.p.pos)[G.p.secondSkill][0],'Na stałe +0,1 do oceny za '+stylesFor(G.p.pos)[G.p.secondSkill][1],'⚡');else if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');if(bonus)lobbyNotice('Premia za podpis +'+walletE(bonus));UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);save();UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
@@ -2128,11 +2208,14 @@ function ballonCard(){
  <p class=mut>Wyniki pojawią się, gdy wszyscy skończą sezon lub upłynie czas.</p></section>`;
 }
 
-// odsłanianie: od 5. miejsca do zwycięzcy
+// odsłanianie: koperty od 5. miejsca, a potem zwycięzca na scenie
 const RV={};
+const XI_LINES=['GK','DEF','MID','ATT'],XI_LINE_NAMES={GK:'Bramkarz',DEF:'Obrona',MID:'Pomoc',ATT:'Atak'};
+// How many players are visible after each whole line.
+const xiStops=xi=>XI_LINES.map((_,i)=>xi.filter(x=>XI_LINES.indexOf(x.pos)<=i).length).filter((n,i,all)=>n>(all[i-1]||0));
 function revealSuper(sum){
  const top=sum.ballon.superTop.map(x=>({
-  name:x.name,you:!!x.self,fr:x.human&&!x.self,
+  name:x.name,you:!!x.self,fr:x.human&&!x.self,pos:x.pos,
   club:[POS[x.pos]?.n,x.human&&!x.self?'Gracz z pokoju':''].filter(Boolean).join(' · ')
  }));
  revealStart(sum.y,top,null,sum.decade);
@@ -2143,17 +2226,22 @@ function revealXI(sum){
  revealStart(sum.y,sum.decade.xi,null,sum.decade,true);
 }
 function revealStart(y,top,bronze=null,decade=null,xi=false){
- clearInterval(RV.tm);
+ clearTimeout(RV.tm);
  Object.assign(RV,{on:true,y,top,i:xi?G.sum.ballon.xiShown:decade?G.sum.ballon.superShown||0:0,bronze,decade,xi});
- revealRender();
- if(!bronze&&RV.i<top.length)RV.tm=setInterval(()=>revealPlaces('next'),1700);
+ revealRender();revealTimer();
+}
+function revealTimer(){
+ clearTimeout(RV.tm);
+ if(!RV.on||RV.bronze||RV.i>=RV.top.length)return;
+ // The last envelope takes a moment longer.
+ RV.tm=setTimeout(()=>revealPlaces('next'),RV.i===RV.top.length-1&&!RV.xi?3600:2500);
 }
 function revealPlaces(action){
  if(!RV.on||RV.bronze)return;
- RV.i=action==='next'?Math.min(RV.i+1,RV.top.length):RV.top.length;
- if(RV.i===RV.top.length)clearInterval(RV.tm);
+ const n=RV.top.length,next=RV.xi?xiStops(RV.top).find(x=>x>RV.i)??n:Math.min(RV.i+1,n);
+ RV.i=action==='next'?next:n;
  if(RV.decade){G.sum.ballon[RV.xi?'xiShown':'superShown']=RV.i;save();}
- revealRender();
+ revealRender();revealTimer();
 }
 function advanceGala(){
  if(!RV.on)return;
@@ -2165,8 +2253,11 @@ function advanceGala(){
  }
  if(RV.i<RV.top.length)return;
  if(RV.decade&&!RV.xi&&RV.decade.xi.length)return revealXI(G.sum);
- clearInterval(RV.tm);
+ clearTimeout(RV.tm);
  RV.on=false;revealRender();publishBallon(G.sum);render();if(!RV.on)celebrateGold();
+}
+function galaPerson(c,royal){
+ return person(c.name,{you:!!c.you,pos:c.pos,club:royal?'Dekada':c.club,kit:royal&&c.pos!=='GK'?DECADE_KIT:null});
 }
 function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(el)el.remove();return;}
  if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el);bindTaps(el,'r',revealPlaces,advanceGala);}
@@ -2181,28 +2272,45 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
   <div class=lbtn><button class=btn data-r=close>${goldGala(G.sum.ballon)?'Przejdź do Złotej Piłki →':'Dalej →'}</button></div></div></div>`;
   return;
  }
+ const n=RV.top.length,done=RV.i>=n,decade=RV.decade;
  if(RV.xi){
-  const done=RV.i===RV.top.length,d=RV.decade;
+  const stops=xiStops(RV.top),upcoming=RV.top.find(x=>XI_LINES.indexOf(x.pos)===XI_LINES.findIndex(p=>RV.top.filter(q=>XI_LINES.indexOf(q.pos)<=XI_LINES.indexOf(p)).length>RV.i));
   el.innerHTML=`<div class="lv intro decadeGala xiGala"><div class=lintro>
    <div class=lgt>Jedenastka dekady</div>
-   <div class=decadePrize>${d.from}–${d.to+1} · 4–3–3 · ${RV.i} / ${RV.top.length}</div>
-   ${decadePitch(RV.top,RV.i,RV.i)}
+   <div class=decadePrize>${decade.from}–${decade.to+1} · 4–3–3</div>
+   ${decadePitch(RV.top,RV.i,stops[stops.indexOf(RV.i)-1]||0)}
    <small>★ Ty &nbsp; ◆ Znajomi</small>
    ${done&&RV.top.some(x=>x.self)?`<p class=xiPrize>★ Jesteś w jedenastce dekady · +${DECADE_XI_POINTS} pkt kariery</p>`:''}
-   <div class=lbtn>${done?'<button class=btn data-r=close>Dalej →</button>':'<button class=btn data-r=next>Odsłoń zawodnika</button><button class="btn s" data-r=all>Pokaż cały skład</button>'}</div>
+   <div class=lbtn>${done?'<button class=btn data-r=close>Dalej →</button>':`<button class=btn data-r=next>Odsłoń: ${(XI_LINE_NAMES[upcoming?.pos]||'linia').toLowerCase()}</button><button class="btn s" data-r=all>Pokaż cały skład</button>`}</div>
   </div></div>`;
   return;
  }
- const n=RV.top.length,shown=RV.top.map((c,i)=>({c,place:i+1})).filter(x=>x.place>n-RV.i).sort((a,b)=>b.place-a.place),done=RV.i>=n,w=RV.top[0];
- const decade=RV.decade;
- const heading=decade?`👑 Super Złota Piłka · ${decade.from}–${decade.to+1}`:'🏆 Złota Piłka '+sy(RV.y);
- const prize=decade?'Najlepszy piłkarz dekady!':'Najlepszy piłkarz świata!';
- el.innerHTML=`<div class="lv intro ${decade?'decadeGala':''}"><div class=lintro><div class=lgt>${heading}</div>
- <div class=galaTrophy>${trophyArt(decade?'SUPER ZŁOTA PIŁKA':'ZŁOTA PIŁKA')}</div>
+ const heading=decade?`Super Złota Piłka · ${decade.from}–${decade.to+1}`:'Złota Piłka '+sy(RV.y);
+ const theme=decade?'decadeGala royal':'';
+ if(done){
+  const w=RV.top[0];
+  el.innerHTML=`<div class="lv intro galaShow ${theme}"><div class=lintro>
+  <div class=lgt>${heading}</div>
+  <canvas class=galaStage role=img aria-label="${esc(w.name)} odbiera nagrodę"></canvas>
+  <div class=galaWinner><small>${decade?'Najlepszy piłkarz dekady':'Najlepszy piłkarz świata'}</small><h2>${esc(w.name)}</h2>
+  <p>${w.you?'To Ty!'+(decade?' +200 pkt kariery':''):w.fr?'Wygrywa Twój kumpel!':esc(w.club)}</p></div>
+  <div class=lbtn><button class=btn data-r=close>${decade?'Odsłoń jedenastkę dekady →':G.sum.decade?'Przejdź do Super Złotej Piłki →':'Dalej →'}</button></div></div></div>`;
+  const stage=el.querySelector?.('canvas');
+  if(stage)galaStage(stage,galaPerson(w,!!decade),!!decade);
+  return;
+ }
+ const place=n-RV.i+1,now=RV.i?RV.top[place-1]:null,read=RV.top.map((c,i)=>({c,place:i+1})).filter(x=>x.place>place);
+ el.innerHTML=`<div class="lv intro galaShow ${theme}"><div class=lintro>
+ <div class=lgt>${heading}</div>
  ${decade?'<div class=decadePrize>10 SEZONÓW · +200 PKT KARIERY</div>':''}
- <div class=lbig style="font-size:30px;margin:8px 0">${done?'ZWYCIĘZCA':decade&&n-RV.i===1?'Kto wygra dekadę?':'Odsłaniamy…'}</div>
- <div class=rvl>${shown.map(x=>`<div class="rvi ${x.c.you?'me':x.c.fr?'fr':''} ${x.place===1?'top':''} ${x.place===n-RV.i+1?'new':''}"><b>${x.place}.</b><span>${esc(x.c.name)}${x.c.you?' (TY)':''}<small>${esc(x.c.club)}</small></span>${x.place===1?(decade?'👑':'🏆'):''}</div>`).join('')}</div>
- ${done?`<p class=lead style="margin-top:10px">${w.you?'🎉 To Ty! '+prize:w.fr?'👤 Wygrywa Twój kumpel!':'Wygrywa '+esc(w.name)}</p><div class=lbtn><button class=btn data-r=close>${decade?'Odsłoń jedenastkę dekady →':G.sum.decade?'Przejdź do Super Złotej Piłki →':'Dalej →'}</button></div>`:`<div class=lbtn>${decade?'<button class=btn data-r=next>Odsłoń kolejne miejsce</button>':''}<button class="btn s" data-r=all>⏭ Pokaż od razu</button></div>`}</div></div>`;}
+ <div class="envelope ${now?'open':''}">
+  <i class=flap></i>
+  ${now?`<div class="letter ${now.you?'mine':now.fr?'friend':''}">${photoTag(galaPerson(now,!!decade),'face')}<small>${place}. miejsce</small><b>${esc(now.name)}</b><span>${now.you?'To Ty':esc(now.club)}</span></div>`:''}
+  <i class=pocket></i><i class=seal>${decade?'👑':'★'}</i></div>
+ <p class=lead>${!now?'Otwieramy pierwszą kopertę…':place===2?'Została ostatnia koperta. A w niej zwycięzca…':'Kolejna koperta…'}</p>
+ ${read.length?`<ol class=galaRead>${read.map(x=>`<li class="${x.c.you?'mine':''}"><b>${x.place}.</b> ${esc(x.c.name)}</li>`).join('')}</ol>`:''}
+ <div class=lbtn><button class=btn data-r=next>${place===2?'Otwórz ostatnią kopertę':'Otwórz kopertę'}</button><button class="btn s" data-r=all>Od razu na scenę</button></div></div></div>`;
+}
 
 // ===== LICZNIKI: zmienia się tylko liczba =====
 const cd=end=>`<b class=cd data-end="${end}">${Math.max(0,Math.ceil((end-Date.now())/1000))}</b>`;
@@ -2722,6 +2830,241 @@ function filmPlayer(x,{x:px,y:py,s,t,done,colors:[a,b],flash,speed,hue,story,lif
   x.fillStyle=g;x.fillRect(-170,-170,340,340);
  }
  x.restore();
+}
+
+// ===== PIŁKARZE: każdy wygląda inaczej =====
+const SKINS=[['#f6d3b5','#cb9877'],['#edbd94','#b97f59'],['#d99c6c','#a0673f'],['#b97848','#7f4b29'],['#8d5a37','#5a351d'],['#5f3c27','#38221a']];
+const HAIR={black:'#15110f',dark:'#33211a',brown:'#5c3b24',light:'#8d6236',blond:'#d8b068',ginger:'#a8481f',grey:'#94918d',bleach:'#ece0b8'};
+const HAIR_STYLES=['short','short','side','side','fade','fade','buzz','curly','curly','afro','long','bun','mohawk','bald','braids'];
+// number, skin, hair style, hair colour, beard, height, surname on the shirt
+const STAR_LOOK={
+ 'Kylian Mbappé':[10,4,'buzz','black','none',1],'Erling Haaland':[9,0,'bun','blond','none',1.07],'Lamine Yamal':[10,3,'curly','black','none',1,'LAMINE YAMAL'],
+ 'Vinícius Júnior':[7,5,'fade','black','goatee',.99,'VINI JR.'],'Jude Bellingham':[5,3,'fade','black','stubble',1.03],'Harry Kane':[9,0,'side','light','full',1.03],
+ 'Mohamed Salah':[11,2,'afro','black','full',.98],'Ousmane Dembélé':[10,4,'fade','black','goatee',.99],'Rodri':[16,1,'short','dark','stubble',1.04],
+ 'Pedri':[8,1,'short','dark','none',.97],'Florian Wirtz':[7,0,'side','light','none',.98],'Jamal Musiala':[10,3,'curly','black','none',1.01],
+ 'Robert Lewandowski':[9,1,'side','dark','stubble',1.02],'Raphinha':[11,2,'fade','black','goatee',.98],'Bukayo Saka':[7,5,'fade','black','none',.98],
+ 'Declan Rice':[41,0,'side','brown','stubble',1.03],'William Saliba':[2,5,'buzz','black','goatee',1.05],'Virgil van Dijk':[4,3,'bun','black','full',1.06],
+ 'Rúben Dias':[3,1,'short','dark','full',1.04],'Achraf Hakimi':[2,2,'fade','black','goatee',1],'Federico Valverde':[8,1,'side','brown','stubble',1.01],
+ 'Lautaro Martínez':[10,1,'fade','black','full',.97],'Nicolò Barella':[23,1,'side','brown','full',.96],'Alessandro Bastoni':[95,1,'side','dark','none',1.05],
+ 'Khvicha Kvaratskhelia':[7,1,'long','dark','full',1.01],'Bruno Fernandes':[8,1,'short','dark','full',.99],'Martin Ødegaard':[8,0,'side','light','none',.98],
+ 'Cole Palmer':[10,1,'fade','brown','none',1.03],'Phil Foden':[47,0,'fade','light','none',.96],'Alexander Isak':[9,4,'fade','black','goatee',1.05],
+ 'Joshua Kimmich':[6,0,'side','light','stubble',.98],'Michael Olise':[17,3,'curly','black','none',1.01],'Julián Álvarez':[19,1,'short','dark','none',.95],
+ 'Kenan Yıldız':[10,1,'side','brown','none',1.02],'Rafael Leão':[10,5,'braids','black','goatee',1.04],'Piotr Zieliński':[7,0,'side','brown','stubble',1],
+ 'Antonio Rüdiger':[22,5,'fade','black','full',1.04],'Gabriel Magalhães':[6,3,'fade','black','full',1.04],'Joško Gvardiol':[24,1,'side','dark','full',1.02],
+ 'Dominik Szoboszlai':[8,0,'side','brown','stubble',1.02],'Nico Williams':[10,5,'bleachtop','bleach','none',.99],'Matheus Cunha':[10,2,'fade','black','full',1.01],
+ 'Victor Boniface':[22,5,'fade','black','goatee',1.05],'Serhou Guirassy':[9,5,'buzz','black','full',1.03]};
+const SHIRT_NUMBERS={GK:[1,1,12,13,22,31],DEF:[2,3,4,5,13,15,23,24],MID:[6,8,8,10,14,16,18,20],ATT:[7,9,9,10,11,17,19,21]};
+function shirtSurname(name){
+ const words=name.trim().split(/\s+/);
+ const from=words.findIndex((w,i)=>i&&/^(van|von|de|da|dos|di|el|al|ten|der)$/i.test(w));
+ return (from>0?words.slice(from).join(' '):words.at(-1)||name).toUpperCase();
+}
+// Everything needed to draw one person. The same name always gives the same look.
+function person(raw,extra={}){
+ const name=String(raw||'').replace(/^👤 /,'').replace(/ 👤$/,'');
+ const me=extra.you??(!!G?.p&&name===G.p.name),known=me?null:STAR_LOOK[name],r=seeded('wygląd|'+name);
+ const one=list=>list[Math.floor(r()*list.length)];
+ const other=me?null:MP.wl.find(x=>x.name===name)||G?.stars?.find(x=>x.name===name);
+ const pos=extra.pos||(me?G.p.pos:other?.pos)||'ATT';
+ const skin=Math.floor(r()*6),color=one(skin<2?['dark','brown','light','blond','ginger','black']:skin<3?['black','dark','brown']:['black','black','black','dark','bleach']);
+ const look={skin,hair:one(HAIR_STYLES),color,beard:one(['none','none','stubble','stubble','full','goatee','mustache']),height:.95+r()*.12,
+  boots:one(['#f4f6fb','#ff5a3c','#c8ff3d','#23262e','#36c5ff','#ff4fa0','#ffd23f']),band:r()<.13,captain:r()<.2,tape:r()<.25,sleeves:r()<.22};
+ let number=me?{ATT:9,MID:10,DEF:4,GK:1}[pos]||10:one(SHIRT_NUMBERS[pos]||SHIRT_NUMBERS.ATT),surname=shirtSurname(name);
+ if(known){
+  const [n,s,hair,c,beard,height,label]=known;
+  number=n;Object.assign(look,{skin:s,hair,color:c,beard,height,band:false});surname=label||surname;
+ }
+ if(me&&G.p.age>=37&&look.hair!=='bald')look.color='grey';
+ const club=extra.club??(me?clubOf().name:other?.club)??'';
+ return {name,pos,gk:pos==='GK',look,number,surname,club,kit:extra.kit||clubKit(club,pos==='GK')};
+}
+const DECADE_KIT={colors:['#14204a','#f0c75e'],pattern:'sash'};
+function clubKit(club,gk){
+ if(gk)return {colors:[['#1fae7a','#0d2f28'],['#f08a24','#2b1a10'],['#6a4bd8','#1c1440'],['#e9e04a','#2b2a16']][textHash(club+'|gk')%4],pattern:'sleeves'};
+ const pattern=/Barcelona|Atl[eé]tico|Juventus|Inter\b|Milan/.test(club)?'stripes':/Celtic|Sporting/.test(club)?'hoops':/Paris/.test(club)?'band':
+  CLUB_COLORS.some(([m])=>m.test(club))?'plain':['plain','stripes','hoops','sash','halves','sleeves'][textHash(club+'|wzór')%6];
+ const colors=clubColors(club);
+ return {colors,pattern,shorts:/Liverpool|Paris|Chelsea/.test(club)?colors[0]:/Milan\b/.test(club)&&!/Inter/.test(club)?'#ffffff':''};
+}
+// turn: 0 shows the back, 1 the face. The body is a simple 3D skeleton, so it really rotates.
+function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null}={}){
+ const {look,kit:{colors:[a,b],pattern},number,surname,gk}=who,[skin,skinShade]=SKINS[look.skin],edge='#070b16';
+ const angle=turn*Math.PI,cos=Math.cos(angle),sin=Math.sin(angle),mix=(p,q,k)=>p+(q-p)*k;
+ const at=([X,Y,Z])=>[X*cos+Z*sin,Y,Z*cos-X*sin];
+ const dark=(c,k)=>`rgb(${hexRgb(c).map(v=>v*k|0)})`;
+ const line=(pts,width,color)=>{x.lineWidth=width;x.strokeStyle=color;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);
+  pts.length>2?x.quadraticCurveTo(pts[1][0],pts[1][1],pts[2][0],pts[2][1]):x.lineTo(pts[1][0],pts[1][1]);x.stroke();};
+ const limb=(pts,width,color,shade)=>{line(pts,width+3,edge);line(pts,width,shade);line(pts.map(([u,v])=>[u-width*.12,v]),width*.62,color);};
+ const oval=(u,v,rx,ry,color)=>{x.fillStyle=color;x.beginPath();x.ellipse(u,v,Math.max(.1,rx),Math.max(.1,ry),0,0,7);x.fill();};
+ const wide=Math.abs(cos)+.6*Math.abs(sin);
+ x.save();x.lineCap='round';x.lineJoin='round';x.scale(look.height,look.height);
+ x.translate(0,(1-look.height)*140/look.height-Math.abs(Math.sin(step*Math.PI*2))*3*walk);
+ // Legs
+ const leg=side=>{
+  const phase=step*Math.PI*2+(side>0?Math.PI:0),swing=Math.sin(phase)*walk,up=Math.max(0,Math.cos(phase))*walk;
+  const hip=at([side*12,56,0]),knee=at([side*14,95-up*5,-swing*9-3]),foot=at([side*14,133-up*12,-swing*17]),toe=at([side*15,140-up*12,-swing*17-9]);
+  return {z:foot[2],draw(){
+   limb([hip,knee,foot],17,skin,skinShade);
+   const calf=[mix(knee[0],foot[0],.35),mix(knee[1],foot[1],.35)];
+   limb([calf,foot],15.5,a,dark(a,.62));line([[calf[0]-6,calf[1]],[calf[0]+6,calf[1]]],4,b);
+   oval(toe[0],toe[1],11.5,8.5,edge);oval(toe[0],toe[1]-.5,9.5,6.5,look.boots);
+  }};
+ };
+ [leg(-1),leg(1)].sort((p,q)=>p.z-q.z).forEach(l=>l.draw());
+ const shorts=new Path2D('M-27 34H27L31 78Q17 84 4 78L0 62-4 78Q-17 84-31 78Z'),shirt=new Path2D('M-15-54Q0-46 15-54L36-43 34-14 28 40Q0 47-28 40L-34-14-36-43Z');
+ const shortColor=who.kit.shorts||(isLight(a)&&isLight(b)?a:b);
+ x.save();x.scale(wide*.98,1);x.fillStyle=shortColor;x.fill(shorts);x.lineWidth=3;x.strokeStyle=edge;x.stroke(shorts);x.restore();
+ // Arms: walking, holding the trophy at the chest, raising it, or cheering
+ const arm=side=>{
+  const swing=Math.sin(step*Math.PI*2+(side>0?0:Math.PI))*walk;
+  let elbow=[side*41,-6,swing*7+3],hand=[side*39,25,-swing*17-4];
+  const to=(e,h,k)=>{elbow=elbow.map((v,i)=>mix(v,e[i],k));hand=hand.map((v,i)=>mix(v,h[i],k));};
+  to([side*43,-4,-9],[side*12,2,-29],hold);to([side*43,-68,-6],[side*15,-104,-10],lift);to([side*56,-66,-4],[side*49,-108,-6],cheer);
+  const s=at([side*31,-33,0]),e=at(elbow),h=at(hand),sleeve=pattern==='sleeves'?b:a;
+  // Swinging arms stay behind the shirt, so the name is readable all the way.
+  return {z:(e[2]+h[2])/2-(cos>0?30*walk:0),draw(){
+   limb([s,e,h],14,look.sleeves?sleeve:skin,look.sleeves?dark(sleeve,.62):skinShade);
+   limb([s,[mix(s[0],e[0],.62),mix(s[1],e[1],.62)]],21,sleeve,dark(sleeve,.62));
+   if(look.captain&&side<0)line([[mix(s[0],e[0],.5)-8,mix(s[1],e[1],.5)],[mix(s[0],e[0],.5)+8,mix(s[1],e[1],.5)]],6,'#ffd23f');
+   if(look.tape)oval(mix(h[0],e[0],.16),mix(h[1],e[1],.16),7.5,5,'#f5f5f0');
+   const big=gk?11:8.5;oval(h[0],h[1],big+2,big+2,edge);oval(h[0],h[1],big,big,gk?'#7dffb4':skin);
+  }};
+ };
+ const parts=[arm(-1),arm(1)];
+ if(cup){const c=at([0,mix(-4,-134,lift),mix(-34,-14,lift)]);parts.push({z:c[2],draw(){const size=mix(52,78,lift);x.drawImage(cup,c[0]-size*.47,c[1]-size*.55,size*.94,size);}});}
+ parts.sort((p,q)=>p.z-q.z);parts.filter(p=>p.z<0).forEach(p=>p.draw());
+ // Shirt
+ x.save();x.scale(wide,1);x.lineWidth=5;x.strokeStyle=edge;x.stroke(shirt);x.clip(shirt);
+ x.fillStyle=a;x.fillRect(-40,-60,80,110);x.fillStyle=b;
+ if(pattern==='stripes')for(let i=-2;i<=2;i++)x.fillRect(i*16-4,-60,8,110);
+ if(pattern==='hoops')for(let i=0;i<5;i++)x.fillRect(-40,-44+i*20,80,9);
+ if(pattern==='halves')x.fillRect(0,-60,40,110);
+ if(pattern==='band')x.fillRect(-7,-60,14,110);
+ if(pattern==='sash')x.fill(new Path2D(cos>0?'M-40-46-24-60 40 22 40 46Z':'M40-46 24-60-40 22-40 46Z'));
+ if(pattern==='plain')x.fillRect(-40,34,80,4);
+ const shade=x.createLinearGradient(-36,-40,36,20);
+ shade.addColorStop(0,'#ffffff3d');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.6,'#0000');shade.addColorStop(1,'#00000075');
+ x.fillStyle=shade;x.fillRect(-40,-60,80,110);x.restore();
+ x.textAlign='center';x.textBaseline='middle';
+ const ink=isLight(a)?'#10182b':'#ffffff',halo=isLight(a)?'#ffffffcc':'#0b1020cc';
+ const print=(text,size,u,v,max)=>{x.font=`900 ${size}px system-ui,sans-serif`;x.lineWidth=size>20?5:3;x.strokeStyle=halo;x.strokeText(text,u,v,max);x.fillStyle=ink;x.fillText(text,u,v,max);};
+ if(cos>.06){x.save();x.translate(15*sin,0);x.scale(cos,1);print(surname,11,0,-31,54);print(String(number),46,0,3,58);x.restore();}
+ if(cos<-.06){x.save();x.translate(-15*sin,0);x.scale(-cos,1);
+  x.fillStyle=skin;x.fill(new Path2D('M-9-52Q0-47 9-52L0-37Z'));
+  oval(15,-25,6,7,edge);oval(15,-25,4.6,5.6,b);print(String(number),14,-14,-24,20);x.restore();}
+ // Head
+ x.save();x.translate(0,-73);
+ const seen=(1-cos)/2,half=13.2*Math.min(1,seen*1.25),fx=-(14.5-half*.9)*sin,hair=HAIR[look.color],bald=look.hair==='bald';
+ const style=look.hair==='bleachtop'?'fade':look.hair,volume=!bald&&style!=='buzz';
+ if(style==='afro'){oval(0,-7,25,23,edge);oval(0,-7,23,21,hair);}
+ if(style==='long'){x.fillStyle=edge;x.beginPath();x.roundRect(-20,-16,40,40,14);x.fill();x.fillStyle=hair;x.beginPath();x.roundRect(-18,-14,36,36,12);x.fill();}
+ const bun=at([0,0,17]);if(style==='bun'&&bun[2]<0)oval(bun[0],-10,7.5,7.5,hair);
+ oval(0,0,17.5,20.5,edge);x.fillStyle=edge;x.fillRect(-9,13,18,12);x.fillStyle=skinShade;x.fillRect(-7,13,14,11);
+ oval(-15.5*Math.abs(cos)-1,2,3.4,5.5,skin);oval(15.5*Math.abs(cos)+1,2,3.4,5.5,skin);
+ if(style==='curly')for(let i=0;i<7;i++){const t=Math.PI*(1.03+i*.157);oval(Math.cos(t)*13,Math.sin(t)*15-2,7.5,7.5,edge);oval(Math.cos(t)*13,Math.sin(t)*15-2,6.2,6.2,hair);}
+ if(style==='mohawk'){const w=6*Math.abs(cos)+13*Math.abs(sin);x.fillStyle=edge;x.beginPath();x.roundRect(-w-1.5,-28,w*2+3,18,6);x.fill();x.fillStyle=hair;x.beginPath();x.roundRect(-w,-26.5,w*2,18,5);x.fill();}
+ oval(0,0,15,18,skin);
+ x.save();x.beginPath();x.ellipse(0,0,15.2,18.2,0,0,7);x.clip();
+ if(!bald){
+  const thin=style==='buzz'||style==='fade'||style==='mohawk';
+  x.globalAlpha=thin?.55:1;x.fillStyle=hair;x.fillRect(-16,-19,32,thin?25:28);x.globalAlpha=1;
+  if(style==='fade')x.fillRect(-16,-19,32,11);
+  if(half>1){x.fillStyle=skin;x.beginPath();x.ellipse(fx,7,half,17,0,0,7);x.fill();
+   if(style==='side')x.fill(new Path2D(`M${fx-half} 2L${fx-half*.8}-9L${fx+half*.5}-6L${fx+half} 2Z`));}
+  if(style==='braids'){x.strokeStyle='#00000066';x.lineWidth=1.4;for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(i*6,-19);x.lineTo(i*6.5,half>9?-9:10);x.stroke();}}
+ }else{x.fillStyle='#ffffff38';x.beginPath();x.ellipse(-5,-11,6,3.5,-.5,0,7);x.fill();}
+ if(half>5){
+  x.save();x.translate(fx,0);x.scale(half/13.2,1);x.globalAlpha=Math.min(1,(seen-.4)*4);
+  const beard=bald?HAIR.dark:look.color==='bleach'?HAIR.black:hair;
+  if(look.beard==='full'||look.beard==='stubble'){x.save();x.globalAlpha*=look.beard==='full'?.95:.3;x.fillStyle=beard;x.fill(new Path2D('M-15 3Q-10 7-7 5Q0 2 7 5Q10 7 15 3V20H-15Z'));x.restore();}
+  if(look.beard==='goatee')oval(0,14,5,4.5,beard);
+  if(look.beard==='mustache'||look.beard==='goatee')line([[-5,6.5],[0,4.8],[5,6.5]],2.4,beard);
+  oval(-5.5,-1,2.7,2.2,'#fff');oval(5.5,-1,2.7,2.2,'#fff');oval(-5.3,-1,1.4,1.7,'#20140f');oval(5.3,-1,1.4,1.7,'#20140f');
+  line([[-8.5,-5],[-5.5,-6.4],[-3,-5]],1.8,bald?HAIR.dark:look.color==='bleach'?HAIR.black:hair);line([[3,-5],[5.5,-6.4],[8.5,-5]],1.8,bald?HAIR.dark:look.color==='bleach'?HAIR.black:hair);
+  line([[0,0],[1.3,3],[-.6,3.6]],1.3,skinShade);
+  x.fillStyle='#7c2f2b';x.fill(new Path2D('M-5.2 8Q0 9.4 5.2 8Q3.5 13 0 13Q-3.5 13-5.2 8Z'));x.fillStyle='#fff';x.fill(new Path2D('M-4.3 8.4Q0 9.6 4.3 8.4L3.5 10H-3.5Z'));
+  x.restore();
+ }
+ x.restore();
+ if(volume&&!['afro','curly','mohawk','braids'].includes(style)){
+  x.fillStyle=hair;x.fill(new Path2D(style==='side'?'M-16-6Q-20-23-3-22Q15-23 16.5-7Q9-14-2-12Q-10-11-16-6Z':'M-15.5-7Q-17-21 0-21Q17-21 15.5-7Q9-13 0-13Q-9-13-15.5-7Z'));
+ }
+ if(style==='long'&&cos>0){x.globalAlpha=cos;x.fillStyle=hair;x.beginPath();x.roundRect(-16,-12,32,34,11);x.fill();x.globalAlpha=1;}
+ if(style==='bun'&&bun[2]>=0){oval(bun[0],-8,8.5,8.5,edge);oval(bun[0],-8,7,7,hair);}
+ if(look.band&&!bald)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
+ x.restore();
+ parts.filter(p=>p.z>=0).forEach(p=>p.draw());
+ x.restore();
+}
+// Still pictures of players, kept in memory because the screens redraw often.
+const PHOTOS=new Map();
+function playerPhoto(who,shot='face'){
+ const key=[shot,who.name,who.club,who.look.color,who.kit.colors].join('|');
+ if(PHOTOS.has(key))return PHOTOS.get(key);
+ const cv=document.createElement?.('canvas'),x=cv?.getContext?.('2d');
+ if(!x)return '';
+ const face=shot==='face';cv.width=face?112:360;cv.height=face?112:270;
+ const [a]=who.kit.colors,g=x.createLinearGradient(0,0,0,cv.height),glow=clubGlow(who.kit.colors);
+ g.addColorStop(0,`rgb(${glow.map(v=>v*.45+20|0)})`);g.addColorStop(1,'#0a1220');x.fillStyle=g;x.fillRect(0,0,cv.width,cv.height);
+ if(face){x.translate(56,150);x.scale(1.32,1.32);drawFigure(x,who,{turn:1});}
+ else{
+  // A stand full of people, floodlights and the player in front of it.
+  const r=seeded('zdjęcie|'+who.name);
+  for(let i=0;i<520;i++){x.fillStyle=`rgba(${r()<.3?hexRgb(a).join():'225,230,240'},${.12+r()*.3})`;x.beginPath();x.arc(r()*360,20+r()*125,2+r()*2.4,0,7);x.fill();}
+  [[60,18],[300,18]].forEach(([u,v])=>{const l=x.createRadialGradient(u,v,0,u,v,90);l.addColorStop(0,'#fffbe6cc');l.addColorStop(1,'#fffbe600');x.fillStyle=l;x.fillRect(0,0,360,150);});
+  x.fillStyle='#1c6b47';x.fillRect(0,168,360,102);x.fillStyle='#ffffff55';x.fillRect(0,178,360,3);
+  x.translate(180,200);x.scale(1.2,1.2);drawFigure(x,who,shot==='back'?{turn:0}:{turn:1,cheer:1});
+ }
+ const url=cv.toDataURL('image/jpeg',.86);PHOTOS.set(key,url);return url;
+}
+const photoTag=(who,shot,alt='')=>{const url=playerPhoto(who,shot);return url?`<img src="${url}" alt="${esc(alt)}">`:'';};
+
+// ===== SCENA GALI: zwycięzca idzie po nagrodę, odwraca się i ją podnosi =====
+const GALA_TIMES={walk:2.5,grab:3.1,turn:4.3,lift:5};
+function galaStage(canvas,who,royal){
+ const x=canvas.getContext?.('2d');if(!x)return;
+ const TAU=Math.PI*2,rnd=seeded('gala|'+who.name),mix=(p,q,k)=>p+(q-p)*k,ease=(t,from,to)=>{const k=clamp((t-from)/(to-from),0,1);return k*k*(3-2*k);};
+ const crowd=Array.from({length:90},()=>[rnd(),rnd(),rnd()]),confetti=Array.from({length:90},()=>[rnd(),rnd(),rnd(),rnd()]);
+ const box=document.createElement('div'),cup=new Image();box.innerHTML=trophyArt(royal?'SUPER ZŁOTA PIŁKA':'ZŁOTA PIŁKA');
+ const svg=box.firstElementChild;svg.setAttribute('width',248);svg.setAttribute('height',264);
+ cup.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+ const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,T=GALA_TIMES;
+ const paint=t=>{
+  const ratio=Math.min(2,window.devicePixelRatio||1),W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}
+  x.setTransform(ratio,0,0,ratio,0,0);x.clearRect(0,0,W,H);
+  const gold=royal?'214,178,255':'255,214,120',floor=H*.86,lift=ease(t,T.turn,T.lift);
+  const back=x.createRadialGradient(W/2,H*.45,0,W/2,H*.45,W*.75);back.addColorStop(0,royal?'#4a2f86':'#6b4a1b');back.addColorStop(1,royal?'#0f0a24':'#0d0b14');x.fillStyle=back;x.fillRect(0,0,W,H);
+  // Curtain folds and moving spotlights
+  for(let i=0;i<14;i++){x.fillStyle=i%2?'#00000026':`rgba(${gold},.035)`;x.fillRect(i*W/14,0,W/14,floor);}
+  x.globalCompositeOperation='lighter';
+  for(const side of [-1,1]){const u=W/2+side*W*.46,aim=W/2+Math.sin(t*.8+side)*W*.12*(1-lift);const g=x.createLinearGradient(u,0,aim,floor);
+   g.addColorStop(0,`rgba(${gold},${.32+lift*.2})`);g.addColorStop(1,`rgba(${gold},.02)`);x.fillStyle=g;x.beginPath();x.moveTo(u-6,0);x.lineTo(u+6,0);x.lineTo(aim+W*.2,floor+20);x.lineTo(aim-W*.2,floor+20);x.fill();}
+  x.globalCompositeOperation='source-over';
+  const ground=x.createLinearGradient(0,floor-20,0,H);ground.addColorStop(0,royal?'#2c1d5c':'#3b2a16');ground.addColorStop(1,'#07060c');x.fillStyle=ground;
+  x.beginPath();x.ellipse(W/2,floor+H*.16,W*.72,H*.24,0,0,TAU);x.fill();x.strokeStyle=`rgba(${gold},.6)`;x.lineWidth=2;x.stroke();
+  // The podium, with the award waiting on it
+  const s=H/376,feet=H*.94,pw=34*s,top=feet-104*s;
+  x.fillStyle=royal?'#1a1138':'#1b1510';x.fillRect(W/2-pw,top,pw*2,96*s);x.fillStyle=`rgba(${gold},.85)`;x.fillRect(W/2-pw-4,top-5,pw*2+8,6);
+  if(t<T.grab-.25&&cup.complete&&cup.naturalWidth){const size=66*s;const g=x.createRadialGradient(W/2,top-size/2,0,W/2,top-size/2,size*1.5);g.addColorStop(0,`rgba(${gold},.55)`);g.addColorStop(1,`rgba(${gold},0)`);x.fillStyle=g;x.fillRect(W/2-size*2,top-size*2,size*4,size*3);x.drawImage(cup,W/2-size*.47,top-size-3,size*.94,size);}
+  if(lift>0){x.save();x.translate(W/2,feet-280*s);x.rotate(t*.18);for(let i=0;i<16;i++){x.rotate(TAU/16);x.fillStyle=`rgba(${gold},${.1*lift})`;x.beginPath();x.moveTo(0,0);x.lineTo(-W*.07,-H);x.lineTo(W*.07,-H);x.fill();}x.restore();}
+  const k=ease(t,0,T.walk),size=s*mix(1.8,1,k);
+  x.fillStyle='#0006';x.beginPath();x.ellipse(W/2,mix(H*1.3,feet,k),46*size,9*size,0,0,TAU);x.fill();
+  x.save();x.translate(W/2+Math.sin(t*5)*3*(1-k),mix(H*1.3,feet,k)-142*size);x.scale(size,size);
+  drawFigure(x,who,{turn:ease(t,T.grab,T.turn),step:t*1.25,walk:1-ease(t,T.walk-.4,T.walk),hold:ease(t,T.walk,T.grab)*(1-lift),lift,cup:t>=T.grab-.25&&cup.naturalWidth?cup:null});
+  x.restore();
+  // Audience in front of the stage, taking pictures
+  crowd.forEach(([u,v,p],i)=>{const cy=H-4+v*14-(i%3)*5;x.fillStyle='#05060b';x.beginPath();x.arc(u*W,cy,8+p*4,0,TAU);x.fill();
+   const f=Math.max(0,Math.sin(t*(2+p*3)+p*40)-.975)*40*(t>T.grab?1:.45);if(f>.02){x.fillStyle=`rgba(255,255,255,${Math.min(1,f)})`;x.beginPath();x.arc(u*W,cy-13,2+f*4,0,TAU);x.fill();}});
+  if(t>T.lift-.2)confetti.forEach(([u,v,p,q])=>{const y=((v+(t-T.lift+.2)*(.12+p*.16))%1.15)*H-10;x.save();x.globalAlpha=clamp((t-T.lift+.2)*2,0,1);x.translate(u*W+Math.sin(t*1.6+p*9)*14,y);x.rotate(t*(1+p*3)+q*6);
+   x.fillStyle=q<.5?'#ffd766':q<.75?'#fff':who.kit.colors[0];x.fillRect(-4,-2,8,4*Math.abs(Math.cos(t*4+p*8))+1);x.restore();});
+  const flash=t>T.lift-.35?Math.exp(-(t-T.lift+.35)*4)*.75:0;if(flash>.01){x.fillStyle=`rgba(255,250,232,${flash})`;x.fillRect(0,0,W,H);}
+ };
+ if(still){const draw=()=>paint(T.lift+2);draw();cup.onload=draw;return;}
+ let start=null;
+ const loop=now=>{if(!canvas.isConnected)return;start??=now;paint((now-start)/1000);requestAnimationFrame(loop);};
+ requestAnimationFrame(loop);
 }
 
 // ===== RANKING: czytelna lista =====
