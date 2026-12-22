@@ -272,7 +272,7 @@ assert.equal(person('Erling Haaland').number,9);
  G=newCareer('Solo','ATT',{},{});G.p.age=30;G.S=runSeason(G);finishFlow(G);assert.equal(G.dduel,undefined);
  MP.ok=false;MP.wl=[];G=live;}
 // Interview: once a season, a final comes first, and one answer changes the number of fans.
-{const live=G,random=Math.random;G=newCareer('Wywiad','ATT',{},{});UI.celeb=[];UI.screen='game';UI.tab='game';
+{const live=G,random=Math.random;G=newCareer('Wywiad','ATT',{},{});G.p.age=30;UI.celeb=[];UI.screen='game';UI.tab='game';
  const match=(o={})=>({min:90,me:'A',opp:'<B>',gf:2,ga:1,label:'Kolejka 5',comp:'L',...o}),final=match({label:'Puchar Polski — Finał',comp:'C'});
  const open=(...ms)=>{UI.celeb=[];G.S={year:2026,m:ms};};
  Math.random=()=>0;
@@ -283,7 +283,8 @@ assert.equal(person('Erling Haaland').number,9);
  const lost=match({gf:0});open(lost);offerInterview(lost);G.p.fans=100000;answerInterview(1);assert.equal(G.p.fans,96000);
  open(lost);offerInterview(lost);G.p.fans=50;answerInterview(1);assert.equal(G.p.fans,0);
  const bench=match({min:0});open(bench);offerInterview(bench);assert.equal(UI.celeb.length,0);
- Math.random=()=>.9;open(early);offerInterview(early);assert.equal(UI.celeb.length,0);
+ for(const [age,n] of [[26,0],[27,1],[35,1],[36,0]]){G.p.age=age;open(final);offerInterview(final);assert.equal(UI.celeb.length,n,'interview at '+age);}
+ G.p.age=30;Math.random=()=>.9;open(early);offerInterview(early);assert.equal(UI.celeb.length,0);
  assert.equal(matchResult({gf:1,ga:1,pen:'k-'}),'loss');assert.equal(matchResult({gf:1,ga:1,pen:'k+'}),'win');
  Math.random=random;UI.celeb=[];G=live;}
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');

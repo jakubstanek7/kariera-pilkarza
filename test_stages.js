@@ -192,8 +192,7 @@ for(const pos of ['ATT','MID','DEF','GK']){
  assert.ok(sum.scout.won);
  G.offers=genOffers(G);
  assert.equal(G.offers.filter(o=>o.cid===target.cid).length,1);
- const deal=G.offers[1];
- assert.equal(deal.cid,target.cid);
+ const at=G.offers.findIndex(o=>o.cid===target.cid),deal=G.offers[at];
  assert.equal(deal.signBonus,Math.round(deal.sal*.15));
  assert.ok(offScr().includes('Premia za podpis'));
  const cash=G.p.money;
@@ -201,7 +200,7 @@ for(const pos of ['ATT','MID','DEF','GK']){
  assert.equal(stay.p.money,cash);
  sum.scout.won=false;
  assert.ok(!genOffers(G).some(o=>o.signBonus));
- applyOffer(G,1);
+ applyOffer(G,at);
  assert.equal(G.p.money,cash+deal.signBonus);
  assert.ok(scoutShelf().includes('Kontrakty od agenta'));
  assert.equal(G.scoutChoice,undefined);

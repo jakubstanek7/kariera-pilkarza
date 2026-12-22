@@ -827,3 +827,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .mixed{position:relative;width:96px;margin:0 auto 10px}.mixed img{width:96px;height:96px;border-radius:50%;border:3px solid #e0b354;object-fit:cover}.mixed span{position:absolute;right:-12px;bottom:-4px;font-size:36px}
 .answers{display:grid;gap:9px}.answers button{padding:13px 14px;border:1px solid #6f8f80;border-radius:14px;background:#0c2419;color:var(--tx);font:inherit;font-size:16px;line-height:1.35;text-align:left;cursor:pointer}.answers button:hover{background:#17402c}
 .interview blockquote{margin:12px 0;font:italic 21px/1.35 Georgia,serif;color:#fff}.interview b.pl,.interview b.mi{display:block;font-size:24px;margin:8px 0 14px}
+
+/* Negocjacje kontraktu */
+.offerBtns{display:flex;gap:9px}.offerBtns .btn{flex:1;min-width:0}.offerBtns .btn.s{flex:0 1 42%}
+.offerNote{color:#ffd97f;font-weight:700}
+.haggle{display:grid;gap:8px;margin:10px 0}.haggle button{padding:12px 14px;border:1px solid #7a6130;border-radius:14px;background:#231f1c;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.haggle button:hover{background:#33291d}.haggle b{display:block;color:#ffd97f}.haggle small{color:#d6cfc2;font-size:13px}
+.warCard,.of.warOffer{border-color:#e0813a}
+.soldList{list-style:none;margin:10px 0;padding:0;font-size:15px;line-height:1.7}
+.fallPage h2{font-size:clamp(27px,8.5vw,38px);line-height:1.08}
+.sceneBox.entrance canvas{height:min(58vh,480px)}
+
+/* Sceny, numer, przydomek i klub w tarapatach */
+.sceneBox canvas,.sceneBox>img{display:block;width:100%;height:min(46vh,330px);border-radius:14px;margin-bottom:14px}.sceneBox>img{height:auto}
+.sceneBox p{line-height:1.45}
+.nickPage.bx{background:#f1e9d5;color:#1b1a17;border-color:#1b1a17;border-radius:4px;font-family:Georgia,serif}.nickPage header{font:900 28px/1 Georgia,serif;border-block:3px double #1b1a17;padding:8px 0;margin-bottom:10px}.nickPage small{color:#a12a17;font-size:15px;font-weight:700}
+.nickPage h2{font:900 clamp(38px,12vw,58px)/1 Georgia,serif;color:#1b1a17;margin:6px 0 12px}.nickPage img{width:100%;filter:grayscale(1) contrast(1.2) sepia(.2);border:1px solid #1b1a17}.nickPage p{font-size:16px;margin:10px 0}
+.pathPick button:disabled{opacity:.5;cursor:default}.crisisBox .big{font-size:48px}
+.numberRow{display:grid;grid-template-columns:minmax(110px,42%) 1fr;gap:14px;align-items:center;margin-top:8px}.numberRow img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.numberChips{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}.numberChips button{min-height:44px;border:1px solid var(--ln);border-radius:11px;background:#091824;color:var(--tx);font:900 19px system-ui;cursor:pointer}
+.numberChips [aria-pressed=true]{background:#21453f;color:#a6ffcf;border-color:#55c8a5}.numberChips button:disabled{opacity:.35;text-decoration:line-through}.numberRow label,.lobbyPlayer label{font-size:14px;color:var(--mu)}
+.lobbyNumber{display:inline-grid;place-items:center;min-width:34px;height:34px;margin-right:9px;border-radius:9px;background:#21453f;color:#a6ffcf}.polaroid.team{max-width:none;margin:14px auto}.polaroid.team img{aspect-ratio:16/11}

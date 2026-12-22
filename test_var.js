@@ -1,4 +1,4 @@
-// VAR: 60/40, checked right after the goal, skipping lands on the check, official score untouched.
+// VAR: a rare extra, 60/40, checked right after the goal, skipping lands on the check, official score untouched.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 const noop=()=>{},plain=x=>JSON.parse(JSON.stringify(x));
@@ -20,32 +20,34 @@ function client(name){
 }
 (async()=>{
  const a=client('Jan'),b=client('Adam');
- let denied=0;const N=3000;
+ let denied=0,checked=0;const N=12000;
  for(let i=0;i<N;i++){
   a.run(`liveStart(match(1,1),'x','k${i}')`);
   const ev=plain(a.run('LIVE.ev')),checks=ev.filter(e=>e.review);
-  assert.equal(checks.length,1);
+  if(i<150){b.run(`liveStart(match(1,1),'x','k${i}')`);assert.deepEqual(plain(b.run('LIVE.ev')).map(e=>[e.min,e.side,e.review]),ev.map(e=>[e.min,e.side,e.review]));}
+  assert.ok(checks.length<2);
+  if(!checks.length){assert.equal(ev.length,2);continue;}
+  checked++;
   if(checks[0].review==='denied'){denied++;assert.equal(ev.length,3);assert.ok(checks[0].min>70&&checks[0].min<90);}
   else assert.equal(ev.length,2);
-  if(i<150){b.run(`liveStart(match(1,1),'x','k${i}')`);assert.deepEqual(plain(b.run('LIVE.ev')).map(e=>[e.min,e.side,e.review]),ev.map(e=>[e.min,e.side,e.review]));}
  }
- assert.ok(Math.abs(denied/N-.4)<.03,'denied share '+denied/N);
+ assert.ok(Math.abs(checked/N-.12)<.02,'checked share '+checked/N);assert.ok(Math.abs(denied/checked-.4)<.05,'denied share '+denied/checked);
  // The final action uses the same odds.
- let goals=0,off=0;
+ let goals=0,looked=0,off=0;
  a.run(`const squad4=['MID','ATT'].map(pos=>({name:pos,pos,team:'A',ovr:90}))`);
- for(let i=0;i<4000;i++){
+ for(let i=0;i<20000;i++){
   const r=a.run(`finalSequence(squad4,'A','B','s${i}',[1,1])`);
-  if(!r.reviewed)continue;
-  goals++;if(r.denied){off++;assert.equal(r.goal,0);assert.equal(r.scorer,null);}else assert.equal(r.goal,1);
+  if(!r.reviewed){assert.ok(!r.denied);goals+=r.goal||0;continue;}
+  goals++;looked++;if(r.denied){off++;assert.equal(r.goal,0);assert.equal(r.scorer,null);}else assert.equal(r.goal,1);
  }
- assert.ok(goals>1000&&Math.abs(off/goals-.4)<.04,'final denied share '+off/goals);
+ assert.ok(Math.abs(looked/goals-.12)<.03&&Math.abs(off/looked-.4)<.07,`final checks ${looked}/${goals}, denied ${off}`);
  // No check in a clear win, a goalless game or before a last-minute sequence.
- for(const m of ['match(4,1)','match(0,0)','match(1,1,{lastMinute:true})'])for(let i=0;i<40;i++){
+ for(const m of ['match(4,1)','match(0,0)','match(1,1,{lastMinute:true})'])for(let i=0;i<200;i++){
   a.run(`liveStart(${m},'x','n${i}')`);assert.ok(!a.run('LIVE.ev.some(e=>e.review)'));
  }
  for(const want of ['denied','ok'])for(const skip of [false,true]){
   const c=client('Ola');let i=0;
-  do{c.run(`liveStart(match(1,1),'x','w${i++}')`);}while(c.run(`LIVE.ev.find(e=>e.review).review`)!==want);
+  do{c.run(`liveStart(match(1,1),'x','w${i++}')`);}while(c.run(`LIVE.ev.find(e=>e.review)?.review`)!==want);
   const e=plain(c.run('LIVE.ev.find(e=>e.review)')),before=e.review==='denied'?[1,1]:[1,0];
   const withGoal=[before[0]+(e.side==='h'),before[1]+(e.side==='a')];
   if(skip)c.run(`liveTap('skip')`);else for(let n=0;n<400&&!c.run('!!LIVE.review');n++)c.run('liveTick()');
@@ -63,5 +65,5 @@ function client(name){
   if(skip)c.run(`liveTap('skip')`);else for(let n=0;n<100&&!c.run('LIVE.done');n++)c.run('liveTick()');
   assert.ok(c.run('LIVE.done'));assert.deepEqual(plain(c.run('[LIVE.h,LIVE.a]')),[1,1]);assert.equal(c.panels.length,1);
  }
- console.log('VAR 60/40, instant check, skip to VAR and official score OK');
+ console.log('Rare VAR, 60/40, instant check, skip to VAR and official score OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
