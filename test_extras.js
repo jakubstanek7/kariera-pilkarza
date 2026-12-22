@@ -271,5 +271,20 @@ assert.equal(person('Erling Haaland').number,9);
  // Playing alone there is no such duel.
  G=newCareer('Solo','ATT',{},{});G.p.age=30;G.S=runSeason(G);finishFlow(G);assert.equal(G.dduel,undefined);
  MP.ok=false;MP.wl=[];G=live;}
+// Interview: once a season, a final comes first, and one answer changes the number of fans.
+{const live=G,random=Math.random;G=newCareer('Wywiad','ATT',{},{});UI.celeb=[];UI.screen='game';UI.tab='game';
+ const match=(o={})=>({min:90,me:'A',opp:'<B>',gf:2,ga:1,label:'Kolejka 5',comp:'L',...o}),final=match({label:'Puchar Polski — Finał',comp:'C'});
+ const open=(...ms)=>{UI.celeb=[];G.S={year:2026,m:ms};};
+ Math.random=()=>0;
+ const early=match();open(early,final);offerInterview(early);assert.equal(UI.celeb.length,0);
+ offerInterview(final);offerInterview(final);assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('Wywiad po finale')&&overlay().includes('&lt;B&gt;'));
+ G.p.fans=100000;act('answer',{i:1});assert.equal(G.p.fans,112000);act('answer',{i:0});assert.equal(G.p.fans,112000);assert.ok(overlay().includes('fanów'));
+ act('cel',{});assert.equal(overlay(),'');
+ const lost=match({gf:0});open(lost);offerInterview(lost);G.p.fans=100000;answerInterview(1);assert.equal(G.p.fans,96000);
+ open(lost);offerInterview(lost);G.p.fans=50;answerInterview(1);assert.equal(G.p.fans,0);
+ const bench=match({min:0});open(bench);offerInterview(bench);assert.equal(UI.celeb.length,0);
+ Math.random=()=>.9;open(early);offerInterview(early);assert.equal(UI.celeb.length,0);
+ assert.equal(matchResult({gf:1,ga:1,pen:'k-'}),'loss');assert.equal(matchResult({gf:1,ga:1,pen:'k+'}),'win');
+ Math.random=random;UI.celeb=[];G=live;}
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);

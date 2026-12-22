@@ -821,3 +821,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .duelVerdict{text-align:center;font-weight:700;margin:6px 0 10px}
 .pathPick .btn.s{justify-content:center;border-color:var(--ln);background:#091824}
 .danceBox .big{font-size:46px}.danceBox .pathPick{margin:12px 0}
+
+/* Wywiad po meczu */
+.interview small{color:#cfdcd4;font-size:14px}.interview h2{font-size:23px;margin:8px 0 14px}
+.mixed{position:relative;width:96px;margin:0 auto 10px}.mixed img{width:96px;height:96px;border-radius:50%;border:3px solid #e0b354;object-fit:cover}.mixed span{position:absolute;right:-12px;bottom:-4px;font-size:36px}
+.answers{display:grid;gap:9px}.answers button{padding:13px 14px;border:1px solid #6f8f80;border-radius:14px;background:#0c2419;color:var(--tx);font:inherit;font-size:16px;line-height:1.35;text-align:left;cursor:pointer}.answers button:hover{background:#17402c}
+.interview blockquote{margin:12px 0;font:italic 21px/1.35 Georgia,serif;color:#fff}.interview b.pl,.interview b.mi{display:block;font-size:24px;margin:8px 0 14px}

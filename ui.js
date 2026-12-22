@@ -591,7 +591,7 @@ function matchNumbers(st){
 }
 function stats(){const c=G.p.cs;return `<div class=card><h3>Kariera</h3><div class=grid><div><b>${G.hist.length}</b><small>sezonów</small></div><div><b>${c.m}</b><small>mecze</small></div>${matchNumbers(c)}</div><div class=grid style="margin-top:8px"><div><b>${G.p.balls}</b><small>Złote Piłki</small></div><div><b>${G.p.titles}</b><small>trofea</small></div><div><b>${G.p.caps}</b><small>mecze w kadrze</small></div><div><b>${G.p.peak}</b><small>max ocena</small></div></div></div>`;}
 function celebrate(t,sub,icon,gold,extra){UI.celeb.push(Object.assign({t,sub,icon,gold},extra||{}));}
-function overlay(){if(!UI.celeb.length)return danceTime()?danceWindow():'';const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
+function overlay(){if(!UI.celeb.length)return danceTime()?danceWindow():'';if(UI.celeb[0].interview)return interviewWindow(UI.celeb[0]);const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
  if(c.task)return `<div class="ov${still}" data-keep="${c._id}">${cf}<div class="bx taskdone">${c.art}<div class=lgt>${c.t}</div><h2>${esc(c.sub||'')}</h2><p class=mut>💬 ${esc(c.story||'')}</p><button class=btn data-a=cel>Super!</button></div></div>`;
  return `<div class="ov${still}">${cf}<div class=bx><div class=big>${c.icon}</div><h2>${c.t}</h2><p>${c.sub||''}</p><button class=btn data-a=cel>Super!</button></div></div>`;}
 // ===== EKRANY =====
@@ -770,6 +770,55 @@ function duelIntro(m){
  return `<section class=decadeDuel><h3>Pojedynek dekady · dwaj najlepsi w pokoju</h3>${url?`<img src="${url}" alt="${esc(G.p.name)} kontra ${esc(d.name)}">`:''}
  <div class=duelNames><div><b>${esc(G.p.name)}</b><small>${G.p.ovr} OVR · ${esc(clubOf().name)}</small></div><strong>${w}:${l}</strong><div><b>${esc(d.name)}</b><small>${foe.ovr} OVR · ${esc(m.opp)}</small></div></div>
  <p class=duelVerdict>${left===1?'Ostatni sezon pojedynku':`Zostało sezonów: ${left}`}</p></section>`;
+}
+// ===== WYWIAD PO WIELKIM MECZU =====
+// tone: calm is always safe, bold pays off after a win, funny is a gamble.
+const INTERVIEWS={
+ win:[
+  ['Jak smakuje takie zwycięstwo?',['calm','Dziękuję drużynie. Każdy zostawił serce na boisku.'],['bold','Mówiliśmy, że wygramy. Trzeba było słuchać.'],['funny','Smakuje jak pierogi babci. Poproszę dokładkę.']],
+  ['Co zdecydowało o wyniku?',['calm','Cierpliwość i dobry plan. Reszta to praca.'],['bold','Różnica klas. Było ją widać od pierwszej minuty.'],['funny','Szczęśliwe skarpetki. Nie były prane od sierpnia.']],
+  ['Kibice śpiewają Twoje nazwisko. Co im powiesz?',['calm','To zwycięstwo jest dla nich. Bez nich nas tu nie ma.'],['bold','Niech śpiewają głośniej. To dopiero początek.'],['funny','Fałszują, ale z sercem. Szanuję.']]
+ ],
+ loss:[
+  ['Co poszło nie tak?',['calm','Byliśmy dziś słabsi. Wracamy do pracy.'],['bold','Nic. Dziesięć razy na dziesięć to my powinniśmy wygrać.'],['funny','Piłka była okrągła, a nam potrzebna była kwadratowa.']],
+  ['Kibice są rozczarowani. Rozumiesz ich?',['calm','Tak. Zasłużyli na więcej i to oddamy.'],['bold','Kto chce gwizdać, niech sam spróbuje tu zagrać.'],['funny','Też bym gwizdał. Tylko z karnetem na lepsze miejsce.']],
+  ['Rywal cieszył się przed Waszym sektorem. Boli?',['calm','Gratulacje dla nich. Dziś byli lepsi.'],['bold','Zapamiętamy to. W rewanżu nie będzie co zbierać.'],['funny','Tańczą gorzej, niż grają. To mnie pociesza.']]
+ ],
+ draw:[
+  ['Punkt zdobyty czy dwa stracone?',['calm','Szanujemy ten punkt. To był trudny teren.'],['bold','Stracone. Przyszliśmy tu po całość.'],['funny','Matematyka to nie moja pozycja.']],
+  ['Czego dziś zabrakło?',['calm','Spokoju pod bramką. Popracujemy nad tym.'],['bold','Tylko sędziego, który doliczy jeszcze minutę.'],['funny','Jednego gola. Dziękuję za uwagę.']]
+ ]
+};
+const matchResult=m=>m.pen==='k+'||m.gf>m.ga&&!m.pen?'win':m.pen==='k-'||m.gf<m.ga?'loss':'draw';
+// One interview a season. A final always comes first, other big matches only sometimes.
+function offerInterview(m){
+ const S=G.S;
+ if(!S||S.interview||!m.min||m.comp==='F'||!S.m.includes(m))return;
+ const final=/— Finał$/.test(m.label||'');
+ if(!final&&(Math.random()>=.25||S.m.slice(S.m.indexOf(m)+1).some(x=>/— Finał$/.test(x.label||'')&&x.min)))return;
+ S.interview=true;
+ const kind=matchResult(m),[question,...answers]=pick(INTERVIEWS[kind]);
+ UI.celeb.push({interview:{kind,final,question,answers,score:`${m.me} ${m.gf}:${m.ga} ${m.opp}`}});
+}
+function answerInterview(i){
+ const v=UI.celeb[0]?.interview,answer=v?.answers[i];
+ if(!answer||v.reply)return;
+ const [tone,text]=answer,fans=G.p.fans||0,luck=Math.random()<.6;
+ const share=tone==='calm'?.02:tone==='bold'?(v.kind==='win'?.06:-.04):luck?.05:-.02;
+ // Small accounts still notice the interview, and finals reach twice as many people.
+ const change=fanChange(G.p,Math.sign(share)*Math.max(150,fans*Math.abs(share))*(v.final?2:1));
+ v.reply=text;v.change=change;
+ v.mood=change>0?{calm:'Szacunek na trybunach.',bold:'Nagłówki piszą się same.',funny:'Fragment krąży po całym internecie.'}[tone]:{calm:'',bold:'Część kibiców uznała to za arogancję.',funny:'Żart nie wszystkim przypadł do gustu.'}[tone];
+ G.quote={y:G.S?.year??G.year,text};
+ save();
+}
+function interviewWindow(c){
+ const v=c.interview;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}${v.reply?'-r':''}"><div class="bx interview">
+ <div class=mixed>${photoTag(person(G.p.name,{you:true}),'face',G.p.name)}<span aria-hidden=true>🎤</span></div>
+ <small>${v.final?'Wywiad po finale':'Wywiad po meczu'} · ${esc(v.score)}</small>
+ ${v.reply?`<blockquote>${esc(v.reply)}</blockquote><p>${v.mood}</p><b class="${v.change>=0?'pl':'mi'}">${v.change>=0?'+':'−'}${Math.abs(v.change).toLocaleString('pl-PL')} fanów</b><button class=btn data-a=cel>Do szatni</button>`
+ :`<h2>${esc(v.question)}</h2><div class=answers>${v.answers.map(([,text],i)=>`<button data-a=answer data-i=${i}>${esc(text)}</button>`).join('')}</div>`}</div></div>`;
 }
 function planMeter(matches){
  const plan=seasonPlan(G);
@@ -1070,7 +1119,7 @@ function sportPaper(){
  <p class=paperLede>${esc(lead.lede)}</p>${facts(lead.h)}</article>
  <div class=paperBoxes>${top?.h.g?`<div><small>Liczba sezonu</small><b>${+top.h.g}</b><span>${goalWord(top.h.g)} · ${esc(top.p.name)}</span></div>`:''}
  ${best?`<div><small>Najlepszy na świecie</small><strong>${esc(best.name.replace('👤 ',''))}</strong><span>${esc(best.club)}</span></div>`:''}
- <div class=paperQuote><small>Podsłuchane w szatni</small><em>${PAPER_QUOTES[year%PAPER_QUOTES.length]}</em></div></div>`:'<p>Pierwsze wydanie po zakończeniu sezonu.</p>'}
+ <div class=paperQuote>${G.quote?.y===year?`<small>${esc(G.p.name)} po meczu</small><em>„${esc(G.quote.text)}”</em>`:`<small>Podsłuchane w szatni</small><em>${PAPER_QUOTES[year%PAPER_QUOTES.length]}</em>`}</div></div>`:'<p>Pierwsze wydanie po zakończeniu sezonu.</p>'}
  ${rest.slice(0,3).map(small).join('')}
  ${rest.length>3?`<details><summary>Pozostałe wiadomości (${rest.length-3})</summary>${rest.slice(3).map(small).join('')}</details>`:''}</section>`;
 }
@@ -1326,6 +1375,7 @@ function act(a,d,el){
  case'barSide':UI.barTop=!UI.barTop;refreshInstall();return;
  case'installGame':installGame();return;
  case'cel':UI.celeb.shift();break;
+ case'answer':answerInterview(+d.i);break;
  case'room':return createRoom();
  case'closeRoom':
    UI.room=UI.join=null;
@@ -1713,6 +1763,7 @@ function liveClose(){
  if(G.phase==='playing'&&G.S.m[UI.play?.i]===LIVE.match){
   G.S.cursor=++UI.play.i;save();render();
  }
+ offerInterview(LIVE.match);if(UI.celeb.length)render();
  if(LIVE.match.comp==='F'&&!G.farewell.seen){G.farewell.seen=true;save();render();}
 }
 function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);bindTaps(el,'l',liveTap,liveClose);}
