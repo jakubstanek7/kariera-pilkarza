@@ -730,9 +730,10 @@ function ordered(G,id){return G.clubs.filter(c=>c.lg===id).sort((a,b)=>a.lastPos
 function euroEntry(pools,id){
  return pools.cl.includes(id)?'CL':pools.el.includes(id)?'EL':pools.ecl.includes(id)?'ECL':null;
 }
-function euroPools(G){const cl=new Set(),el=new Set();BIG5.forEach(l=>ordered(G,l).slice(0,3).forEach(c=>cl.add(c.id)));cl.add(ordered(G,'ekl')[0].id);
- BIG5.forEach(l=>ordered(G,l).slice(3,5).forEach(c=>el.add(c.id)));ordered(G,'por').slice(0,2).forEach(c=>el.add(c.id));ordered(G,'ere').slice(0,2).forEach(c=>el.add(c.id));ordered(G,'ekl').slice(1,3).forEach(c=>el.add(c.id));
- const ecl=new Set();BIG5.forEach(l=>ordered(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ordered(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ordered(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
+// A club banned after a scandal gives its place to the next one in the table.
+function euroPools(G){const cl=new Set(),el=new Set(),out=bannedClub(G),ranked=(G,id)=>ordered(G,id).filter(c=>c.name!==out);BIG5.forEach(l=>ranked(G,l).slice(0,3).forEach(c=>cl.add(c.id)));cl.add(ranked(G,'ekl')[0].id);
+ BIG5.forEach(l=>ranked(G,l).slice(3,5).forEach(c=>el.add(c.id)));ranked(G,'por').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ere').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ekl').slice(1,3).forEach(c=>el.add(c.id));
+ const ecl=new Set();BIG5.forEach(l=>ranked(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ranked(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ranked(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
  return{cl:[...cl],el:[...el],ecl:[...ecl]};}
 function dby(S,C,oid,on){if(!(C.rv||[]).includes(oid))return;const m=S.m[S.m.length-1];m.derby=true;S.st.dby=(S.st.dby||0)+1;if(m.g>0){S.st.dg=(S.st.dg||0)+m.g;S.hl.push(`🔥 Gol w derbach z ${on}!`);}}
 function ghClub(x,y){return (x&&x.h&&x.h[y]&&x.h[y].club)||(x&&x.club);}
@@ -958,7 +959,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
  G.clubs.forEach(c=>Object.assign(c,strengths[c.id]));
  (G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr};
  const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,saves:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
- S.scout=scout;S.crash=crashClubs(G,room);
+ S.scout=scout;S.crash=crashClubs(G,room);S.risk=scandalClubs(G,room);
  S.hum={};
  if(WS){
   S.myClubName=self?.name||P.name;S.matchOvr=self?.ovr??P.ovr;
@@ -997,6 +998,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
    const [gh,ga]=goals;
    if(isMe&&(h===C.id||a===C.id)){const home=h===C.id;pm(S,P,C.s0,home?A.str:H.str,home?A.name:H.name,C.name,home?gh:ga,home?ga:gh,ri,'L',`Kolejka ${ri+1}${(C.rv||[]).includes(home?a:h)?' 🔥 DERBY':''}`,home,null,S.rp,plays);dby(S,C,home?a:h,home?A.name:H.name);S.m[S.m.length-1].gh=gh;S.m[S.m.length-1].ga2=ga;S.m[S.m.length-1].hn=H.name;S.m[S.m.length-1].an=A.name;}
    T[h].gf+=gh;T[h].ga+=ga;T[a].gf+=ga;T[a].ga+=gh;if(gh>ga){T[h].w++;T[a].l++;T[h].pts+=3;}else if(gh<ga){T[a].w++;T[h].l++;T[a].pts+=3;}else{T[h].d++;T[a].d++;T[h].pts++;T[a].pts++;}}));
+  const guilty=G.scandal;if(guilty&&!guilty.done&&guilty.points&&G.year===guilty.y+1){const row=Object.values(T).find(r=>G.clubs[r.id].name===guilty.club);if(row){row.pts-=guilty.points;row.minus=guilty.points;}}
   const tab=Object.values(T).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||(WS?a.id-b.id:rand()-.5));G.tables[lg.id]=tab;tab.forEach((r,i)=>G.clubs[r.id].newPos=i+1);
   if(isMe){S.table=tab;S.pos=tab.findIndex(r=>r.id===C.id)+1;}}
  // puchar krajowy
@@ -1035,6 +1037,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
  if(WS){P.caps+=S.st.ntM;P.capsG+=S.st.ntG;S.caps+=S.st.ntM;}
  S.m.sort((a,b)=>a.slot-b.slot);
  for(const m of S.m)if(m.comp!=='N'&&G.betrayed?.includes(m.opp))m.whistles=true;
+ markReturn(G,S);
  S.m.forEach(m=>setGoalTimes(m,m.comp==='N'&&S.myPL?S.myPL:S.myClubName||P.name,G.wcode,S.year));
  markDuels(G,S,room);
  for(const m of S.m)if(finalPenalty(m)&&m.comp!=='N'){
@@ -1340,7 +1343,7 @@ sickness:{w:2,cond:G=>true,t:'🤒 Grypa przed sezonem',x:'Rozłożyła Cię cho
 penalty:{w:2,cond:(G,S)=>S.st.g>=5,t:'🎯 Kto strzela karne?',x:'Trener szuka nowego wykonawcy rzutów karnych.',o:[['Biorę to na siebie',G=>{if(rand()<.7){G.nextHot=1.1;G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return 'Jesteś egzekutorem: Strzały +1 i lepsza forma.';}G.nextHot=.94;return 'Pudło w sparingu, presja Cię dopadła. Słabszy start.';}],['Niech strzela kapitan',G=>'Nic się nie zmienia.']]},
 documentary:{w:1,cond:G=>G.p.ovr>=70,t:'🎬 Film dokumentalny',x:'Platforma streamingowa chce nakręcić dokument o Twojej karierze.',o:[['Zgadzam się',G=>{const v=Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*.4);G.p.money+=v;G.p.vmod=Math.max(G.p.vmod||1,1.08);return `${fmtE(v)} i rozgłos: wartość +8%.`;}],['Nie, prywatność ważniejsza',G=>{G.pend.pts+=2;return '+2 punkty, spokojna głowa.';}]]},
 homesick:{w:2,cond:G=>G.p.age<=23&&LGBY[G.clubs[G.cid].lg].c!=='PL',t:'🏠 Tęsknota za domem',x:'Nowy kraj, obcy język, rodzina daleko. Ciężko się zaaklimatyzować.',o:[['Ucz się języka i integruj',G=>{G.pend.pts+=3;return '+3 punkty, szatnia Cię akceptuje.';}],['Chcę wrócić do Polski',G=>{G.wantOut=true;G.nextHot=.95;return 'Więcej ofert, ale gorsza głowa na starcie.';}]]},
-youthfan:{w:2,cond:G=>G.p.ovr>=55,t:'🧒 Mały kibic',x:'Chory chłopiec marzy, żeby Cię poznać. Klub pyta, czy znajdziesz czas.',o:[['Odwiedzam go w szpitalu',G=>{G.pend.pts+=2;G.nextHot=1.06;return 'Wzruszające spotkanie dodało Ci sił: +2 punkty.';}],['Wyślij koszulkę z podpisem',G=>{G.pend.pts+=1;return '+1 punkt.';}]]},
+youthfan:{w:2,cond:G=>G.p.ovr>=55,t:'🧒 Mały kibic',x:'Chory chłopiec marzy, żeby Cię poznać. Klub pyta, czy znajdziesz czas.',o:[['Odwiedzam go w szpitalu',G=>{G.pend.pts+=2;G.nextHot=1.06;visitKid(G);return 'Wzruszające spotkanie dodało Ci sił: +2 punkty.';}],['Wyślij koszulkę z podpisem',G=>{G.pend.pts+=1;return '+1 punkt.';}]]},
 rivalclub:{w:2,cond:G=>G.p.age>=20,t:'😡 Oferta od znienawidzonego rywala',x:'Największy rywal Twojego klubu chce Cię kupić. Kibice są wściekli na samą plotkę.',o:[['Dementuj i zostań',G=>{G.pend.pts+=2;return 'Kibice to doceniają: +2 punkty.';}],['Rozważę to',G=>{G.wantOut=true;G.nextHot=.93;return 'Więcej ofert, ale gwizdy z trybun psują formę.';}]]},
 gym:{w:3,cond:G=>true,t:'🏋️ Siłownia czy boisko?',x:'Masz wolny tydzień. Na co postawisz?',o:[['Siłownia',G=>{G.p.sk.phy=Math.min(99,G.p.sk.phy+2);return 'Siła +2.';}],['Indywidualny trening techniki',G=>{G.p.sk.dri=Math.min(99,G.p.sk.dri+1);G.p.sk.sho=Math.min(99,G.p.sk.sho+1);return G.p.pos==='GK'?'Chwyt +1, Refleks +1.':'Drybling +1, Strzały +1.';}],['Odpoczynek z rodziną',G=>{G.nextHot=1.05;return 'Wypoczęty: lepsza forma na start.';}]]},
 var1:{w:2,cond:(G,S)=>S.st.g>=3,t:'📺 Gol anulowany przez VAR',x:'Strzeliłeś zwycięskiego gola w ważnym meczu, ale VAR dopatrzył się spalonego o centymetr.',o:[['Zachowaj spokój',G=>{G.pend.pts+=2;return 'Charakter mistrza: +2 punkty.';}],['Wściekły wywiad po meczu',G=>{G.p.money=Math.max(0,G.p.money-15000);G.pend.pts-=1;return 'Kara 15 tys. € od związku i −1 punkt.';}]]},
@@ -1705,7 +1708,7 @@ function applyOffer(G,i){const o=G.offers[i];
   G.lastBetrayal={club:old,loss:-fanChange(G.p,-(G.p.fans||0)*.1),year:G.year+1};
  }
  delete G.scoutChoice;
- delete G.crisis;if(o.rescue)G.rescue={y:G.year+1,cid:o.cid};
+ delete G.crisis;delete G.probe;if(o.loyal)G.loyal={y:G.year+1,cid:o.cid};if(o.rescue)G.rescue={y:G.year+1,cid:o.cid};
  G.cy=o.yrs;if(o.tip)G.assistantClub=o.cid;
  if(G.cid!==o.cid)delete G.captainClub;
  if(o.mega){G.megaSigned=true;G.deal={cid:o.cid,bonus:Math.round(o.sal*.5)};}
@@ -1974,6 +1977,95 @@ function answerCrisis(G,id){
  G.offers[i].sal=Math.round(salaryOf(C,p,G.agent)*.1);G.offers[i].rescue=true;fanChange(p,Math.max(1000,fans*.1));
  return i;
 }
+// ===== SKANDAL: raz na pokój =====
+// Any strong club with a player from the room can be caught, and everybody draws the same one.
+const SCANDALS=['kreatywną księgowość','fikcyjne umowy sponsorskie','ukryte premie dla piłkarzy','lewe faktury za transfery'];
+const bannedClub=G=>G.scandal&&!G.scandal.done&&G.scandal.ban?G.scandal.club:null;
+function scandalClubs(G,room){
+ const people=room?room.map(x=>({club:x.club,age:x.profile?.age})):G.wcode?[]:[{club:G.clubs[G.cid].name,age:G.p.age}];
+ return [...new Set(people.filter(x=>x.age>=22&&x.age<=35&&LGBY[G.clubs.find(c=>c.name===x.club)?.lg]?.t>=9).map(x=>x.club))].sort();
+}
+function settleScandal(G,S,sum){
+ const own=G.clubs[S.club],old=G.scandal;
+ if(old&&!old.done&&S.year>old.y){
+  old.done=true;
+  if(G.loyal?.y===S.year&&G.loyal.cid===S.club){
+   sum.redeemed={club:own.name,won:S.pos<=S.goalPos};
+   if(sum.redeemed.won){G.cab.push({y:S.year,t:'Wierny w trudnym roku — '+own.name,i:'🤝'});fanChange(G.p,Math.max(2000,(G.p.fans||0)*.12));}
+  }
+ }
+ if(old||!S.risk?.length)return;
+ const r=G.wcode?seeded([G.wcode,S.year,'skandal'].join('|')):Math.random;
+ if(r()>=.06)return;
+ const club=G.clubs.find(c=>c.name===S.risk[Math.floor(r()*S.risk.length)]),ban=r()<.5,points=[9,12,15][Math.floor(r()*3)],about=SCANDALS[Math.floor(r()*SCANDALS.length)];
+ // One disaster at a time.
+ if(!club||LGBY[club.lg].t<9||openFall(G,club.name))return;
+ const cup=euroEntry(euroPools(G),club.id),fact={y:S.year,club:club.name,about,...(ban&&cup?{ban:cup}:{points})};
+ G.scandal=fact;
+ sum.news=[`${club.name} ukarany za ${about}`,...(sum.news||[])].slice(0,6);
+ sum.scandal={...fact,own:club.id===own.id,people:(S.hum?.[club.name]||[]).map(x=>x.name)};
+ if(club.id===own.id)G.probe={y:S.year,cid:club.id};
+}
+const probeOpen=G=>G.phase==='offers'&&G.probe?.y===G.year&&G.probe.cid===G.cid;
+// Returns the offer to sign when the player stays.
+function answerProbe(G,id){
+ if(!probeOpen(G))return null;
+ const p=G.p,fans=p.fans||0;
+ if(id==='leave'){const others=G.offers.filter(o=>o.cid!==G.cid);if(others.length)G.offers=others;fanChange(p,-fans*.03);delete G.probe;return null;}
+ if(id!=='stay')return null;
+ let i=G.offers.findIndex(o=>o.cid===G.cid);
+ if(i<0){const C=G.clubs[G.cid];i=G.offers.push({cid:C.id,role:roleOf(p,C),sal:salaryOf(C,p,G.agent),yrs:1,stay:true})-1;}
+ G.offers[i].loyal=true;fanChange(p,Math.max(1000,fans*.08));
+ return i;
+}
+// ===== MECZ ŻYCIA: najwyżej dwa razy, tylko w prime =====
+const NIGHT_VALUE={ATT:15,MID:12.5,DEF:11.5,GK:12.5};
+// The stage matters: the same game means more in a final than in the league.
+const nightStage=m=>/— Finał$/.test(m.label||'')?(m.comp==='C'?3:6):/— (Półfinał|Ćwierćfinał)$/.test(m.label||'')&&m.comp!=='C'?4:m.comp==='E'||m.comp==='N'?1.5:m.derby||TOP_CLUBS.includes(m.opp)?1:0;
+const nightValue=(pos,m)=>(m.g||0)*3+(m.a||0)*2+(pos==='GK'?(m.saves||0)*.8+(m.cs?3:0):pos==='DEF'&&m.cs?3.5:0)+(m.r-6.5)*1.5+nightStage(m);
+function settleNight(G,S,sum){
+ const past=G.nights||[];
+ if(!inPeak(G.p)||past.length>=2||past.some(n=>S.year-n.y<2))return;
+ const pos=G.p.pos,best=S.m.filter(m=>m.min>=60&&nightStage(m)&&(m.gf>m.ga||m.pen==='k+')).sort((a,b)=>nightValue(pos,b)-nightValue(pos,a))[0];
+ // The second one has to be even better.
+ if(!best||nightValue(pos,best)<NIGHT_VALUE[pos]+past.length*2)return;
+ const {g=0,a=0,saves=0,cs=false,r,gf,ga,opp,label,pen}=best;
+ sum.night={y:S.year,age:G.p.age,club:best.comp==='N'?'Polska':sum.club,g,a,saves,cs:!!cs,r,gf,ga,opp,label,pen:pen||null};
+ G.nights=[...past,sum.night];fanChange(G.p,Math.max(3000,(G.p.fans||0)*.05));
+}
+// ===== POWRÓT NA STARY STADION =====
+const LEGEND_AT={seasons:3,m:90};
+// The first away game against a former club: a guard of honour for a legend, hostile stands for a traitor.
+function markReturn(G,S){
+ if(G.p.age<18)return;
+ const own=G.clubs[S.club].name,done=G.returned||[],past=clubLegacies(G);
+ for(const m of S.m){
+  if(m.home||!m.min||!/^[LCE]$/.test(m.comp)||m.opp===own||done.includes(m.opp))continue;
+  const x=past.find(c=>c.club===m.opp);if(!x)continue;
+  const kind=G.betrayed?.includes(m.opp)?'hostile':x.seasons>=LEGEND_AT.seasons&&x.m>=LEGEND_AT.m?'ovation':null;
+  if(!kind)continue;
+  m.back=kind;S.back={kind,club:m.opp,seasons:x.seasons,m:x.m,titles:x.titles,slot:m.slot,label:m.label};return;
+ }
+}
+function settleReturn(G,S,sum){
+ if(!S.back)return;
+ const m=S.m.find(x=>x.back);if(!m)return;
+ G.returned=[...(G.returned||[]),S.back.club];
+ sum.back={...S.back,g:m.g||0,gf:m.gf,ga:m.ga,cs:!!m.cs,fans:fanChange(G.p,S.back.kind==='ovation'?Math.max(500,(G.p.fans||0)*.03):0)};
+}
+// ===== MAŁY KIBIC I LIST PO LATACH =====
+const KIDS=[['Staś',0],['Hania',1],['Kuba',0],['Zosia',1],['Franek',0],['Maja',1],['Antek',0],['Lena',1],['Leon',0],['Pola',1]];
+function kidFor(G,y,club){
+ const r=seeded('mały kibic|'+(G.wcode||'')+G.p.name+club),[name,girl]=KIDS[Math.floor(r()*KIDS.length)];
+ return {name,girl:!!girl,age:6+Math.floor(r()*4),y,club};
+}
+function meetKid(G,S,sum){
+ if(G.kid||G.p.age<17||G.p.age>24||S.st.m<5||S.lg==='u17')return;
+ sum.kid=G.kid=kidFor(G,S.year,sum.club);
+}
+function visitKid(G){
+ G.kid??=kidFor(G,G.year,G.clubs[G.cid].name);G.kid.visit=true;
+}
 // ===== KONTRAKTY: negocjacje, licytacja i ostatni rok =====
 const payRate=G=>G.pay?.cid===G.cid?G.pay.k:1;
 const offerSalary=(G,o)=>Math.round(salaryOf(G.clubs[o.cid],G.p,G.agent)*(o.k||1)/100)*100;
@@ -2110,7 +2202,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);sum.fete=G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);sum.fete=G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
