@@ -781,7 +781,7 @@ function assistantTrigger(pos,o){
 }
 function recordRivals(G,room){
  if(!room)return;
- const pair=room.filter(x=>x.profile).sort((a,b)=>b.profile.points-a.profile.points||String(a.uid).localeCompare(String(b.uid))).slice(0,2);
+ const pair=bestTwo(room);
  if(pair.length!==2)return;
  const history=G.rivalHistory??=[];
  if(history.at(-1)?.year===G.year)return;
@@ -789,6 +789,7 @@ function recordRivals(G,room){
 }
 function markDuels(G,S,room){
  recordRivals(G,room);
+ startDuel(G,room);
  if(!room)return;
  const leaders=room.filter(x=>x.profile).sort((a,b)=>b.profile.points-a.profile.points||String(a.uid).localeCompare(String(b.uid))).slice(0,3)
   .filter(x=>inPeak(x.profile)&&x.ovr>=86&&G.clubs.some(c=>c.name===x.club&&c.s0>=80));
@@ -866,19 +867,12 @@ function creditDecadeXI(G,d){
  return true;
 }
 function honourShirt(G){
- const clubs=new Map();
- for(const h of G.hist){
-  if(!h.m)continue;
-  const x=clubs.get(h.club)||{club:h.club,m:0,seasons:0,titles:0};
-  x.m+=h.m;x.seasons++;x.titles+=h.titles??Math.max(Number(h.pos===1),G.cab.filter(t=>t.y===h.y&&(/^(Mistrzostwo — |Liga Mistrzów$|Liga Europy$|Liga Konferencji$)/.test(t.t)||t.i==='🏅')).length);
-  clubs.set(h.club,x);
- }
- const club=[...clubs.values()].filter(x=>x.seasons>=8&&x.m>=250&&x.titles>=3).sort((a,b)=>b.m-a.m)[0];
+ const club=clubLegacies(G).find(x=>x.seasons>=8&&x.m>=250&&x.titles>=3);
  return club?{...club,number:{ATT:9,MID:10,DEF:4,GK:1}[G.p.pos]}:null;
 }
 function clubEntry(G){
  const c=G.clubs[G.cid];
- const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid};
+ const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid,duel:G.dduel?.uid||null};
  return {club:c.name,ovr:p.ovr,profile,inj:injuryPlan(G.wcode,G.year,G.p.name,2*(LGBY[c.lg].sz-1),G)};
 }
 // Scouting uses an independent draw so the choice never changes match results.
@@ -1755,15 +1749,94 @@ function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.retiredShirt=hono
   }
  }
  G.phase='retired';G.career={superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
+// ===== POMNIK W BUDOWIE =====
+const STATUE_GOAL={seasons:10,m:350,titles:5};
+function clubLegacies(G){
+ const clubs=new Map();
+ for(const h of G.hist){
+  if(!h.m)continue;
+  const x=clubs.get(h.club)||{club:h.club,m:0,seasons:0,titles:0};
+  x.m+=h.m;x.seasons++;x.titles+=h.titles??Math.max(Number(h.pos===1),G.cab.filter(t=>t.y===h.y&&(/^(Mistrzostwo — |Liga Mistrzów$|Liga Europy$|Liga Konferencji$)/.test(t.t)||t.i==='🏅')).length);
+  clubs.set(h.club,x);
+ }
+ return [...clubs.values()].sort((a,b)=>b.m-a.m);
+}
+function statueProgress(G){
+ const list=clubLegacies(G).map(x=>{
+  const parts=Object.entries(STATUE_GOAL).map(([k,goal])=>Math.min(1,x[k]/goal)),progress=parts.reduce((a,b)=>a+b)/3,done=parts.every(p=>p===1);
+  // Five steps of building; the last one waits until every condition is met.
+  return {...x,progress,done,stage:done?5:Math.min(4,Math.floor(progress*5)),golden:done&&x.titles>=10};
+ });
+ return list.sort((a,b)=>b.progress-a.progress||b.m-a.m)[0]||null;
+}
+function settleStatue(G,sum){
+ const s=statueProgress(G),t=s&&'Pomnik przed stadionem · '+s.club;
+ if(!s?.done||G.cab.some(c=>c.t===t))return;
+ G.cab.push({y:sum.y,t,i:'🗽'});sum.statue=s.club;
+}
+// ===== OSTATNI TANIEC =====
+// The career normally ends at 45. This is one extra season with a single goal.
+const DANCE_AGE=45;
+const DANCE_NUMBERS={ATT:[15,'g','Strzel 15 goli'],MID:[9,'a','Zalicz 9 asyst'],DEF:[9,'cs','Zachowaj 9 czystych kont'],GK:[11,'cs','Zachowaj 11 czystych kont']};
+const DANCES={
+ title:{icon:'🏆',name:'Mistrz na pożegnanie',text:()=>'Zdobądź mistrzostwo ligi',done:S=>S.pos===1},
+ cup:{icon:'🥇',name:'Ostatni puchar',text:()=>'Wygraj krajowy lub europejski puchar',done:S=>!!(S.cup?.won||S.eu?.won)},
+ numbers:{icon:'🔢',name:'Jak za dawnych lat',text:p=>DANCE_NUMBERS[p.pos][2]+' we wszystkich meczach',done:(S,sum,p)=>S.st[DANCE_NUMBERS[p.pos][1]]>=DANCE_NUMBERS[p.pos][0],now:(ms,p)=>[ms.reduce((n,m)=>n+(m.min?Number(m[DANCE_NUMBERS[p.pos][1]]||0):0),0),DANCE_NUMBERS[p.pos][0]]},
+ class:{icon:'🎩',name:'Klasa do końca',text:()=>'Zagraj 20 meczów ze średnią co najmniej 7,0',done:(S,sum)=>S.st.m>=20&&sum.avg>=7},
+ home:{icon:'❤️',name:'Tam, gdzie wszystko się zaczęło',text:()=>'Zagraj 18 meczów dla swojego pierwszego klubu',when:G=>rootsClub(G)?.id===G.cid,done:S=>S.st.m>=18,now:ms=>[ms.filter(m=>m.min&&m.comp!=='N').length,18]}
+};
+const danceOptions=G=>Object.entries(DANCES).filter(([,d])=>!d.when||d.when(G));
+function startDance(G,id){
+ if(G.phase!=='hub'||G.p.age<DANCE_AGE||G.dance||!danceOptions(G).some(([k])=>k===id))return false;
+ G.dance={y:G.year,id};return true;
+}
+function settleDance(G,S,sum){
+ if(G.dance?.y!==S.year)return;
+ const d=DANCES[G.dance.id],won=d.done(S,sum,G.p);
+ G.dance.won=won;sum.dance={name:d.name,text:d.text(G.p),won};
+ if(!won)return;
+ G.cab.push({y:S.year,t:'Ostatni taniec — '+d.name,i:'🕺'});G.p.titles++;fanChange(G.p,25000);
+}
+// ===== POJEDYNEK DEKADY =====
+// Only for the two best careers in a room, while both players are in their prime.
+// The shared season roster decides, so both sides always get the same pair.
+const bestTwo=room=>room.filter(x=>x.profile).sort((a,b)=>b.profile.points-a.profile.points||String(a.uid).localeCompare(String(b.uid))).slice(0,2);
+function startDuel(G,room){
+ if(!room||G.dduel)return;
+ const pair=bestTwo(room),foe=pair.find(x=>!x.self);
+ if(pair.length!==2||!pair.some(x=>x.self)||pair.some(x=>!inPeak(x.profile)||x.profile.duel))return;
+ G.dduel={from:G.year,to:G.year+33-Math.max(...pair.map(x=>x.profile.age)),name:foe.name,pos:foe.pos,uid:foe.uid,h2h:{},rows:[]};
+}
+const duelLive=G=>!!G.dduel&&G.dduel.result==null&&G.year<=G.dduel.to;
+// Matches in which both players' clubs meet.
+const duelMatch=(G,m)=>m.comp!=='N'&&m.comp!=='F'&&!!G.S.hum?.[m.opp]?.some(x=>x.name===G.dduel?.name);
+function settleDuel(G,S){
+ if(!duelLive(G))return;
+ const met=S.m.filter(m=>duelMatch(G,m)),won=m=>m.gf>m.ga||m.pen==='k+',lost=m=>m.gf<m.ga||m.pen==='k-';
+ G.dduel.h2h[S.year]=[met.filter(won).length,met.filter(lost).length];
+}
+// Runs when the other player's season is known. Three rounds, the better side takes the season.
+function readDuel(G,marks){
+ const d=G.dduel;if(!d||d.result!=null)return;
+ for(let y=d.from+d.rows.length;y<=d.to;y++){
+  const mine=G.hist.find(h=>h.y===y),his=marks?.find(m=>m[0]===y);
+  if(!mine||!his)return;
+  const rounds=[['Średnia ocen',Math.round(mine.rt*100)/100,Math.round(his[2]*100)/100],['Mecze',mine.m,his[1]],['Bezpośrednie',...(d.h2h[y]||[0,0])]];
+  d.rows.push({y,rounds,r:Math.sign(rounds.reduce((n,[,a,b])=>n+Math.sign(a-b),0))});
+ }
+ d.result=Math.sign(d.rows.reduce((n,x)=>n+x.r,0));
+ if(d.result>0){G.cab.push({y:d.to,t:'Pojedynek dekady · '+d.name,i:'⚔️'});G.p.titles++;fanChange(G.p,40000);}
+}
+const duelScore=d=>[d.rows.filter(x=>x.r>0).length,d.rows.filter(x=>x.r<0).length];
 // ===== FORMA SEZONU I UPGRADE =====
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
 // Ratings and numbers come easier to strikers, so other positions weigh more.
 const FORM_RATING=45,FORM_IMPACT=1.1,FORM_POSITION={ATT:1,MID:1.62,DEF:1.64,GK:1.46};
 const SUPER_SEASON=100,HISTORIC_SEASON=138,WEAK_SEASON=45,ELITE_OVR=95,UPGRADE_FROM=80;
 const PRIME_PATHS={
- hunter:{icon:'🎯',name:'Łowca rekordów',text:'Twój wkład w grę liczy się o 20% mocniej do formy sezonu.'},
- captain:{icon:'👑',name:'Kapitan',text:'Trofea liczą się o 50% mocniej do formy sezonu.'},
- iron:{icon:'🛡️',name:'Żelazna forma',text:'Słaby sezon nie zabiera upgrade’u, a kontuzje są o 25% rzadsze.'}
+ hunter:{icon:'🎯',name:'Łowca rekordów',text:'Twoje liczby na boisku mocniej przybliżają Cię do super sezonu.'},
+ captain:{icon:'👑',name:'Kapitan',text:'Trofea mocniej przybliżają Cię do super sezonu.'},
+ iron:{icon:'🛡️',name:'Żelazna forma',text:'Słaby sezon nie zabiera Ci OVR, a kontuzje są o 25% rzadsze.'}
 };
 const primePath=p=>inPeak(p)&&PRIME_PATHS[p.path]?p.path:null;
 const ovrNow=(P,sk=P.sk)=>Math.min(99,ovrOf(sk,P.pos)+(P.boost||0));
@@ -1827,7 +1900,8 @@ function settleRecord(G,S,sum){
  G.cab.push({y:S.year,t:'Rekord klubu — '+C.name,i:'📜'});
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
- const sum=finishSeason(G,G.S,deferBallon);recordMoment(G,G.S,sum);try{rivalInit(G);rivalSeason(G,sum);}catch(x){}G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
+ const sum=finishSeason(G,G.S,deferBallon);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
+  try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
   if(i>=0)G.ev[i]='captain';

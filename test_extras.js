@@ -235,5 +235,41 @@ assert.equal(JSON.stringify(person('Jan Kowalski')),JSON.stringify(person('Jan K
 assert.ok(new Set(Array.from({length:60},(_,i)=>JSON.stringify(person('Gracz '+i).look))).size>50);
 assert.equal(person('Virgil van Dijk').surname,'VAN DIJK');
 assert.equal(person('Erling Haaland').number,9);
+// Statue, last dance and decade duel.
+{const live=G;G=newCareer('Pomnik','ATT',{},{});UI.screen='game';UI.tab='game';UI.sub=null;UI.celeb=[];
+ // Statue: every condition counts, and it is unveiled once.
+ G.hist=Array.from({length:9},(_,i)=>({y:2026+i,club:'Lech Poznań',m:45,titles:2,rt:7,pos:1,g:1}));
+ assert.equal(statueProgress(G).stage,4);let r={y:2034};settleStatue(G,r);assert.equal(r.statue,undefined);
+ G.hist.push({y:2035,club:'Lech Poznań',m:30,titles:0,rt:7,pos:3,g:1});
+ assert.ok(statueProgress(G).done&&statueProgress(G).golden);
+ settleStatue(G,r);assert.equal(r.statue,'Lech Poznań');r={y:2036};settleStatue(G,r);assert.equal(r.statue,undefined);
+ assert.ok(statueCard().includes('Pomnik odsłonięty'));
+ // Last dance: a window before the season at 45, one goal, then the career ends.
+ G=newCareer('Taniec','ATT',{},{});G.p.age=44;G.p.veteranSkill='sta';assert.equal(overlay(),'');act('dance',{k:'numbers'});assert.equal(G.dance,undefined);
+ G.p.age=45;assert.ok(overlay().includes('data-a=dance'));act('play',{});assert.equal(G.phase,'hub');
+ act('dance',{k:'numbers'});assert.equal(overlay(),'');assert.equal(preseasonChoice(),'');act('dance',{k:'title'});assert.equal(G.dance.id,'numbers');
+ assert.ok(hub().includes('0 / 15'));
+ for(const [goals,won] of [[14,false],[15,true]]){const g=JSON.parse(JSON.stringify(G)),sum={avg:7};settleDance(g,{year:g.year,st:{g:goals,m:30}},sum);assert.equal(sum.dance.won,won);assert.equal(g.cab.some(x=>x.t.startsWith('Ostatni taniec')),won);}
+ G.S=runSeason(G);finishFlow(G,true);delete G.sum.ballon.deferred;G.phase='summary';assert.ok(sumScr().includes('Zejdź ze sceny'));
+ act('toev',{});assert.equal(G.phase,'retired');
+ // Decade duel: only the two best careers in a room, both in their prime, and the same pair on both sides.
+ const entry=(uid,points,age,o)=>({uid,name:uid.toUpperCase(),pos:'ATT',club:'Arsenal',ovr:88,profile:{points,age,duel:null},...o});
+ const pick=(me,people)=>{const g=newCareer(me.toUpperCase(),'ATT',{},{code:'duel'});g.year=2040;startDuel(g,people.map(x=>({...x,self:x.uid===me})));return g.dduel;};
+ const people=[entry('a',300,30),entry('b',280,28),entry('c',100,30)];
+ assert.equal(pick('a',people).uid,'b');assert.equal(pick('b',people).uid,'a');assert.equal(pick('c',people),undefined);
+ assert.equal(pick('a',people).to,2043);assert.equal(pick('b',people).to,2043);
+ assert.equal(pick('a',[people[0],entry('b',280,27),people[2]]),undefined);
+ const busy=entry('b',280,28);busy.profile.duel='c';assert.equal(pick('a',[people[0],busy]),undefined);
+ assert.equal(startDuel(G,null),undefined);
+ G=newCareer('A','ATT',{},{code:'duel'});G.year=2040;G.p.age=33;G.phase='hub';startDuel(G,[{...entry('a',300,33),self:true},entry('b',280,32)]);
+ const win={opp:'Arsenal',comp:'L',gf:2,ga:0};G.S={year:2040,m:[win,{...win,gf:0,ga:1},{...win,opp:'Chelsea'}],hum:{Arsenal:[{name:'B',ovr:90,pos:'ATT'}]}};
+ assert.ok(duelIntro(win).includes('Pojedynek dekady'));assert.equal(duelIntro(G.S.m[2]),'');assert.ok(!hub().includes('Pojedynek dekady'));
+ settleDuel(G,G.S);assert.equal(G.dduel.h2h[2040].join(),'1,1');
+ G.hist=[{y:2040,m:35,rt:7.4,club:'X'}];MP.finished=[];MP.wl=[{uid:'b'}];decadeDuel();assert.equal(G.dduel.rows.length,0);
+ MP.wl=[{uid:'b',marks:[[2040,30,7.1]]}];decadeDuel();decadeDuel();
+ assert.equal(G.dduel.result,1);assert.equal(G.cab.filter(x=>x.t.startsWith('Pojedynek dekady')).length,1);assert.equal(duelIntro(win),'');
+ // Playing alone there is no such duel.
+ G=newCareer('Solo','ATT',{},{});G.p.age=30;G.S=runSeason(G);finishFlow(G);assert.equal(G.dduel,undefined);
+ MP.ok=false;MP.wl=[];G=live;}
 console.log('Styles, Saudi season, homecoming, sports paper and farewell OK');
 `,ctx);
