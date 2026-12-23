@@ -160,5 +160,23 @@ for(const place of [1,8]){
  assert.equal(G.p.decadeXI,1);
  assert.equal(G.cab.filter(t=>t.t===DECADE_XI).length,1);
 }
+// Nominees are known from the start, but the last two never give the winner away.
+{
+ const G0=G;G=newCareer('Zenon Zet','ATT',{},{});G.S=runSeason(G);G.phase='summary';
+ const sum=finishFlow(G,true);UI.celeb=[];
+ sum.ballon.base=['Zenon Zet','Adam As','Trzeci','Czwarty','Piaty'].map((name,i)=>({name,club:'FC',score:100-i,you:!i}));
+ ballonFinal(sum);RV.bronze=null;RV.i=0;revealRender();
+ assert.equal((screen.innerHTML.match(/<li /g)||[]).length,5);assert.doesNotMatch(screen.innerHTML,/\\d\\. miejsce/);
+ for(let i=0;i<3;i++)revealPlaces('next');
+ assert.match(screen.innerHTML,/3\\. miejsce/);assert.doesNotMatch(screen.innerHTML,/[12]\\. miejsce/);
+ revealPlaces('next');assert.match(screen.innerHTML,/Zostało dwóch/);
+ assert.ok(screen.innerHTML.indexOf('Adam As')<screen.innerHTML.indexOf('Zenon Zet'));assert.doesNotMatch(screen.innerHTML,/miejsce|Najlepszy/);
+ revealPlaces('next');assert.match(screen.innerHTML,/pierwsza Złota Piłka/);assert.match(screen.innerHTML,/Komu dedykujesz/);
+ revealPlaces('say:self');revealPlaces('say:fans');assert.equal(sum.ballon.speech,'self');
+ advanceGala();
+ assert.equal(G.p.balls,1);assert.equal(G.goldShots.length,1);assert.equal(G.goldShots[0].text,SPEECHES.self[1]);
+ assert.ok(sumScr().includes('Złota Piłka jest Twoja')&&momentAlbum().includes('nie mówiłem'));
+ G=G0;
+}
 `,ctx);
 console.log('Ballon reveal OK');

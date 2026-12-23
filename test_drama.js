@@ -57,5 +57,26 @@ for(const pos of ['ATT','MID','DEF','GK'])for(let v=0;v<8;v++)for(const name of 
  G.year=2044;retire(G);assert.ok(letterCard().includes('Masz list'));act('letter',{});const html=letterCard();assert.ok(/lat \\d+<\\/b>/.test(html)&&!/undefined|NaN|null|<x>/.test(html),html);
 }
 G=newCareer('Bez meczu','ATT',{},{});assert.equal(letterCard(),'');
+// ===== Season races and the triple crown =====
+assert.equal(careerScore({balls:1})-careerScore({}),100);
+for(const [pos,title,stat] of [['ATT','Król strzelców','g'],['MID','Król asyst','a'],['DEF','Obrońca sezonu','r'],['GK','Złota Rękawica','cs']]){
+ G=newCareer('Wyścig',pos,{},{});G.cid=G.clubs.find(c=>c.name==='Arsenal').id;G.S=runSeason(G);
+ const L=LGBY[G.S.lg],own=()=>G.S.m.filter(m=>m.comp==='L');
+ own().forEach(m=>{m.min=90;m.g=0;m.a=0;m.cs=false;m.r=6;});G.S.st.lgG=0;
+ assert.equal(seasonRace(G,G.S,L,25),null);
+ own().forEach(m=>{m.g=2;m.a=2;m.cs=true;m.r=9;});G.S.st.lgG=own().length*2;
+ const race=seasonRace(G,G.S,L,25);
+ assert.ok(race.won&&race.rows[0].you&&race.rows.length===3&&race.t===title+' — '+L.n);
+ assert.deepEqual(race,seasonRace(G,G.S,L,25));
+ assert.ok(race.rows[1].v<race.rows[0].v&&race.rows[2].v<race.rows[1].v);
+ assert.ok(raceCard(race,2030).includes(title)&&raceWindow({race,y:2030}).includes('Odbieram'));
+ if(pos!=='ATT'){const sum=finishFlow(G,true);assert.equal(sum.aw.filter(a=>a.t===race.t).length,1);assert.equal(G.cab.filter(a=>a.t===race.t).length,1);}
+}
+for(const [cup,code,ok] of [[true,'CL',true],[false,'CL',false],[true,'EL',false]]){
+ G=newCareer('Korona','ATT',{},{});G.cid=G.clubs.find(c=>c.name==='Arsenal').id;G.S=runSeason(G);G.p.age=30;
+ G.S.pos=1;G.S.cup={name:'FA Cup',won:cup};G.S.eu={name:'Liga Mistrzów',code,won:true};
+ const sum=finishFlow(G,true);assert.equal(!!sum.triple,ok);assert.equal(!!G.triples?.length,ok);assert.equal(sum.fete,!ok);
+ if(ok){assert.equal(sum.triple.trophies.length,3);assert.ok(momentAlbum().includes('Potrójna korona'));assert.equal(pressStats(G).triple,true);assert.equal(tripleScene(sum.triple).scene.type,'triple');}
+}
 `,ctx);
 console.log('Drama tests passed');

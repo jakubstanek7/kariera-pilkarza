@@ -123,6 +123,25 @@ act('farewell',{});
 assert.equal(LIVE.ev.length,G.farewell.gf+G.farewell.ga);
 assert.equal(LIVE.ev.filter(e=>e.who.includes('(TY)')).length,G.farewell.g);
 assert.equal(JSON.stringify(G.p.cs),before);
+// Play stops in the minute of the shirt number, also for those who skip.
+assert.ok(G.farewell.g>=1);
+{
+ const real=tributeShow;let resume=null;tributeShow=then=>{resume=then;};
+ G.p.num=10;delete G.p.clubNum;
+ LIVE.intro=0;for(let i=0;i<200&&!resume;i++)liveTick();
+ assert.equal(LIVE.min,10);assert.ok(!LIVE.done);
+ resume();resume=null;for(let i=0;i<200&&!LIVE.done;i++)liveTick();
+ assert.ok(LIVE.done&&!resume);assert.equal(LIVE.h+LIVE.a,G.farewell.gf+G.farewell.ga);
+ LIVE.on=false;act('farewell',{});G.p.num=99;
+ liveSkip();assert.ok(resume&&!LIVE.done);assert.equal(LIVE.min,88);resume();assert.ok(LIVE.done);
+ LIVE.on=false;act('farewell',{});tributeShow=real;
+ const pos=G.p.pos;
+ for(const [p,id] of [['ATT','boot'],['MID','tray'],['DEF','lock'],['GK','gloves']]){
+  G.p.pos=p;G.p.caps=9;assert.equal(farewellGifts().map(x=>x.id).join(),'shirt,ball,turf,'+id);
+  G.p.caps=10;assert.equal(farewellGifts().length,5);assert.ok(giftGrid().includes('gifts odd'));
+ }
+ G.p.pos=pos;
+}
 // The farewell match plays once, then its card shows the result.
 const pageStub=document.getElementById;document.getElementById=()=>null;
 liveClose();assert.ok(LIVE.on);
