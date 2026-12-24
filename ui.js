@@ -1,12 +1,13 @@
 // Still pictures of players, kept in memory because the screens redraw often.
 const PHOTOS=new Map();
 // ===== KONFIGURACJA ONLINE (Supabase) =====
+let accountClient=null,playerAccount=null;
 // Wpisz URL projektu i klucz anon (Project Settings -> API). Puste = gra tylko solo.
 const SUPABASE_URL='https://eleejkfzweyihcqlowru.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVsZWVqa2Z6d2V5aWhjcWxvd3J1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTI1MTksImV4cCI6MjExMjY2ODUxOX0.1vtYconqjDdRn1-x79Yb1bRuvIlUIylRbFPomob1jIM';
 // Warstwa zgodna z dawnym API (db/user/room), oparta o Supabase: tabela docs + realtime.
 (function(){if(window.claude&&window.claude.use)return;if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase)return;
- const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ const sb=accountClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{detectSessionInUrl:false}});
  let uid=null;try{uid=localStorage.getItem('kp-uid');if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('kp-uid',uid);}}catch(e){uid='u'+Math.random().toString(36).slice(2);}
  const snap=rows=>({docs:(rows||[]).map(r=>({id:r.id,data:()=>r.data}))});
  function query(coll,world){
@@ -152,9 +153,9 @@ let G=null,UI={slot:1,rk:'world',tab:'game',toast:'',cr:{name:'',pos:'ATT',num:9
 const $=s=>document.querySelector(s),app=$('#app');
 const KEY='kariera-pilkarza-v2',sk=n=>KEY+'-s'+n;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem(sk(UI.slot),JSON.stringify(G));}catch(e){}};
-const loadN=n=>{try{const s=localStorage.getItem(sk(n));return s?JSON.parse(s):null;}catch(e){return null;}};
-const delN=n=>{try{localStorage.removeItem(sk(n));}catch(e){}};
+const save=()=>{if(playerAccount?.active)return playerAccount.slot(UI.slot,G);try{localStorage.setItem(sk(UI.slot),JSON.stringify(G));}catch(e){}};
+const loadN=n=>{if(playerAccount?.active)return playerAccount.load(n);try{const s=localStorage.getItem(sk(n));return s?JSON.parse(s):null;}catch(e){return null;}};
+const delN=n=>{if(playerAccount?.active)return playerAccount.slot(n,null);try{localStorage.removeItem(sk(n));}catch(e){}};
 const custGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-custom')||'[]');}catch(e){return[];}};
 const custSet=a=>{try{localStorage.setItem(KEY+'-custom',JSON.stringify(a));}catch(e){}};
 // ===== MULTIPLAYER =====
@@ -198,7 +199,7 @@ function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
  try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
 function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{uid:MP.uid,n:G.p.name,t,ts:Date.now()});}catch(e){}}
 const mpFriends=()=>(G&&G.wcode?MP.wl:MP.list).filter(x=>x.uid!==MP.uid&&!x.ret&&x.bscore&&G&&x.by===G.year).map(x=>({name:x.name,club:x.club,bscore:x.bscore}));
-const hofGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-hof3')||'[]');}catch(e){return[];}};
+const hofGet=()=>{if(playerAccount?.active)return playerAccount.read('hof');try{return JSON.parse(localStorage.getItem(KEY+'-hof3')||'[]');}catch(e){return[];}};
 const archive={records:new Map(),ready:false,sending:false,error:false};
 function careerRecord(c,owner){
  // Old player snapshots and local trophies share these fields.
@@ -259,7 +260,8 @@ function hofAdd(c){
  }
  const h=hofGet().filter(x=>x.careerId!==c.careerId);
  h.unshift(c);
- try{localStorage.setItem(KEY+'-hof3',JSON.stringify(h));}catch{}
+ if(playerAccount?.active)playerAccount.put('hof',h);
+ else try{localStorage.setItem(KEY+'-hof3',JSON.stringify(h));}catch{}
  syncCareers();
 }
 window.addEventListener('online',()=>syncCareers());
@@ -634,7 +636,7 @@ function home(){const h=hofGet();return `<header class=hero>
  <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
  <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
- <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${installCard()}${roomCard()}
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${installCard()}${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):c.g+' goli'} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
@@ -1820,10 +1822,11 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
  mpPublish(G.phase==='retired');mpPresence();
  UI.tbr={rows,log:log.slice(-14),note:note||`Przewinięto ${rows.length} sezon(y).`};UI.sub=G.phase==='retired'?null:'tbres';save();}
 function act(a,d,el){
- if(UI.connecting)return;
+ if(UI.connecting||UI.screen==='home'&&playerAccount?.loading)return;
  // Any other action cancels the retirement question.
  UI.quit=a==='quit';
  switch(a){
+ case'account':playerAccount?.open();return;
  case'settings':openSettings();return;
  case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
  case'albumlink':openAlbumLink();return;
@@ -1872,7 +1875,7 @@ function act(a,d,el){
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
- case'home':UI.screen='home';recordActivity();break;case'home2':UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
+ case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
  case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;
@@ -2750,8 +2753,8 @@ function migrateTasks(){
   localStorage.setItem(KEY+'-task-version',String(TASK_VERSION));
  }catch(e){}
 }
-const tGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-tasks-v'+TASK_VERSION)||'{}');}catch(e){return{};}};
-const tStore=o=>{try{localStorage.setItem(KEY+'-tasks-v'+TASK_VERSION,JSON.stringify(o));}catch(e){}};
+const tGet=()=>{if(playerAccount?.active)return playerAccount.read('stickers');try{return JSON.parse(localStorage.getItem(KEY+'-tasks-v'+TASK_VERSION)||'{}');}catch(e){return{};}};
+const tStore=o=>{if(playerAccount?.active)return playerAccount.put('stickers',o);try{localStorage.setItem(KEY+'-tasks-v'+TASK_VERSION,JSON.stringify(o));}catch(e){}};
 const tSet=o=>{tStore(o);syncAlbum();};
 const taskDone=(t,c)=>t.p?t.p(c)>=t.goal:t.ok(c);
 const careerCtx=game=>{const from=game.taskFrom||0;return {G:game,P:game.p,pos:game.p.pos,hist:(game.hist||[]).filter(h=>h.y>=from&&h.m>0),cab:(game.cab||[]).filter(x=>x.y>=from)};};
@@ -2929,7 +2932,7 @@ function cleanAlbumCode(text){
  const s=String(text||''),link=s.match(/[?&]album=([^&#\s]+)/i),code=(link?link[1]:s).toUpperCase().replace(/[\s-]/g,'');
  return code.length===10&&[...code].every(c=>ALBUM_ABC.includes(c))?code:'';
 }
-const albumCode=()=>cleanAlbumCode(readPref('-album',''));
+const albumCode=()=>playerAccount?.active?'':cleanAlbumCode(readPref('-album',''));
 const showAlbumCode=c=>c.slice(0,5)+'-'+c.slice(5);
 const albumUrl=c=>'https://karierapilkarza.pl/?album='+showAlbumCode(c);
 const newAlbumCode=()=>Array.from(crypto.getRandomValues(new Uint32Array(10)),n=>ALBUM_ABC[n%ALBUM_ABC.length]).join('');
@@ -2975,6 +2978,7 @@ window.addEventListener('focus',()=>syncAlbum());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAlbum();});
 const stickers=n=>n+' '+(n===1?'naklejka':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'naklejki':'naklejek');
 function albumLinkRow(){
+ if(playerAccount?.active)return '<p class=mut>Album i osiągnięcia zapisują się na Twoim koncie.</p>';
  const on=!!albumCode();
  return `<button class="albumLink ${on?'on':''}" data-a=albumlink><i aria-hidden=true>${on?'✓':'🔗'}</i><span><b>${on?'Wspólny album':'Grasz też w innej przeglądarce?'}</b><small>${on?'Te same naklejki w każdej połączonej przeglądarce.':'Połącz je raz i miej jeden album na całym urządzeniu.'}</small></span><strong>${on?'Pokaż kod':'Połącz'}</strong></button>`;
 }
@@ -2995,6 +2999,7 @@ const joinAlbumHtml=(here,there,both)=>`<div class="bx albumBox" role=dialog ari
  <p>Powtórki liczą się raz. Połączonych naklejek nie da się potem rozdzielić.</p><button class=btn data-set=yes>Połącz</button><p class=albumNote role=status></p><button class="btn s" data-set=close>Nie teraz</button></div>`;
 const NO_NET='Brak połączenia z internetem. Spróbuj za chwilę.';
 function openAlbumLink(start=''){
+ if(playerAccount?.active)return;
  document.querySelector('.albumWindow .btn[data-set=close]')?.click();
  const el=bodyWindow('albumWindow',albumLinkHtml());let joining='',busy=false;
  const show=html=>{el.innerHTML=html;el.querySelector('[data-set]')?.focus({preventScroll:true});},say=t=>{const p=el.querySelector('.albumNote');if(p)p.textContent=t;};
