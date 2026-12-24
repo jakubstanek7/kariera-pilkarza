@@ -1260,7 +1260,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if(P.pos==='MID')ln('Regularna gra w pomocy',Math.min(3,Math.floor(st.min/720)));
  if(P.pos==='DEF')ln('Regularna gra w obronie',Math.min(2,Math.floor(st.min/1350)));
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((plain-ROLE_RATING[P.pos]/2-6.5)*5),-3,8):0);
- if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
+ if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);if(G.origin?.id==='pozny'&&age<=26)ln('Późny debiut: głód piłki',8);if(S.pressPts)ln('Szatnia po konferencji',S.pressPts);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
  if(age>=31){const f=age>=38?.15:age>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
  const services=activeServices(G);
@@ -1634,7 +1634,7 @@ function pickEvents(G,S,n=eventCount()){
   if(G.rksQueue.length<n-out.length)G.rksQueue.push(...shuffle(pool.filter(id=>!G.rksQueue.includes(id))));
   return out.concat(G.rksQueue.splice(0,n-out.length));
  }
- const ids=Object.keys(EV).filter(k=>k!==ageEvent&&!EV[k].prime&&!recent.includes(k)&&EV[k].cond(G,S)),out=ageEvent?[ageEvent]:[];
+ const ids=Object.keys(EV).filter(k=>k!==ageEvent&&!EV[k].prime&&!EV[k].own&&!recent.includes(k)&&EV[k].cond(G,S)),out=ageEvent?[ageEvent]:[];
  for(let i=out.length;i<n&&ids.length;i++){const tot=ids.reduce((s,k)=>s+EV[k].w,0);let r=rand()*tot,j=0;for(;j<ids.length;j++){r-=EV[ids[j]].w;if(r<=0)break;}out.push(ids.splice(Math.min(j,ids.length-1),1)[0]);}
  return out;}
 // ===== PUNKTY, OFERTY =====
@@ -2490,14 +2490,104 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
   if(i>=0)G.ev[i]='captain';
  }
+ const own=originEvent(G);if(own)G.ev.unshift(own);
  G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,18);
  return sum;}
+// ===== LOSOWA HISTORIA =====
+// Solo only. A drawn background changes the first skills, brings two events and one goal for the whole career.
+const HOUSE_PRICE=4000000;
+const ORIGINS={
+ bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},goal:()=>'Kup rodzicom dom za 4 mln €',
+  step:G=>[Math.max(0,G.p.money),HOUSE_PRICE],unit:'money',buy:true,prize:'Dom dla rodziców',won:'Mama płacze w kuchni, tata sprawdza kaloryfery. Udało się.',events:['orgShoes','orgLetter']},
+ legenda:{name:'Dziecko legendy',text:'Nazwisko otwiera Ci drzwi, ale każdy trener zaczyna od słów: „Znałem Twojego tatę”.',skills:{key:4,sta:-4},fans:3000,
+  goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:190,MID:150,DEF:130,GK:130},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
+ odrzut:{name:'Odrzucony talent',text:G=>'Klub '+G.origin.club+' nie zostawił Cię w akademii. Trener powiedział: „Za mały, za wolny, za cichy”.',skills:{spd:4,dri:3,phy:-4},goal:G=>'Zagraj sezon w lepszym klubie niż '+G.origin.club,
+  step:(G,S)=>{const c=G.clubs.find(x=>x.name===G.origin.club);return [Number(!!S&&!!c&&S.st.m>=15&&G.clubs[S.club].s0>c.s0),1];},prize:'Kto tu jest za mały',won:'Dawny trener ogląda Cię w telewizji. Syn pyta go, czy zna tego piłkarza.',events:['orgShirt','orgCoach']},
+ pozny:{name:'Późny debiut',text:'Do dwudziestki pracowałeś w magazynie i kopałeś piłkę po zmianie. Dopiero teraz ktoś Cię zauważył.',skills:{sho:4,pas:4,dri:3,def:4,spd:3,phy:8,sta:7},age:20,goal:()=>'Zagraj w reprezentacji Polski',
+  step:G=>[Math.min(1,G.p.caps),1],prize:'Z magazynu do kadry',won:'Cała zmiana ogląda hymn na telefonie opartym o paletę.',events:['orgShift','orgOld']},
+ kontuzja:{name:'Drugie życie',text:'Po zderzeniu na treningu lekarz dawał Ci jedną szansę na dziesięć. Rok później znów wiążesz buty.',skills:{sta:4,def:3,phy:3,spd:-6},goal:()=>'Rozegraj 400 meczów',
+  step:G=>[G.p.cs.m,400],prize:'Czterysta razy na przekór',won:'Lekarz wiesza w gabinecie Twoją koszulkę. Obok stare zdjęcie rentgenowskie.',events:['orgRehab','orgScar']},
+ brat:{name:'Brat rywalem',text:G=>'Od dziecka gracie przeciwko sobie. '+G.rival.name+' też podpisał dziś pierwszy kontrakt, tylko w innym klubie.',skills:{pas:3,def:2,sho:-2},goal:()=>'Miej lepszy sezon od brata 10 razy',
+  step:G=>[G.rival?.w||0,10],prize:'Król rodzinnego stołu',won:'Na święta brat oddaje Ci miejsce u szczytu stołu. I ostatniego pieroga.',events:['orgDinner','orgSwap']},
+ podworko:{name:'Król podwórka',text:'Żadnych szkółek. Uczyłeś się między trzepakiem a garażami, gdzie piłka wraca z każdej strony.',skills:{dri:7,sho:2,sta:-5,def:-3},goal:()=>'Zagraj 25 meczów na ocenę 8,5 lub wyższą',
+  step:G=>[G.origin.n||0,25],prize:'Z trzepaka na salony',won:'Pod blokiem dzieciaki kłócą się, kto dziś będzie Tobą.',events:['orgWall','orgCourt']}
+};
+const originOf=G=>ORIGINS[G.origin?.id]||null;
+const originText=(G,k='text')=>{const v=originOf(G)?.[k];return typeof v==='function'?v(G):v;};
+// The words follow the position: a goalkeeper has reflexes, not shooting.
+function originSkills(G){
+ const o=originOf(G),out={};for(const [k,v] of Object.entries(o.skills)){const id=k==='key'?POS[G.p.pos].key[0]:k;out[id]=(out[id]||0)+v;}
+ return skillsFor(G.p.pos).filter(([k])=>out[k]).map(([k,n])=>[k,n,out[k]]);
+}
+function startOrigin(G,id=pick(Object.keys(ORIGINS))){
+ if(G.wcode||G.hist.length||G.origin||!Object.hasOwn(ORIGINS,id))return false;
+ const o=ORIGINS[id],p=G.p;G.origin={id,seen:[]};
+ for(const [k,,v] of originSkills(G))p.sk[k]=clamp(p.sk[k]+v,20,99);
+ p.ovr=ovrOf(p.sk,p.pos);p.peak=p.ovr;p.fans=(p.fans||0)+(o.fans||0);if(o.age)p.age=o.age;if(o.max)G.origin.max=o.max[p.pos];
+ if(id==='odrzut')G.origin.club=pick(ACAD.filter(n=>{const c=G.clubs.find(x=>x.name===n);return c&&c.id!==G.cid;}));
+ if(id==='brat'){const r=rivalInit(G),words=p.name.trim().split(/\s+/);r.name=pick(NM.PL.f.filter(n=>n!==words[0]))+(words.length>1?' '+words.at(-1):'');r.brother=true;}
+ return true;
+}
+const originStep=(G,S)=>{const [n,max]=originOf(G).step(G,S);return [Math.max(0,Math.min(n,max)),max];};
+// Two events in a career: one in the first seasons, one when the player has made a name.
+function originEvent(G){
+ const o=originOf(G),seen=G.origin?.seen;if(!o)return null;
+ if(o.buy&&!G.origin.won&&G.p.money>=HOUSE_PRICE*1.15)return 'orgHouse';
+ return !seen.length&&G.hist.length>=2?o.events[0]:seen.length===1&&G.hist.length>=8?o.events[1]:null;
+}
+function winOrigin(G,y){
+ const o=originOf(G);if(!o||G.origin.won)return null;
+ G.origin.won=y;const fans=fanChange(G.p,Math.max(5000,(G.p.fans||0)*.12));if(G.pend)G.pend.pts+=5;
+ G.cab.push({y,t:'Moja historia · '+o.prize,i:'📖'});return {id:G.origin.id,prize:o.prize,text:o.won,fans};
+}
+function settleOrigin(G,S,sum){
+ const o=originOf(G);if(!o)return;
+ if(G.origin.id==='podworko')G.origin.n=(G.origin.n||0)+S.m.filter(m=>m.min&&m.r>=8.5).length;
+ if(G.origin.won||o.buy)return;
+ const [n,max]=originStep(G,S);if(n>=max)sum.origin=winOrigin(G,S.year);
+}
+const org=(G,text)=>{G.origin?.seen.push(1);return text;};
+const orgFans=(G,k,min)=>fanChange(G.p,Math.sign(k)*Math.max(min,(G.p.fans||0)*Math.abs(k))).toLocaleString('pl-PL');
+for(const [id,t,x,...o] of [
+ ['orgHouse','🏠 Dom nad jeziorem','Rodzice trzeci raz chodzą obejrzeć ten sam dom. Mówią, że „tylko tak, z ciekawości”. Cena: 4 mln €.',['Kupuję i daję im klucze',G=>{G.p.money-=HOUSE_PRICE;G.eventWon=winOrigin(G,G.S?.year??G.year);return 'Klucze leżą na stole. Mama najpierw myśli, że to żart. Osiągasz cel swojej historii: +5 punktów i nowi fani.';}],['Jeszcze poczekam',G=>'Dom stoi dalej. Rodzice też nie tracą nadziei.']],
+ ['orgShoes','👟 Za duże buty','Sponsor widzi, że grasz w butach wypchanych gazetą. Daje Ci dwie nowe pary.',['Jedną oddaję kuzynowi',G=>{const n=orgFans(G,.05,300);return org(G,'Kuzyn śpi w nowych butach. Historia rusza kibiców: +'+n+'.');}],['Biorę obie i trenuję',G=>{G.pend.pts+=3;return org(G,'Pierwszy raz nic nie obciera: +3 punkty.');}]],
+ ['orgLetter','✉️ List ze starej szkoły','Woźny, który wpuszczał Cię na salę po godzinach, pyta, czy pomożesz kupić piłki.',['Kupuję piłki całej szkole (−20 tys. €)',G=>{G.p.money=Math.max(0,G.p.money-20000);const n=orgFans(G,.08,2000);return org(G,'Sala nosi dziś ślady po stu piłkach. Fani: +'+n+'.');}],['Prowadzę im trening',G=>{G.pend.pts+=4;return org(G,'Wracasz do pustej sali i do podstaw: +4 punkty.');}]],
+ ['orgCompare','📰 „Tata by to strzelił”','Gazeta zestawia Twój sezon z najlepszym sezonem taty. Zgadnij, kto wypadł lepiej.',['Wieszam artykuł nad łóżkiem',G=>{G.pend.pts+=4;return org(G,'Czytasz go przed każdym treningiem: +4 punkty.');}],['Odpowiadam żartem',G=>{const n=orgFans(G,.06,400);return org(G,'„Tata strzelał, bo wtedy nie było bramkarzy”. Internet się śmieje: +'+n+' fanów.');}]],
+ ['orgTape','📼 Kaseta z piwnicy','Tata przynosi kasetę ze swoim najlepszym meczem. Chce obejrzeć ją z Tobą, z notesem w ręku.',['Oglądamy i notujemy',G=>{G.nextHot=1.07;return org(G,'Jego stary trik działa do dziś. Lepsza forma na start sezonu.');}],['Wrzucam fragment do sieci',G=>{const n=orgFans(G,.07,2500);return org(G,'Dwa pokolenia, ten sam ruch. Fani: +'+n+'.');}]],
+ ['orgShirt','👕 Koszulka z akademii','W szafie leży koszulka klubu, który Cię odrzucił. Ktoś z rodziny chce ją wyrzucić.',['Wisi nad biurkiem',G=>{G.pend.pts+=4;return org(G,'Codziennie patrzysz na nią przed treningiem: +4 punkty.');}],['Licytuję ją dla dzieci',G=>{const n=orgFans(G,.05,400);return org(G,'Kupił ją kibic, który też kiedyś nie przeszedł testów. Fani: +'+n+'.');}]],
+ ['orgCoach','📞 „Pomyliłem się”','Dzwoni trener, który skreślił Cię w akademii. Prosi, żebyś porozmawiał z jego juniorami.',['Jadę. Opowiem im o tym telefonie',G=>{const n=orgFans(G,.08,2500);return org(G,'W szatni cisza jak na finale. Fani: +'+n+'.');}],['Odpowiem na boisku',G=>{G.nextHot=1.08;return org(G,'Wchodzisz w sezon z dodatkowym ogniem: lepsza forma na start.');}]],
+ ['orgShift','📦 Ostatnia zmiana','Kierownik magazynu trzyma dla Ciebie etat. „Jakby z tą piłką nie wyszło”.',['Oddaję kask i identyfikator',G=>{G.pend.pts+=4;return org(G,'Nie ma już planu B: +4 punkty.');}],['Zapraszam całą zmianę na mecz',G=>{const n=orgFans(G,.06,500);return org(G,'Trzydzieści osób w odblaskowych kamizelkach. Fani: +'+n+'.');}]],
+ ['orgOld','⏳ Młody z metryką','Eksperci mówią, że zacząłeś za późno, więc wkrótce się skończysz.',['Pokazuję im wyniki badań',G=>{G.pend.pts+=4;return org(G,'Zero przebytych urazów i organizm nastolatka: +4 punkty.');}],['Wchodzę do studia jako gość',G=>{const n=orgFans(G,.07,2500);return org(G,'„W magazynie też mówili, że nie zdążę”. Fani: +'+n+'.');}]],
+ ['orgRehab','🦿 Sala rehabilitacji','Fizjoterapeutka prosi o pomoc. Ma pacjenta, który stracił wiarę, że wróci na boisko.',['Ćwiczymy razem',G=>{G.pend.pts+=3;visitKid(G);return org(G,'On robi pierwszy przysiad, Ty przypominasz sobie swój: +3 punkty.');}],['Nagrywam mu wiadomość',G=>{const n=orgFans(G,.05,400);return org(G,'Nagranie obiegło wszystkie oddziały. Fani: +'+n+'.');}]],
+ ['orgScar','🩹 Blizna na okładce','Magazyn chce zrobić okładkę z Twoją blizną i jednym słowem: „Wrócił”.',['Zgadzam się',G=>{const n=orgFans(G,.08,2500);return org(G,'Okładka wisi w szpitalach w całym kraju. Fani: +'+n+'.');}],['Wolę trening niż sesję',G=>{G.nextHot=1.07;return org(G,'Kolano trzyma, głowa też. Lepsza forma na start.');}]],
+ ['orgDinner','🥟 Niedzielny obiad','Brat przychodzi na obiad w koszulce swojego klubu. Mama mówi, że nie chce słyszeć o piłce.',['Wychodzimy na podwórko',G=>{G.pend.pts+=4;return org(G,'Jeden na jednego do zmroku, zupa zdążyła wystygnąć: +4 punkty.');}],['Wrzucam zdjęcie z podpisem „goście”',G=>{const n=orgFans(G,.06,400);return org(G,'Komentarze kibiców obu klubów są lepsze niż mecz. Fani: +'+n+'.');}]],
+ ['orgSwap','👬 Zamiana koszulek','Fundacja proponuje mecz, w którym Ty i brat gracie po dwóch stronach. Zapowiada się pełny stadion.',['Gramy na poważnie',G=>{G.nextHot=1.07;return org(G,'Nikt nie odpuścił nawet w rozgrzewce. Lepsza forma na start.');}],['Zakładam jego koszulkę',G=>{const n=orgFans(G,.08,2500);return org(G,'Zdjęcie roku. Fani: +'+n+'.');}]],
+ ['orgWall','🧱 Ściana za garażami','Spółdzielnia chce zamalować ścianę, na której uczyłeś się strzelać.',['Ostatni trening przy ścianie',G=>{G.pend.pts+=4;return org(G,'Pamiętasz każdą cegłę: +4 punkty.');}],['Zamawiam mural',G=>{const n=orgFans(G,.06,400);return org(G,'Teraz ściana ma bramkę i Twoją ksywkę. Fani: +'+n+'.');}]],
+ ['orgCourt','⛹️ Turniej między blokami','Dzieciaki spod Twojego bloku robią turniej. Główna nagroda: podanie od Ciebie.',['Gram z każdym',G=>{const n=orgFans(G,.08,2500);return org(G,'Wracasz z obtartym łokciem i setką zdjęć. Fani: +'+n+'.');}],['Podpatruję ich triki',G=>{G.pend.pts+=4;return org(G,'Jedenastolatek zakłada Ci siatkę. Uczysz się tego ruchu: +4 punkty.');}]]
+])EV[id]={w:0,own:true,cond:()=>false,t,x,o};
+// ===== WIELKIE DERBY I KONFERENCJA =====
+// Only the matches the whole country stops for. Ordinary local derbies stay ordinary.
+const GRAND_DERBIES=Object.fromEntries([['El Clásico','Real Madrid','FC Barcelona'],['Derby Madrytu','Real Madrid','Atlético Madryt'],['Derby Manchesteru','Manchester City','Manchester United'],['Derby północnego Londynu','Arsenal','Tottenham'],['Derby Liverpoolu','Liverpool','Everton'],
+ ['Derby Mediolanu','Inter Mediolan','AC Milan'],['Derby Rzymu','AS Roma','Lazio'],['Derby Włoch','Juventus','Inter Mediolan'],['Der Klassiker','Borussia Dortmund','Bayern Monachium'],['Le Classique','Paris Saint-Germain','Olympique Marsylia'],['Derby Lizbony','Benfica','Sporting CP'],['O Clássico','FC Porto','Benfica'],['De Klassieker','Ajax','Feyenoord'],
+ ['Klasyk Ekstraklasy','Lech Poznań','Legia Warszawa'],['Derby Krakowa','Wisła Kraków','Cracovia'],['Wielkie Derby Śląska','Górnik Zabrze','Ruch Chorzów'],['Derby Trójmiasta','Lechia Gdańsk','Arka Gdynia']].map(([name,a,b])=>[[a,b].sort().join('|'),name]));
+const derbyName=m=>GRAND_DERBIES[[m.me,m.opp].sort().join('|')]||'';
+// The first one of a season that the player really plays in.
+const grandDerby=(S,m)=>m.comp!=='F'&&derbyName(m)&&S?.m.find(x=>x.min>0&&x.comp!=='F'&&derbyName(x))===m?derbyName(m):'';
+const bigFinal=m=>m.comp!=='F'&&/— Finał$/.test(m.label||'');
+const PRESS_FANS={win:{calm:.02,bold:.05,funny:.035},draw:{calm:.01,bold:-.01,funny:.005},loss:{calm:.005,bold:-.04,funny:-.02}},PRESS_TOP=3;
+// Words are judged by the result, which was settled before anybody opened the mouth.
+function settlePress(G,S,m,press,result){
+ if(!press||press.done||press.tones.length!==2)return null;
+ const share=press.tones.reduce((n,t)=>n+PRESS_FANS[result][t],0)*(bigFinal(m)?1.5:1),bold=press.tones.filter(t=>t==='bold').length,calm=press.tones.filter(t=>t==='calm').length;
+ const pts=Math.min(PRESS_TOP-(S.pressPts||0),calm+(result==='win'?bold*2:0));
+ press.done=result;press.fans=fanChange(G.p,Math.sign(share)*Math.max(200,(G.p.fans||0)*Math.abs(share)));press.pts=Math.max(0,pts);S.pressPts=(S.pressPts||0)+press.pts;return press;
+}
 // ===== WIECZNY RYWAL =====
 function rivalPickClub(G,ovr,avoid){const P=G.p,pool=G.clubs.filter(c=>c.lg!=='u17'&&c.name!==avoid&&c.id!==G.cid&&(LGBY[c.lg].c==='PL'||ovr>=70));
  const near=pool.filter(c=>Math.abs(c.s0-ovr)<=5);const src=near.length?near:pool.slice().sort((a,b)=>Math.abs(a.s0-ovr)-Math.abs(b.s0-ovr)).slice(0,6);return pick(src);}

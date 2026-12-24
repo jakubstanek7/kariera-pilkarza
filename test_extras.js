@@ -95,6 +95,7 @@ assert.ok(G.offers[idx].sal>10000000);
 assert.ok(offScr().includes('Arabska fortuna'));
 applyOffer(G,idx);
 assert.equal(clubOf().lg,'sa');
+G.cab=[];// a trophy won that season would take the front page
 assert.ok(sportPaper().includes('zmienia barwy'));
 G.S=runSeason(G);
 assert.equal(G.S.m.filter(m=>m.comp==='L').length,22);
