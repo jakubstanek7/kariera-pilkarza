@@ -5080,6 +5080,15 @@ const MUSIC_TRACKS=[
   hits:[[0,8,1],[10,6,.6]],bass:[[0,8,0],[10,4,0],[14,2,7]],kick:[0,10],snare:[4,12],hat:[2,4,6,10,12,14],
   a:'. . G5 - F5 - D5 -|C5 - - - . . Eb5 F5|G5 - - Bb5 - - G5 -|F5 - - - . . . .|. . G5 - Bb5 - G5 -|F5 - - D5 - - Bb4 -|C5 - - - . . Eb5 F5|Eb5 - - - F5 - . .',
   b:'Bb5 - - G5 - - F5 -|G5 - - - . . . .|F5 - - D5 - - Bb4 -|C5 - - - . . D5 F5|C6 - - G5 - - Eb5 -|Bb5 - - - . . . .|G5 - - Eb5 - - C5 -|F5 - - - . . . .'}];
+// Keep built-in music between pairs of recordings for offline play.
+const MUSIC_PLAYLIST=[
+ MUSIC_TRACKS[0],{name:'Reflektory',file:'music/reflektory.mp3'},
+ {name:'Joga Bonito',file:'music/joga-bonito.mp3'},
+ MUSIC_TRACKS[1],{name:'Nocny ekspres',file:'music/na-wyjezdzie.mp3'},
+ {name:'Pod trybuną',file:'music/trybuny.mp3'},
+ MUSIC_TRACKS[2],{name:'Kontratak',file:'music/kontratak.mp3'},
+ {name:'Ostatnie metro',file:'music/ostatnie-metro.mp3'}
+];
 const MUSIC_BARS=40; // 4 intro, melody, groove, second melody, melody again, 4 outro
 const noteHz=m=>440*2**((m-69)/12);
 const noteMidi=s=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[s[0]]+(s[1]==='#'?1:s[1]==='b'?-1:0)+12*(+s.at(-1)+1));
@@ -5151,13 +5160,45 @@ function playMusicBar(rig,track,bar,t0){
  });
  return (bar===MUSIC_BARS-1?18:16)*step;
 }
+function selectMusic(index){
+ MUSIC.track=index;MUSIC.bar=0;
+ const select=document.querySelector('.settings [data-track]');
+ if(select)select.value=String(index);
+}
+function advanceMusic(){selectMusic((MUSIC.track+1)%MUSIC_PLAYLIST.length);}
+async function loadMusicFile(rig,file){
+ const request=rig.request=new AbortController(),timeout=setTimeout(()=>request.abort(),12000);
+ try{
+  const res=await fetch(file,{signal:request.signal,cache:'force-cache'});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const buffer=await rig.ctx.decodeAudioData(await res.arrayBuffer());
+  if(rig!==MUSIC.rig)return;
+  rig.buffer=buffer;
+ }catch{
+  // Skip uncached recordings offline until a playable track is found.
+  if(rig!==MUSIC.rig)return;
+  advanceMusic();
+ }finally{clearTimeout(timeout);rig.request=null;}
+ musicTick();
+}
 function musicTick(){
- const {ctx}=MUSIC;if(!ctx||ctx.state!=='running'||MUSIC.film)return;
- // Two seconds ahead, so a busy animation never breaks the rhythm.
+ const {ctx,rig}=MUSIC;if(!ctx||ctx.state!=='running'||MUSIC.film||!musicOn()||rig.request)return;
  if(MUSIC.at<ctx.currentTime)MUSIC.at=ctx.currentTime+.1;
- while(MUSIC.at<ctx.currentTime+2){
-  MUSIC.at+=playMusicBar(MUSIC.rig,MUSIC_TRACKS[MUSIC.track],MUSIC.bar,MUSIC.at);
-  if(++MUSIC.bar>=MUSIC_BARS){MUSIC.bar=0;MUSIC.track=(MUSIC.track+1)%MUSIC_TRACKS.length;}
+ // Start fetching the next recording during the last two seconds of the old track.
+ if(MUSIC.at>=ctx.currentTime+2)return;
+ if(rig.source||MUSIC.bar===MUSIC_BARS){
+  rig.source=null;advanceMusic();
+ }
+ const track=MUSIC_PLAYLIST[MUSIC.track];
+ if(track.file){
+  if(!rig.buffer){loadMusicFile(rig,track.file);return;}
+  const source=rig.source=ctx.createBufferSource();
+  source.buffer=rig.buffer;rig.buffer=null;source.connect(rig.out);
+  source.start(MUSIC.at);MUSIC.at+=source.buffer.duration;
+  return;
+ }
+ while(MUSIC.at<ctx.currentTime+2&&MUSIC.bar<MUSIC_BARS){
+  MUSIC.at+=playMusicBar(rig,track,MUSIC.bar++,MUSIC.at);
  }
 }
 // Browsers allow sound only after a tap, so the first tap in the game starts it.
@@ -5168,18 +5209,19 @@ function startMusic(){
   if(!MUSIC.ctx){
    // Mix with whatever the phone is already playing instead of stopping it.
    if(navigator.audioSession)navigator.audioSession.type='ambient';
-   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;MUSIC.track=Math.floor(Date.now()/1000)%MUSIC_TRACKS.length;MUSIC.timer=setInterval(musicTick,400);
+   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;selectMusic(Math.floor(Date.now()/1000)%MUSIC_PLAYLIST.length);MUSIC.timer=setInterval(musicTick,400);
   }
   const go=()=>{musicTick();musicFade(.6);};
   if(MUSIC.ctx.state==='running')go();else MUSIC.ctx.resume().then(go,()=>{});
  }catch(e){console.error(e);}
 }
 function stopMusic(){musicFade(.12);clearTimeout(MUSIC.sleep);MUSIC.sleep=setTimeout(()=>{if(!musicOn())MUSIC.ctx?.suspend();},700);}
-function nextTrack(){
+function nextTrack(index=(MUSIC.track+1)%MUSIC_PLAYLIST.length){
  if(!MUSIC.ctx)return startMusic();
  // The old instruments fade away with their own output; the new piece gets fresh ones.
- const {ctx,out,track}=MUSIC;out.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>out.disconnect(),700);
- MUSIC.rig=musicRig(ctx);MUSIC.out=MUSIC.rig.out;MUSIC.track=(track+1)%MUSIC_TRACKS.length;MUSIC.bar=0;MUSIC.at=ctx.currentTime+.25;musicTick();musicFade(.2);
+ const {ctx,out,rig}=MUSIC;rig.request?.abort();rig.source?.stop(ctx.currentTime+.7);
+ out.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>out.disconnect(),700);
+ MUSIC.rig=musicRig(ctx);MUSIC.out=MUSIC.rig.out;selectMusic(index);MUSIC.at=ctx.currentTime+.25;musicTick();musicFade(.2);
 }
 for(const kind of ['click','keydown'])document.addEventListener(kind,()=>{if(musicOn()&&MUSIC.ctx?.state!=='running')startMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)MUSIC.ctx?.suspend();else if(MUSIC.ctx)startMusic();});
@@ -5286,7 +5328,7 @@ function startFilmMusic(score,bells,from=0){
   film.stop=()=>{
    if(MUSIC.film!==film)return;MUSIC.film=null;rig.out.gain.setTargetAtTime(0,ctx.currentTime,.18);setTimeout(()=>rig.out.disconnect(),1500);
    // The quiet evening tune welcomes the player back in the summary.
-   if(musicOn()){MUSIC.track=1;nextTrack();}
+   if(musicOn())nextTrack(MUSIC_PLAYLIST.indexOf(MUSIC_TRACKS[2]));
   };
   film.tick();return film;
  }catch(e){console.error(e);MUSIC.film=null;musicFade();return null;}
@@ -5298,9 +5340,10 @@ const switchRow=(id,title,note,on)=>`<button class=setRow role=switch aria-check
 function settingsHtml(){
  const on=musicOn(),v=musicVolume();
  return `<div class="bx setBox" role=dialog aria-modal=true aria-label="Ustawienia"><h2>Ustawienia</h2>
- ${switchRow('music','Muzyka w tle','Trzy spokojne utwory na zmianę',on)}
+ ${switchRow('music','Muzyka w tle',MUSIC_PLAYLIST.length+' utworów na zmianę',on)}
  <label class="setVol ${on?'':'off'}"><span>Głośność muzyki <b>${v}%</b></span><input type=range min=5 max=100 step=5 value=${v} ${on?'':'disabled'}></label>
- ${on?'<button class="btn s" data-set=next>Następny utwór</button>':''}
+ ${on?`<div class=setTracks><select data-track aria-label="Wybierz utwór">${MUSIC_PLAYLIST.map((t,i)=>`<option value="${i}" ${MUSIC.track===i?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+ <button class="btn s" data-set=next aria-label="Następny utwór" title="Następny utwór"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 4v16l12-8zM17 4h3v16h-3z"/></svg></button></div>`:''}
  ${switchRow('crowd','Śpiew trybun','Twoja piosenka w wielkich meczach',soundOn())}
  <button class=btn data-set=close>Gotowe</button></div>`;
 }
@@ -5320,7 +5363,8 @@ function openSettings(){
   else if(id==='next')nextTrack();
   else if(id==='crowd'){setSound(!soundOn());if(!soundOn())hushSong();redo(id);}
  });
- el.addEventListener('input',e=>{writePref('-glosnosc',e.target.value);el.querySelector('.setVol b').textContent=e.target.value+'%';musicFade(.05);});
+ el.addEventListener('change',e=>{if(e.target.matches('[data-track]'))nextTrack(Number(e.target.value));});
+ el.addEventListener('input',e=>{if(e.target.type!=='range')return;writePref('-glosnosc',e.target.value);el.querySelector('.setVol b').textContent=e.target.value+'%';musicFade(.05);});
 }
 
 // ===== RANKING: czytelna lista =====

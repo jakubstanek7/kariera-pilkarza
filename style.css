@@ -942,6 +942,9 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .setVol{display:grid;gap:4px;padding:0 4px}.setVol span{display:flex;justify-content:space-between}.setVol.off{opacity:.45}
 .setVol input{width:100%;height:36px;padding:0;margin:0;border:0;background:none;accent-color:#b6ff6a}
 .setBox .btn{margin:0}
+.setTracks{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px}
+.setTracks .btn{display:grid;place-items:center;padding:0;min-height:44px}
+.setTracks select{min-width:0;color-scheme:dark}
 @media(prefers-reduced-motion:reduce){.setRow i,.setRow i::after{transition:none}}
 
 /* ===== Album zadań ===== */
