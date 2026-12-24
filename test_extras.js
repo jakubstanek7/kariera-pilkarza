@@ -264,7 +264,7 @@ assert.equal(person('Erling Haaland').number,9);
  settleStatue(G,r);assert.equal(r.statue,'Lech Poznań');r={y:2036};settleStatue(G,r);assert.equal(r.statue,undefined);
  assert.ok(statueCard().includes('Pomnik odsłonięty'));
  // Last dance: a window before the season at 45, one goal, then the career ends.
- G=newCareer('Taniec','ATT',{},{});G.p.age=44;G.p.veteranSkill='sta';assert.equal(overlay(),'');act('dance',{k:'numbers'});assert.equal(G.dance,undefined);
+ G=newCareer('Taniec','ATT',{},{});G.capsule={id:null};G.p.age=44;G.p.veteranSkill='sta';assert.equal(overlay(),'');act('dance',{k:'numbers'});assert.equal(G.dance,undefined);
  G.p.age=45;assert.ok(overlay().includes('data-a=dance'));act('play',{});assert.equal(G.phase,'hub');
  act('dance',{k:'numbers'});assert.equal(overlay(),'');assert.equal(preseasonChoice(),'');act('dance',{k:'title'});assert.equal(G.dance.id,'numbers');
  assert.ok(hub().includes('0 / 15'));
@@ -291,7 +291,7 @@ assert.equal(person('Erling Haaland').number,9);
  G=newCareer('Solo','ATT',{},{});G.p.age=30;G.S=runSeason(G);finishFlow(G);assert.equal(G.dduel,undefined);
  MP.ok=false;MP.wl=[];G=live;}
 // Interview: once a season, a final comes first, and one answer changes the number of fans.
-{const live=G,random=Math.random;G=newCareer('Wywiad','ATT',{},{});G.p.age=30;UI.celeb=[];UI.screen='game';UI.tab='game';
+{const live=G,random=Math.random;G=newCareer('Wywiad','ATT',{},{});G.capsule={id:null};G.p.age=30;UI.celeb=[];UI.screen='game';UI.tab='game';
  const match=(o={})=>({min:90,me:'A',opp:'<B>',gf:2,ga:1,label:'Kolejka 5',comp:'L',...o}),final=match({label:'Puchar Polski — Finał',comp:'C'});
  const open=(...ms)=>{UI.celeb=[];G.S={year:2026,m:ms};};
  Math.random=()=>0;

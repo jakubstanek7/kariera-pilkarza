@@ -1040,6 +1040,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
  markReturn(G,S);
  S.m.forEach(m=>setGoalTimes(m,m.comp==='N'&&S.myPL?S.myPL:S.myClubName||P.name,G.wcode,S.year));
  markDuels(G,S,room);
+ S.stars=starMatch(G,room);
  for(const m of S.m)if(finalPenalty(m)&&m.comp!=='N'){
   const eligible=m.finalLineup?.filter(h=>inPeak(room?.find(x=>x.name===h.name&&x.club===h.team)?.profile));
   if(eligible?.length){
@@ -1710,6 +1711,7 @@ function autoPick(G){const bonus={gwiazda:5,podstawowy:2,rotacja:-4,rezerwa:-12}
  G.offers.forEach((o,i)=>{const c=G.clubs[o.cid];const v=c.s0+bonus[o.role]+(o.stay?1.5:0)+(LGBY[c.lg].t>=9&&G.p.age>=17?0:0);if(v>bv){bv=v;bi=i;}});return bi;}
 function asstTip(G){if(G.asstUsed||!G.offers||G.offers.length<2)return null;const w={gwiazda:3,podstawowy:2,rotacja:1,rezerwa:0};let best=-1,bv=-1e9;G.offers.forEach((o,i)=>{if(o.stay)return;const c=G.clubs[o.cid],v=w[o.role]*3-Math.abs(c.s0-G.p.ovr)*.3+rand()*2;if(v>bv){bv=v;best=i;}});if(best<0)return null;G.asstUsed=true;G.offers[best].tip=true;return best;}
 function applyOffer(G,i){const o=G.offers[i];
+ const paid=signFee(G,o);
  if(o.signBonus){
   G.p.money+=o.signBonus;
   (G.scoutDeals??=[]).push({club:G.clubs[o.cid].name,y:G.year+1,bonus:o.signBonus});
@@ -1730,7 +1732,7 @@ function applyOffer(G,i){const o=G.offers[i];
  if(G.cid!==o.cid)delete G.captainClub;
  if(o.mega){G.megaSigned=true;G.deal={cid:o.cid,bonus:Math.round(o.sal*.5)};}
  if(o.lastCL)G.lastCLSigned=true;
- G.cid=o.cid;G.p.clubNum=G.p.clubNums?.[G.clubs[o.cid].name];G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';}
+ G.cid=o.cid;G.p.clubNum=G.p.clubNums?.[G.clubs[o.cid].name];G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';return paid;}
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 // Weights keep average careers level; strikers stay about 15 points ahead.
@@ -1833,6 +1835,126 @@ function settleStatue(G,sum){
  const s=statueProgress(G),t=s&&'Pomnik przed stadionem · '+s.club;
  if(!s?.done||G.cab.some(c=>c.t===t))return;
  G.cab.push({y:sum.y,t,i:'🗽'});sum.statue=s.club;
+}
+// ===== STADION TWOJEGO IMIENIA =====
+// Far beyond the statue. A club has one stadium, so the first legend keeps the name; the next one gets a stand.
+const ARENA_GOAL={seasons:11,m:380,titles:6};
+const arenaReady=x=>Object.entries(ARENA_GOAL).every(([k,goal])=>x[k]>=goal);
+const arenaScore=a=>a.m+a.titles*20;
+// Everyone who earned a stadium at this club, in the order the room agrees on.
+function arenaList(G,club){
+ const all=[{name:G.p.name,self:true,arenas:G.arenas},...(G.market||[])];
+ return all.flatMap(x=>(x.arenas||[]).filter(a=>a.club===club&&a.y<=G.year).map(a=>({...a,name:x.name,self:!!x.self})))
+  .sort((a,b)=>a.y-b.y||arenaScore(b)-arenaScore(a)||(a.name<b.name?-1:1));
+}
+const arenaOf=(G,club)=>arenaList(G,club)[0]||null;
+const arenaTitle=name=>String(name).trim().split(/\s+/).at(-1)+' Arena';
+function settleArena(G,sum){
+ const x=clubLegacies(G).find(x=>arenaReady(x)&&!(G.arenas||[]).some(a=>a.club===x.club));if(!x)return;
+ (G.arenas??=[]).push({club:x.club,y:sum.y,m:x.m,titles:x.titles});
+ const first=arenaOf(G,x.club),stand=!first.self;
+ G.cab.push({y:sum.y,t:(stand?'Trybuna Twojego imienia · ':'Stadion Twojego imienia · ')+x.club,i:'🏟️'});
+ sum.arena={club:x.club,m:x.m,seasons:x.seasons,titles:x.titles,stand,owner:first.name};
+}
+// ===== REKORD TRANSFEROWY =====
+const WORLD_RECORD={y:2017,name:'Neymar',to:'Paris Saint-Germain',fee:222e6};
+// Only a player with a running contract costs money. The market pays far above the value for the very best.
+function transferFee(G,o){
+ if(!o?.buy||o.stay||o.ct)return 0;
+ const p=G.p,to=G.clubs[o.cid].name,rnd=seeded(['kwota',G.wcode,p.name,G.year,to].join('|'));
+ const left=clamp((G.cy||2)-1,1,3),elite=clamp(p.ovr-84,0,14);
+ const k=(.75+.13*left)*(.92+rnd()*.26)*(1+elite*.38)*(o.mega?1.35:o.war?1.12+.04*(G.war?.round||0):1)*Math.pow(1.015,G.year-2026);
+ const fee=valOf(p)*k,step=fee>=1e7?1e6:fee>=1e6?1e5:1e3;return Math.max(1e3,Math.round(fee/step)*step);
+}
+// The record table of this world up to a season. The whole room reads the same fees and the same draw.
+function transferRecords(G,upTo=G.year){
+ const world=G.wcode||G.p.name+'|'+G.firstClub,list=[WORLD_RECORD];
+ const people=[{name:G.p.name,self:true,fees:G.fees},...(G.market||[])].flatMap(x=>(x.fees||[]).map(f=>({...f,name:x.name,self:!!x.self})));
+ for(let y=2026;y<=upTo;y++){
+  const rnd=seeded(['rynek',world,y].join('|')),top=list.at(-1);
+  // A fresh record is safe for a year, then somebody can always beat it.
+  if(rnd()<.14&&y>top.y+1){
+   const one=l=>l[Math.floor(rnd()*l.length)],n=NM[one(['EN','ES','DE','IT','FR','NL','PT'])];
+   list.push({y,name:one(n.f)+' '+one(n.l),to:one(TOP_CLUBS),fee:Math.round(top.fee*(1.02+rnd()*.06)/1e6)*1e6,ai:true});
+  }
+  people.filter(f=>f.y===y).sort((a,b)=>a.fee-b.fee||(a.name<b.name?-1:1)).forEach(f=>{if(f.fee>list.at(-1).fee)list.push(f);});
+ }
+ return list;
+}
+const beatsRecord=(G,o)=>{const fee=transferFee(G,o);return fee>=1e8&&fee>transferRecords(G,G.year+1).at(-1).fee;};
+function signFee(G,o){
+ const fee=transferFee(G,o);if(!fee)return null;
+ const old=transferRecords(G,G.year+1).at(-1),paid={y:G.year+1,fee,from:G.clubs[G.cid].name,to:G.clubs[o.cid].name},record=fee>=1e8&&fee>old.fee;
+ G.fees=[...(G.fees||[]),paid].sort((a,b)=>b.fee-a.fee).slice(0,12);
+ if(record){G.recordHeld={y:paid.y,fee};G.cab.push({y:paid.y,t:'Najdroższy piłkarz świata',i:'💶'});}
+ return {...paid,record,old};
+}
+// Tells once that somebody took the record away.
+function watchRecord(G,sum){
+ const held=G.recordHeld;if(!held)return null;
+ const now=transferRecords(G).at(-1);if(now.self)return null;
+ delete G.recordHeld;const lost={...now,mine:held.fee,years:Math.max(1,now.y-held.y)};
+ if(sum)sum.recordLost=lost;return lost;
+}
+// ===== MECZ GWIAZD POKOJU =====
+// Once in ten years the whole room plays in one team. Everybody works out the same match from the shared roster.
+const STAR_FIRST=2032;
+const starYear=y=>y>=STAR_FIRST&&(y-STAR_FIRST)%10===0;
+function starMatch(G,room){
+ if(!room||room.length<2||!starYear(G.year))return null;
+ const rnd=seeded([G.wcode,G.year,'gwiazdy'].join('|')),better=(a,b)=>b.ovr-a.ovr||(a.name<b.name?-1:1);
+ const people=[...room].sort((a,b)=>a.uid<b.uid?-1:1).sort(better).slice(0,16).map(x=>({name:x.name,uid:x.uid,pos:x.pos,ovr:x.ovr,...(x.self?{self:true}:{}),g:0,a:0}));
+ const names=new Set(people.map(x=>x.name)),world=G.stars.filter(s=>!names.has(s.name)).sort(better).map(({name,pos,ovr})=>({name,pos,ovr}));
+ // The list of world stars has no goalkeepers, so this one is drawn.
+ const from=seeded([G.wcode,G.year,'bramkarz świata'].join('|')),one=l=>l[Math.floor(from()*l.length)],nm=NM[one(['ES','DE','IT','FR','NL','PT'])];
+ const rivals=[{name:one(nm.f)+' '+one(nm.l),pos:'GK',ovr:88},...world.slice(0,10)];
+ const guests=world.filter(s=>!rivals.includes(s)).slice(0,Math.max(0,11-people.length)).map(s=>({...s,guest:true,g:0,a:0})),team=[...people,...guests];
+ const level=l=>l.reduce((n,x)=>n+x.ovr,0)/Math.max(1,l.length),diff=level(team)-level(rivals);
+ const draw=l=>{const stop=Math.exp(-l);let k=0,v=rnd();while(v>stop&&k<7){k++;v*=rnd();}return k;};
+ let gf=draw(clamp(3.3+diff*.09,1.5,4.8)),ga=draw(clamp(2.7-diff*.09,1.3,4.6)),last=null;
+ // There is no draw in this match: the last minute decides.
+ if(gf===ga){last=rnd()<clamp(.55+diff*.02,.25,.75);last?gf++:ga++;}
+ const choose=(list,w)=>{let v=rnd()*list.reduce((n,x)=>n+w(x),0);for(const x of list)if((v-=w(x))<=0)return x;return list.at(-1);};
+ const shoot=x=>({ATT:5,MID:2.8,DEF:1.2,GK:.08}[x.pos]||1)*(x.guest?.3:1),pass=x=>({ATT:2.2,MID:4,DEF:1.4,GK:.2}[x.pos]||1)*(x.guest?.4:1);
+ const used=new Set(last===null?[]:[90]),minute=()=>{let m;do m=2+Math.floor(rnd()*87);while(used.has(m));used.add(m);return m;};
+ const goals=[];
+ for(let i=0;i<gf+ga;i++){
+  const us=i<gf,min=last!==null&&i===(last?gf-1:gf+ga-1)?90:minute();
+  if(!us){goals.push({min,us,who:choose(rivals,shoot).name});continue;}
+  const who=choose(team,shoot),as=rnd()<.7?choose(team.filter(x=>x!==who),pass):null;who.g++;if(as)as.a++;
+  goals.push({min,us,who:who.name,...(as?{as:as.name}:{})});
+ }
+ goals.sort((a,b)=>a.min-b.min);
+ for(const x of people)x.r=+clamp(6.1+rnd()*1.1+x.g*.9+x.a*.55+(gf>ga?.4:0)+(x.pos==='GK'||x.pos==='DEF'?Math.max(0,3-ga)*.4:0),5.5,10).toFixed(1);
+ const best=[...people].sort((a,b)=>b.r-a.r||better(a,b))[0].name;
+ return {y:G.year,gf,ga,won:gf>ga,people,guests:guests.map(x=>x.name),rivals:rivals.map(({name,pos})=>({name,pos})),goals,best};
+}
+// A celebration, not a league match: it brings fans and a photo, but no goals in the career table.
+function settleStars(G,S,sum){
+ const s=S.stars;if(!s)return;
+ sum.stars={...s,fans:fanChange(G.p,Math.max(s.won?5000:2500,(G.p.fans||0)*(s.won?.05:.025)))};
+ if(s.won)G.cab.push({y:s.y,t:'Mecz gwiazd pokoju',i:'🌟'});
+}
+// ===== KAPSUŁA CZASU =====
+// One dream buried in the first season and dug up after the last one.
+const DREAMS={
+ gold:{icon:'🌟',name:'Złota Piłka',wish:'Chcę zostać najlepszym piłkarzem świata.',find:G=>G.cab.find(x=>x.t==='ZŁOTA PIŁKA')},
+ cl:{icon:'🏆',name:'Liga Mistrzów',wish:'Chcę podnieść ten najważniejszy puchar.',find:G=>G.cab.find(x=>x.t==='Liga Mistrzów')},
+ world:{icon:'🌍',name:'Mistrz świata z Polską',wish:'Chcę, żeby cała Polska nie spała tej nocy.',find:G=>G.cab.find(x=>/^Mistrzostwa Świata.*mistrzostwo/.test(x.t))},
+ record:{icon:'💶',name:'Najdroższy piłkarz świata',wish:'Chcę kosztować więcej niż ktokolwiek przede mną.',find:G=>G.cab.find(x=>x.t==='Najdroższy piłkarz świata')},
+ legend:{icon:'🗽',name:'Pomnik przed stadionem',wish:'Chcę zostać legendą jednego klubu.',find:G=>G.cab.find(x=>/^Pomnik przed stadionem/.test(x.t))},
+ home:{icon:'❤️',name:'Powrót do domu',wish:'Chcę wyjechać w świat i skończyć tam, gdzie zaczynam.',find:G=>{const home=rootsClub(G)?.name,last=G.hist.at(-1);return last&&last.club===home&&G.hist.some(h=>h.club!==home&&!/ U17$/.test(h.club))?last:null;}},
+ friend:{icon:'🤝',name:'Puchar z kumplem',wish:'Chcę wygrać puchar w jednej drużynie z kimś z pokoju.',when:G=>!!G.wcode,find:G=>(G.teamPhotos||[]).find(x=>!x.stars)}
+};
+const dreamList=G=>Object.entries(DREAMS).filter(([,d])=>!d.when||d.when(G));
+const capsuleOpen=G=>G.phase==='hub'&&!G.hist.length&&!G.capsule;
+function buryCapsule(G,id){
+ if(!capsuleOpen(G)||(id&&!dreamList(G).some(([k])=>k===id)))return false;
+ G.capsule={id:id||null,y:G.year,club:G.clubs[G.cid].name,age:G.p.age};return true;
+}
+function capsuleResult(G){
+ const c=G.capsule,d=c?.id&&DREAMS[c.id];if(!d)return null;
+ const hit=d.find(G);return {...c,icon:d.icon,name:d.name,wish:d.wish,won:!!hit,when:hit?.y??null};
 }
 // ===== OSTATNI TANIEC =====
 // The career normally ends at 45. This is one extra season with a single goal.
@@ -2267,7 +2389,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);

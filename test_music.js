@@ -6,10 +6,10 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 vm.runInContext(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
-const played=[],param=()=>({value:0,setTargetAtTime(v,t){assert.ok(Number.isFinite(v)&&t>=0);}});
-const node=()=>({connect(){},disconnect(){},gain:param(),threshold:param(),ratio:param(),attack:param(),release:param(),delayTime:param(),playbackRate:param(),start(t){played.push([t,this.buffer]);},stop(t){assert.ok(t>played.at(-1)[0]);}});
+const played=[],ramp=(v,t)=>assert.ok(Number.isFinite(v)&&v>=0&&t>=0),param=()=>({value:0,setTargetAtTime:ramp,setValueAtTime:ramp,linearRampToValueAtTime:ramp,exponentialRampToValueAtTime(v,t){ramp(v,t);assert.ok(v>0);}});
+const node=()=>({connect(){},disconnect(){},gain:param(),threshold:param(),ratio:param(),attack:param(),release:param(),delayTime:param(),playbackRate:param(),frequency:param(),Q:param(),detune:param(),start(t){played.push([t,this.buffer]);},stop(t){assert.ok(t>played.at(-1)[0]);}});
 const fake={sampleRate:8000,currentTime:0,createBuffer:(c,n,rate)=>{const d=new Float32Array(n);return {d,rate,getChannelData:()=>d};}};
-for(const k of ['Gain','DynamicsCompressor','Convolver','ChannelMerger','Delay','BufferSource'])fake['create'+k]=node;
+for(const k of ['Gain','DynamicsCompressor','Convolver','ChannelMerger','Delay','BufferSource','Oscillator','BiquadFilter'])fake['create'+k]=node;
 const rig=musicRig(fake);
 for(const T of MUSIC_TRACKS){
  assert.equal(T.chords.length,8);
@@ -22,13 +22,32 @@ for(const T of MUSIC_TRACKS){
   assert.ok(played.slice(from).every(([at])=>at>=t&&at<t+len));t+=len;}
  assert.ok(t>90&&t<150);
 }
-for(const [id,b] of SAMPLES){let peak=0;for(const v of b.d){assert.ok(Number.isFinite(v),id);peak=Math.max(peak,Math.abs(v));}assert.ok(peak>.05&&peak<1.5,id+' '+peak);assert.ok(Math.abs(b.d[0])<.05&&Math.abs(b.d.at(-1))<.02,id);}
+// The film piece: any career length, always the same ending, nothing rubbing against the chord.
+const clash=(notes,chord,from,to)=>notes.some(([slot,,midi])=>slot>=from&&slot<to&&chord.some(c=>((midi-c)%12+12)%12===1));
+for(const b of [...FILM_ROAD,...FILM_FINALE]){assert.equal(b.m.trim().split(' ').length,8);const notes=melodyBar(b.m);assert.ok(!clash(notes,b.c,0,b.d?4:8)&&!(b.d&&clash(notes,b.d,4,8)),b.m);}
+const hall=filmRig(fake);
+for(let n=1;n<=12;n++){const score=filmScore(n);assert.equal(score.bars.length,n+8);assert.ok(Math.abs(score.finale-(n+1)*FILM_BAR)<1e-9);assert.ok(score.end-score.last>5&&score.end<62);
+ score.bars.forEach(b=>{const from=played.length;playFilmBar(hall,b,b.t+1);assert.ok(played.length>from+5);assert.ok(played.slice(from).every(([at])=>at>=b.t+1&&at<b.t+1+b.len));});}
+for(const [id,b] of SAMPLES){let peak=0;for(const v of b.d){assert.ok(Number.isFinite(v),id);peak=Math.max(peak,Math.abs(v));}assert.ok(peak>.05&&peak<1.5,id+' '+peak);if(!id.startsWith('sekcja'))assert.ok(Math.abs(b.d[0])<.05&&Math.abs(b.d.at(-1))<.02,id);}
 assert.ok(musicOn());assert.equal(musicVolume(),50);assert.ok(musicLevel()>.2&&musicLevel()<.5);
-SOUND.out={};assert.equal(musicLevel(),0);SOUND.out=null;
+SOUND.out={};assert.equal(musicLevel(),0);SOUND.out=null;MUSIC.film={};assert.equal(musicLevel(),0);MUSIC.film=null;
 writePref('-glosnosc',80);assert.equal(musicVolume(),80);writePref('-glosnosc','zepsute');assert.equal(musicVolume(),50);
 writePref('-muzyka',0);assert.ok(!musicOn());assert.equal(musicLevel(),0);assert.ok(soundOn());
 assert.match(settingsHtml(),/aria-checked=false data-set=music/);assert.doesNotMatch(settingsHtml(),/data-set=next/);
 UI.screen='home';UI.tab='game';assert.ok(!gearButton());UI.screen='game';G={phase:'hub'};assert.ok(gearButton());UI.sub='shop';assert.ok(!gearButton());UI.sub=null;UI.tab='table';assert.ok(!gearButton());UI.tab='game';G.phase='playing';assert.ok(!gearButton());G=null;
-startMusic();stopMusic();
+startMusic();stopMusic();assert.equal(startFilmMusic(filmScore(3),[]),null);
+// Three Golden Balls are three separate trophies in the film; the greatest one lands on the last chord.
+G=newCareer('Jan','ATT',{},{});G.hist=[['Lech',3],['Real Madryt',6]].flatMap(([club,n],k)=>Array.from({length:n},(_,i)=>({y:2026+k*3+i,club,m:30,g:20,a:3,rt:7,ovr:80})));
+G.cab=[...[2030,2031,2033].map(y=>({y,t:'ZŁOTA PIŁKA',i:'🌟'})),{y:2027,t:'Puchar Polski',i:'🏆'}];retire(G);
+let film=filmStory();const balls=film.cups.filter(c=>c.t==='ZŁOTA PIŁKA');assert.equal(film.cups.length,4);assert.deepEqual([...balls.map(c=>c.y)].sort().join(),'2030,2031,2033');
+assert.equal(film.cups.filter(c=>c.rollLong===99)[0],balls[0]);assert.ok(Math.abs(balls[0].roll-film.score.last)<.5);assert.equal(film.bells.length,8);
+for(const n of [0,35,60]){G.cab=Array.from({length:n},(_,i)=>({y:2026+i%9,t:'Puchar '+i%5,i:'🏆'}));film=filmStory();assert.equal(film.cups.length,Math.min(40,n));
+ assert.ok(film.chapters.every((c,i)=>Math.abs(film.score.bars.find(b=>Math.abs(b.t-c.at)<1e-6)?.t-c.at)<1e-6));assert.ok(film.cups.every(c=>c.at>=film.chapters[0].at&&c.at<film.finale));assert.ok(film.bells.every((b,i,all)=>Number.isFinite(b.midi)&&(!i||b.t>=all[i-1].t)));}
+// Offers from the three Champions League favourites stand out and come first; your own club never does.
+G=newCareer('Jan','ATT',{},{});G.phase='offers';const fav=clFavourites(euroPools(G));assert.equal(fav.length,3);
+const plain=G.clubs.find(c=>!fav.includes(c.id)&&c.id!==G.cid&&c.lg!=='u17'),offer=cid=>({cid,role:'gwiazda',sal:1e6,yrs:2});
+G.offers=[{...offer(G.cid),stay:true},offer(plain.id),offer(fav[1])];const page=offScr();
+assert.equal(page.split('favOffer').length-1,1);assert.ok(page.indexOf('Faworyt Ligi Mistrzów')<page.indexOf('data-i=0')&&page.includes('Drugi najsilniejszy klub'));assert.ok(page.indexOf('data-i=2')<page.indexOf('data-i=0'));
+G.offers=[{...offer(fav[0]),stay:true}];assert.ok(!offScr().includes('favOffer'));
 `,ctx);
 console.log('Background music and settings OK');

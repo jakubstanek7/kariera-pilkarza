@@ -60,7 +60,7 @@ const wait=async()=>{for(let i=0;i<40;i++)await tick();};
  const after=client(r.db,'Kuba'),no=client(r.db,'Tola');join(after,c('G.p.num'),'GK');join(no,d('G.p.num'),'GK');await wait();
  assert.equal(after('G.p.num'),c('G.p.num'));assert.equal(no('UI.screen'),'create');
  // A number retired by a club: another one there, the own number back after leaving.
- a(`G.phase='hub';UI.screen='game';UI.tab='game';UI.sub=null;UI.celeb=[];MP.finished=[];MP.wl=[{uid:'x',name:'Zenek',pos:'ATT',num:19,own:21}];MP.results=[{uid:'stary',name:'Legenda',shirt:{club:clubOf().name,number:ownNumber(G.p)}}]`);
+ a(`G.capsule={id:null};G.phase='hub';UI.screen='game';UI.tab='game';UI.sub=null;UI.celeb=[];MP.finished=[];MP.wl=[{uid:'x',name:'Zenek',pos:'ATT',num:19,own:21}];MP.results=[{uid:'stary',name:'Legenda',shirt:{club:clubOf().name,number:ownNumber(G.p)}}]`);
  assert.ok(a('overlay()').includes('jest zastrzeżony'));
  const mine=a('ownNumber(G.p)');
  for(const bad of [mine,19,21]){await a(`takeClubNumber(${bad})`);assert.equal(a('shirtNumber(G.p)'),mine);}

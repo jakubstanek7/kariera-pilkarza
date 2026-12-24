@@ -822,6 +822,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .offerNote{color:#ffd97f;font-weight:700}
 .haggle{display:grid;gap:8px;margin:10px 0}.haggle button{padding:12px 14px;border:1px solid #7a6130;border-radius:14px;background:#231f1c;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.haggle button:hover{background:#33291d}.haggle b{display:block;color:#ffd97f}.haggle small{color:#d6cfc2;font-size:13px}
 .warCard,.of.warOffer{border-color:#e0813a}
+/* An offer from a Champions League favourite: floodlit night, silver and gold */
+.card.of.favOffer{position:relative;overflow:hidden;border:2px solid #e8c66a;background:radial-gradient(ellipse at 14% 0,#3d63d6 0,transparent 52%),radial-gradient(circle at 82% 12%,#ffffff 0 1px,transparent 1.6px),radial-gradient(circle at 63% 7%,#cfe0ff 0 1.2px,transparent 1.8px),radial-gradient(circle at 93% 24%,#ffffff 0 1px,transparent 1.6px),radial-gradient(circle at 71% 19%,#cfe0ff 0 .8px,transparent 1.4px),linear-gradient(170deg,#142a78,#0a1440 55%,#070d28);box-shadow:0 0 0 1px #0a1440,0 10px 34px #3d63d666}
+.favHead{display:flex;align-items:center;gap:14px;margin:-2px 0 14px;padding-bottom:12px;border-bottom:1px solid #e8c66a55}
+.favHead .trophy{flex:none;width:74px;height:79px;filter:drop-shadow(0 4px 14px #9db8ff99)}
+.favHead b,.favHead span{display:block}
+.favHead b{margin:1px 0 3px;font-size:23px;line-height:1.08;font-weight:900;color:#ffe39a}
+.favHead span{font-size:13px;color:#dbe5ff}
+.favOffer .mut{color:#b9c6ea}
+.favOffer:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,#ffffff2e 50%,transparent 58%) no-repeat;transform:translateX(-100%);animation:favShine 1.5s .35s ease-out both}
+@keyframes favShine{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.favOffer:after{animation:none}}
+.feeBanner{display:flex;align-items:center;gap:13px;margin:0 0 14px;padding:12px 14px;border-radius:13px;background:linear-gradient(100deg,#ffe39a,#f2b431 55%,#ffd76a);color:#2b1c04}
+.feeBanner i{font-size:32px;font-style:normal;animation:feeHover 1.6s ease-in-out infinite}.feeBanner b,.feeBanner span{display:block}.feeBanner b{font-size:18px;line-height:1.15}.feeBanner span{font-size:14px;line-height:1.35}
+@keyframes feeHover{50%{transform:translateY(-5px) rotate(-4deg)}}@media(prefers-reduced-motion:reduce){.feeBanner i{animation:none}}
+.feeTop{display:flex;align-items:center;gap:16px}.feeTop>b{font-size:30px;font-weight:900;color:#ffd97f;white-space:nowrap}.feeTop strong,.feeTop span{display:block}.feeTop span{color:var(--mu);font-size:14px}
+.feeCard ol{list-style:none;margin:12px 0 0;padding:0}.feeCard li{display:grid;grid-template-columns:46px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--ln);color:var(--mu)}.feeCard li b{color:var(--tx);overflow-wrap:anywhere}.feeCard li.mine b{color:#ffd97f}
+.ground{margin:6px 0;color:#ffe3a0}.groundTag{display:block;color:#ffd97f;font-size:12.5px}.lt small{display:block;margin-top:2px;color:#ffd97f;font-size:13px;letter-spacing:0;text-transform:none}
+.capsulePic{flex:none;display:block;width:74px}.capsulePic svg{display:block;width:100%;height:auto}.capsuleBox .capsulePic{width:112px;margin:-6px auto 4px}
+.capsuleCard{display:flex;align-items:center;gap:16px}.capsuleCard h3{margin:0 0 4px;font-size:18px;letter-spacing:0;text-transform:none;color:var(--tx)}.capsuleCard p{margin:4px 0 0}.capsuleCard blockquote{margin:0 0 8px;font-style:italic;color:#e8dcc0}.capsuleCard.won{border:1px solid #d9a63e}.capsuleCard.won b{color:#ffd97f}.capsuleBtn .capsulePic{width:58px}
 .soldList{list-style:none;margin:10px 0;padding:0;font-size:15px;line-height:1.7}
 .fallPage h2{font-size:clamp(27px,8.5vw,38px);line-height:1.08}
 .sceneBox.entrance canvas{height:min(58vh,480px)}
