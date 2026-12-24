@@ -1905,6 +1905,46 @@ function nameThePlayer(G,sum){
  const key=leadingSkill(p),list=(p.pos==='GK'&&GK_NICKNAMES[key])||NICKNAMES[key];
  p.nick=list[Math.floor(seeded('przydomek|'+p.name+'|'+key)()*list.length)];sum.nick=p.nick;
 }
+// ===== PIOSENKA TRYBUN =====
+// One couplet for every nickname, one for the position, then the refrain. Lines keep 7 or 8 syllables, so any tune fits.
+const NICK_SONGS={
+ Torpeda:['Kiedy płynie nam Torpeda,','nikt zatrzymać jej się nie da!'],Kat:['Idzie nasz Kat, drży cały świat,','piękne gole strzela od lat!'],
+ Armata:['Gdy wypali ta Armata,','piłka siatkę wnet rozplata!'],Snajper:['Snajper mierzy, Snajper strzela,','u nas co dzień jest niedziela!'],
+ Profesor:['Nasz Profesor lekcję daje,','kto się spóźni, ten zostaje!'],Kompas:['Kompas zawsze drogę wskaże,','piłka leci tam, gdzie każe!'],
+ Architekt:['Architekt rysuje plany,','mur rywala rozebrany!'],Maestro:['Gra Maestro, gra muzyka,','rywal z piłką się potyka!'],
+ Magik:['Magik piłkę w nogach chowa,','aż obrońcę boli głowa!'],'Wąż':['Wije się nasz Wąż po trawie,','jest już w bramce, albo prawie!'],
+ Duch:['Duch przenika przez obronę,','światła w bramce już zgaszone!'],Czarodziej:['Nasz Czarodziej znów czaruje,','w samo okno adresuje!'],
+ Szeryf:['Szeryf pilnuje porządku','od samego już początku!'],Zamek:['Zamek zamknął pole karne,','wasze szanse bardzo marne!'],
+ 'Skała':['Stoi Skała, ani drgnie,','kto uderzy, ten to wie!'],Bastion:['Stoi Bastion, stoi twardo,','patrzy na rywali hardo!'],
+ 'Błyskawica':['Kto tak pędzi? Błyskawica!','Cały stadion się zachwyca!'],Ekspres:['Jedzie Ekspres, nie hamuje,','kto na torach, ten żałuje!'],
+ Rakieta:['Trzy, dwa, jeden, start Rakiety!','Dla rywali żal, niestety!'],Wicher:['Wicher wieje po murawie,','leży rywal już na trawie!'],
+ 'Czołg':['Jedzie Czołg i nic nie słyszy,','obce trybuny uciszy!'],Taran:['Idzie Taran, bramy trzeszczą,','obce ławki z lękiem wrzeszczą!'],
+ Gladiator:['Nasz Gladiator na arenie,','zaraz będzie przedstawienie!'],'Niedźwiedź':['Niedźwiedź z gawry już wychodzi,','kto go budzi, sobie szkodzi!'],
+ Turbina:['Nie przestaje grać Turbina,','dla niej mecz się wciąż zaczyna!'],Silnik:['Silnik pali, Silnik chodzi,','dogrywka mu nie zaszkodzi!'],
+ Maszyna:['Nie zacina się Maszyna,','w setnej minucie zaczyna!'],Metronom:['Tik-tak, tik-tak, gra Metronom,','piłka chodzi naszą stroną!'],
+ Kot:['Nasz Kot sięga w każdy róg,','nikt pokonać go nie mógł!'],'Pajęczyna':['W naszej bramce Pajęczyna,','każdą piłkę w locie trzyma!'],
+ Refleks:['Refleks stoi, Refleks broni,','każda piłka w jego dłoni!'],Pantera:['Do okienka mknie Pantera,','wszystkie gole wam odbiera!'],
+ Magnes:['Magnes piłki wciąż przyciąga,','żadna bramki nie osiąga!'],Klej:['Łapie Klej i nie oddaje,','piłka w rękach mu zostaje!'],
+ Sejf:['Nasz Sejf zamknął się na cztery,','nie pomogą tu bajery!'],'Imadło':['Kiedy złapie to Imadło,','już po strzale, już przepadło!'],
+ Latarnia:['Świeci w bramce nam Latarnia,','każdą piłkę wnet ogarnia!'],'Strażnik':['Strażnik nie śpi, Strażnik czuwa,','każdy strzał na bok odsuwa!'],
+ Forteca:['Nie do wzięcia ta Forteca,','gola nikt tu nie obieca!']};
+const POSITION_SONGS={
+ ATT:[['Jeszcze jeden, jeszcze dwa,','cały stadion gola ma!'],['Podaj piłkę, zrobi resztę,','a my chcemy jeszcze, jeszcze!'],['Jeśli nie lewą, to prawą,','każdy mecz jest tu zabawą!']],
+ MID:[['Jedno podanie i już,','za obroną tylko kurz!'],['Daj mu metr i daj mu czas,','zaraz gol ucieszy nas!'],['Piłka klei się do nogi,','nie zna strachu, nie zna trwogi!']],
+ DEF:[['Tędy nie ma żadnej drogi,','zabieramy wam spod nogi!'],['Możesz biegać cały mecz,','piłka zaraz będzie precz!'],['Wślizg czyściutki, piłka nasza,','kto się pcha, tego wyprasza!']],
+ GK:[['Strzelaj z bliska, strzelaj z dali,','i tak wszystko nam ocali!'],['Zero z tyłu, radość w nas,','śpiewa cały sektor wraz!'],['Możesz kopać i do rana,','bramka już zamurowana!']]};
+// Once in a career, after a season the fans will remember.
+function settleSong(G,S,sum){
+ const p=G.p;if(G.song||!NICK_SONGS[p.nick]||S.st.m<20)return;
+ if(!(sum.triple||sum.night||sum.form?.kind==='super'||sum.form?.kind==='historic'||S.st.rn&&plainAvg(S.st)>=GREAT_AVG[p.pos]-(p.pos==='ATT'?.24:.12)))return;
+ const r=seeded('przyśpiewka|'+p.name+'|'+p.nick);
+ G.song=sum.song={y:S.year,club:sum.club,nick:p.nick,pos:p.pos,v:Math.floor(r()*3),tune:Math.floor(r()*3)};
+}
+const songLines=s=>[...NICK_SONGS[s.nick],...POSITION_SONGS[s.pos][s.v],'Ole, ole, ole, ole!',s.nick+'! '+s.nick+'! Hej, hej, hej!'];
+// Where each syllable starts: "i" before another vowel only softens the consonant.
+function syllables(line){
+ const at=[];line.replace(/[aeiouyąęó]/gi,(v,i)=>{if(!(/i/i.test(v)&&/[aeouyąęó]/i.test(line[i+1]||'')))at.push([i,v.toLowerCase()]);return v;});return at;
+}
 const withNick=(name,nick)=>{if(!nick)return name;const w=name.trim().split(/\s+/);return w.length<2?name+' „'+nick+'”':[w[0],'„'+nick+'”',...w.slice(1)].join(' ');};
 const MILESTONES={m:[[500,600,700,800,900,1000],'mecz'],g:[[300,400,500,600,700,800,900,1000],'gol'],a:[[300,400,500,600],'asysta'],cs:[[200,300,400,500],'czyste konto']};
 // Prime only, truly rare numbers, and at most one a season.
@@ -2227,7 +2267,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
