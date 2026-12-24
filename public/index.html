@@ -776,7 +776,8 @@ canvas.galaStage{display:block;width:100%;height:min(56vh,540px);margin:8px 0 0;
 .xiField i u{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#ffdf91;color:#372307;font-size:12px;text-decoration:none}
 
 /* Album kariery */
-.albumRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:6px 0 12px}
+.momentRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;margin:6px 0 12px}
+@media(max-width:520px){.momentRow .polaroid:last-child:nth-child(odd){grid-column:1/-1}}
 .polaroid{margin:4px auto;max-width:270px;width:100%;background:#fbf9f2;color:#1f1d18;padding:9px 9px 12px;border-radius:3px;box-shadow:0 8px 20px #0006;transform:rotate(var(--tilt))}
 .polaroid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .polaroid figcaption{display:grid;gap:2px;padding-top:9px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
@@ -963,6 +964,12 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .albumRow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;margin:10px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:18px;background:#13212f;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .albumIcon{font-size:30px;line-height:1}.albumRow b,.albumRow small{display:block}.albumRow small{color:var(--mu);font-size:13px;margin:2px 0 7px}.albumRow strong{font-variant-numeric:tabular-nums;color:#ffda8b}
 .albumTop{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-bottom:8px}.albumTop .btn{margin:0;width:auto}.albumTop h2{margin:0;text-align:center}.albumTop strong{color:#ffda8b;font-size:18px;font-variant-numeric:tabular-nums}
+.albumLink{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;min-height:60px;margin:10px 0;padding:10px 14px;border:1px solid var(--ln);border-radius:16px;background:#0a1826;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.albumLink i{font-style:normal;font-size:22px}.albumLink b,.albumLink small{display:block}.albumLink small{color:var(--mu);font-size:13px;line-height:1.35;margin-top:2px}.albumLink strong{color:#ffda8b;font-size:14px}.albumLink.on i{color:#8ff0bf}
+.albumBox{display:grid;gap:12px}.albumBox h2,.albumBox p,.albumBox .btn{margin:0}.albumBox p{line-height:1.45}.albumBox label{font-weight:700;margin-top:6px}
+.albumJoin{display:grid;grid-template-columns:1fr auto;gap:8px}.albumJoin input{min-width:0;text-transform:uppercase;letter-spacing:.06em}.albumJoin .btn{width:auto}
+.albumCode{padding:12px;border:1px dashed #d9a63e;border-radius:12px;text-align:center;font-size:24px;letter-spacing:.08em;color:#ffda8b;user-select:all}.albumBox .albumNote{color:#8ff0bf;font-weight:700}.albumNote:empty{display:none}
+.albumSum{display:flex;justify-content:center;align-items:center;gap:12px;text-align:center}.albumSum b{display:block;font-size:30px;line-height:1.1}.albumSum small{color:var(--mu);font-size:13px}.albumSum i{font-style:normal;color:var(--mu);font-size:22px}.albumSum .sum b{color:#ffda8b}
 .near{margin:14px 0}.near h3{text-transform:none;letter-spacing:0;color:#fff;font-size:16px}
 .near button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;padding:7px 12px 7px 7px;margin-top:6px;border:0;border-radius:12px;background:#13212f;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .near img{width:46px;height:52px;object-fit:cover;border-radius:7px}.near b{display:block;margin-bottom:6px}.near strong{font-variant-numeric:tabular-nums;font-size:14px}
@@ -4996,7 +5003,7 @@ function momentAlbum(){
  const crowns=(G.triples||[]).slice(-3).reverse().map((s,i)=>triplePage(s,i%2?-1:1)).join('');
  const finals=(G.roomFinals||[]).slice(-4).reverse().map((f,i)=>finalPage(f,i%2?1:-1)).join('');
  const gold=(G.goldShots||[]).slice(-4).reverse().map((s,i)=>goldPhoto(s,i%2?1.5:-1.5)).join('');
- return list.length||team||nights.length||gold||crowns||finals?`<section class="card album"><h3>📸 Album kariery</h3>${crowns}${gold}${finals}${nights.map((n,i)=>momentPhoto('night',n,i?1.5:-1.5)).join('')}<div class=albumRow>${list.map(([id],i)=>momentPhoto(id,G.moments[id],[-2,1.5,-1][i])).join('')}</div>
+ return list.length||team||nights.length||gold||crowns||finals?`<section class="card album"><h3>📸 Album kariery</h3>${crowns}${gold}${finals}${nights.map((n,i)=>momentPhoto('night',n,i?1.5:-1.5)).join('')}<div class=momentRow>${list.map(([id],i)=>momentPhoto(id,G.moments[id],[-2,1.5,-1][i])).join('')}</div>
  ${team}<p class=mut>Najlepszy mecz młodości (do 27 lat), prime (28–33) i weterana (od 34). Lepszy występ podmienia zdjęcie.</p></section>`:'';
 }
 function rankScr(){
@@ -5249,7 +5256,8 @@ function act(a,d,el){
  UI.quit=a==='quit';
  switch(a){
  case'settings':openSettings();return;
- case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;break;
+ case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
+ case'albumlink':openAlbumLink();return;
  case'taskback':UI.screen=UI.tasksFrom==='game'&&G?.p?'game':'home';break;
  case'albumpage':UI.page=d.k;break;
  case'sticker':openSticker(d.k);return;
@@ -6174,7 +6182,8 @@ function migrateTasks(){
  }catch(e){}
 }
 const tGet=()=>{try{return JSON.parse(localStorage.getItem(KEY+'-tasks-v'+TASK_VERSION)||'{}');}catch(e){return{};}};
-const tSet=o=>{try{localStorage.setItem(KEY+'-tasks-v'+TASK_VERSION,JSON.stringify(o));}catch(e){}};
+const tStore=o=>{try{localStorage.setItem(KEY+'-tasks-v'+TASK_VERSION,JSON.stringify(o));}catch(e){}};
+const tSet=o=>{tStore(o);syncAlbum();};
 const taskDone=(t,c)=>t.p?t.p(c)>=t.goal:t.ok(c);
 const careerCtx=game=>{const from=game.taskFrom||0;return {G:game,P:game.p,pos:game.p.pos,hist:(game.hist||[]).filter(h=>h.y>=from&&h.m>0),cab:(game.cab||[]).filter(x=>x.y>=from)};};
 // Everything a season has earned goes into one pack of stickers, opened once.
@@ -6323,6 +6332,7 @@ function tasksScr(){
  const all=tGet(),n=albumCount(all),near=nearTasks(),page=PAGES.find(p=>p.id===UI.page)||PAGES[0],have=page.tasks.filter(t=>all[t.id]).length,full=have===page.tasks.length;
  return `<div class=albumTop><button class="btn s sm" data-a=taskback>‹ Wróć</button><h2>Album zadań</h2><strong>${n}/${TASKS.length}</strong></div>${meter(n,TASKS.length)}
  ${dailyCard()}
+ ${albumLinkRow()}
  ${near.length?`<section class=near><h3>Najbliżej Ciebie</h3>${near.map(({t,now})=>`<button data-a=sticker data-k=${t.id}><img src="${stickerArt(t,null)}" alt=""><span><b>${esc(t.t)}</b>${meter(now,t.goal)}</span><strong>${now}/${t.goal}</strong></button>`).join('')}</section>`:''}
  <div class=albumTabs role=tablist aria-label="Strony albumu">${PAGES.map(p=>{const k=p.tasks.filter(t=>all[t.id]).length;return `<button role=tab aria-selected=${p===page} aria-label="${p.name}: ${k} z ${p.tasks.length}" data-a=albumpage data-k=${p.id} class="${k===p.tasks.length?'full':''}"><i>${p.icon}</i><small>${k}/${p.tasks.length}</small></button>`;}).join('')}</div>
  <section class="albumPage ${full?'full':''}"><header><h3>${page.name}</h3><span>${full?'Komplet!':`${have} z ${page.tasks.length}`}</span></header>${page.id==='ekipa'?'<p>Te naklejki zdobędziesz tylko w pokoju ze znajomymi.</p>':''}<div class=stkGrid>${page.tasks.map(t=>stickerHtml(t,all)).join('')}</div></section>`;
@@ -6339,6 +6349,127 @@ function packWindow(c){
  return `<div class=ov data-keep="${id}"><div class="bx packBox">${n?`<h2>${one?'Nowa naklejka!':`Nowe naklejki: ${n}`}</h2><div class="packStage ${one?'one':''}">${list.slice(0,6).map((t,i)=>`<div class=packCard style="--i:${i}">${stickerHtml(t,all,'div')}</div>`).join('')}<div class=foil aria-hidden=true><i></i><u><b>ALBUM</b><small>zadań</small></u></div></div>${n>6?`<p>i jeszcze ${n-6} w albumie</p>`:''}${one?`<p>${esc(one.l)}</p>`:''}`:'<h2>Zadanie dnia zaliczone!</h2>'}
  ${c.day?`<p class=packDay>⭐ ${n?'Zadanie dnia: ':''}<b>${esc(c.day)}</b>${c.streak>1?` · seria: ${days(c.streak)}`:''}</p>`:''}${c.full.map(p=>`<p class=packDay>Komplet na stronie „${esc(p)}”!</p>`).join('')}
  <button class=btn data-a=cel>${n?'Wklej do albumu':'Super!'}</button></div></div>`;
+}
+
+// ===== JEDEN ALBUM W KILKU PRZEGLĄDARKACH =====
+// A page cannot read what another browser on the same device has saved. Browsers are
+// joined once with a private code and from then on share one album kept online.
+const ALBUM_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const ALBUM={busy:false,again:false,failed:false};
+function cleanAlbumCode(text){
+ const s=String(text||''),link=s.match(/[?&]album=([^&#\s]+)/i),code=(link?link[1]:s).toUpperCase().replace(/[\s-]/g,'');
+ return code.length===10&&[...code].every(c=>ALBUM_ABC.includes(c))?code:'';
+}
+const albumCode=()=>cleanAlbumCode(readPref('-album',''));
+const showAlbumCode=c=>c.slice(0,5)+'-'+c.slice(5);
+const albumUrl=c=>'https://karierapilkarza.pl/?album='+showAlbumCode(c);
+const newAlbumCode=()=>Array.from(crypto.getRandomValues(new Uint32Array(10)),n=>ALBUM_ABC[n%ALBUM_ABC.length]).join('');
+// The database is readable by every player, so it only ever sees a digest of the code.
+async function albumDoc(code){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('album:'+TASK_VERSION+':'+code));
+ return MP.db.doc('albums/'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''));
+}
+// Online data can be written by anyone, so only known stickers with sane fields get in.
+function cleanStickers(raw){
+ const out={},whole=(v,top)=>Number.isInteger(v)&&v>=0&&v<=top;
+ for(const [k,v] of Object.entries(raw&&typeof raw==='object'?raw:{})){
+  if(!v)continue;
+  if(/^daily:\d{4}-\d\d?-\d\d?$/.test(k)){out[k]=1;continue;}
+  if(!Object.hasOwn(TASK,k))continue;
+  out[k]=whole(v.y,9999)&&whole(v.age,99)?{n:String(v.n||'Gracz').slice(0,40),num:whole(v.num,99)?v.num:10,y:v.y,club:String(v.club||'').slice(0,100),age:v.age}:1;
+ }
+ return out;
+}
+async function readAlbum(code){
+ const snap=await (await albumDoc(code)).get();return snap.exists?cleanStickers(snap.data()?.t):null;
+}
+// Stickers are only ever added. Whatever a simultaneous save drops is sent again next time.
+async function syncAlbum(){
+ const code=albumCode();if(!code||!MP.ok)return false;
+ if(ALBUM.busy){ALBUM.again=true;return false;}
+ ALBUM.busy=true;let changed=false;
+ try{
+  const cloud=await readAlbum(code)||{};if(code!==albumCode())return false;
+  const own=tGet(),all={...own,...cloud},mine=cleanStickers(own);
+  changed=Object.keys(cloud).some(k=>!own[k]);
+  if(JSON.stringify(all)!==JSON.stringify(own))tStore(all);
+  if(Object.keys(mine).some(k=>!cloud[k]))await (await albumDoc(code)).set({t:{...mine,...cloud}});
+  ALBUM.failed=false;return true;
+ }catch(e){ALBUM.failed=true;return false;}
+ finally{
+  ALBUM.busy=false;if(changed&&(UI.screen==='tasks'||UI.screen==='home'))render();
+  if(ALBUM.again){ALBUM.again=false;syncAlbum();}
+ }
+}
+window.addEventListener('online',()=>syncAlbum());
+window.addEventListener('focus',()=>syncAlbum());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAlbum();});
+const stickers=n=>n+' '+(n===1?'naklejka':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'naklejki':'naklejek');
+function albumLinkRow(){
+ const on=!!albumCode();
+ return `<button class="albumLink ${on?'on':''}" data-a=albumlink><i aria-hidden=true>${on?'✓':'🔗'}</i><span><b>${on?'Wspólny album':'Grasz też w innej przeglądarce?'}</b><small>${on?'Te same naklejki w każdej połączonej przeglądarce.':'Połącz je raz i miej jeden album na całym urządzeniu.'}</small></span><strong>${on?'Pokaż kod':'Połącz'}</strong></button>`;
+}
+function albumLinkHtml(note=''){
+ const code=albumCode(),msg=`<p class=albumNote role=status>${esc(note)}</p>`;
+ return `<div class="bx albumBox" role=dialog aria-modal=true aria-label="Wspólny album">${code?`<h2>Otwórz ten link w drugiej przeglądarce</h2>
+ <button class=btn data-set=copy>Skopiuj link</button>${msg}
+ <p>Masz grę na ekranie głównym telefonu? Wejdź tam w Album zadań i wpisz kod:</p><b class=albumCode>${showAlbumCode(code)}</b>
+ <p class=mut>Nie wysyłaj go znajomym, bo Wasze albumy połączą się w jeden.</p>
+ <button class="btn s" data-set=close>Gotowe</button><button class="btn s" data-set=leave>Odłącz tę przeglądarkę</button>`:`<h2>Jeden album na całym urządzeniu</h2>
+ <p>Każda przeglądarka trzyma naklejki osobno. Połącz je raz, a potem album będzie wspólny. Kariery zostają tam, gdzie je zaczniesz.</p>
+ <button class=btn data-set=make>Połącz inną przeglądarkę</button>
+ <label for=albumCodeIn>Masz już kod z innej przeglądarki?</label><div class=albumJoin><input id=albumCodeIn autocomplete=off autocapitalize=characters spellcheck=false placeholder="ABCDE-23456"><button class="btn s" data-set=join>Dalej</button></div>${msg}
+ <button class="btn s" data-set=close>Zamknij</button>`}</div>`;
+}
+const joinAlbumHtml=(here,there,both)=>`<div class="bx albumBox" role=dialog aria-modal=true aria-label="Połączyć albumy?"><h2>Połączyć albumy?</h2>
+ <div class=albumSum><div><b>${here}</b><small>tutaj</small></div><i>+</i><div><b>${there}</b><small>w drugim albumie</small></div><i>=</i><div class=sum><b>${both}</b><small>razem</small></div></div>
+ <p>Powtórki liczą się raz. Połączonych naklejek nie da się potem rozdzielić.</p><button class=btn data-set=yes>Połącz</button><p class=albumNote role=status></p><button class="btn s" data-set=close>Nie teraz</button></div>`;
+const NO_NET='Brak połączenia z internetem. Spróbuj za chwilę.';
+function openAlbumLink(start=''){
+ document.querySelector('.albumWindow .btn[data-set=close]')?.click();
+ const el=bodyWindow('albumWindow',albumLinkHtml());let joining='',busy=false;
+ const show=html=>{el.innerHTML=html;el.querySelector('[data-set]')?.focus({preventScroll:true});},say=t=>{const p=el.querySelector('.albumNote');if(p)p.textContent=t;};
+ // Saving the code first lets syncAlbum do the rest; a failure puts the old one back.
+ const link=async code=>{
+  const old=albumCode();writePref('-album',code);
+  while(ALBUM.busy)await new Promise(r=>setTimeout(r,60));
+  const ok=await syncAlbum();if(!ok)writePref('-album',old);render();return ok;
+ };
+ const ask=async text=>{
+  const code=cleanAlbumCode(text);if(!code){say('Kod ma 10 znaków, np. ABCDE-23456.');return;}
+  if(code===albumCode()){show(albumLinkHtml('Ta przeglądarka jest już połączona.'));return;}
+  if(!MP.ok){say(NO_NET);return;}
+  say('Szukam albumu…');
+  try{
+   const there=await readAlbum(code);if(!there){say('Nie ma albumu z takim kodem. Sprawdź, czy dobrze go wpisujesz.');return;}
+   joining=code;const own=tGet();show(joinAlbumHtml(albumCount(own),albumCount(there),albumCount({...own,...there})));
+  }catch(e){say(NO_NET);}
+ };
+ const press=async id=>{
+  if(id==='make'){
+   if(!MP.ok){say(NO_NET);return;}
+   say('Tworzę wspólny album…');if(await link(newAlbumCode()))show(albumLinkHtml());else say(NO_NET);
+  }else if(id==='join')await ask(el.querySelector('#albumCodeIn').value);
+  else if(id==='yes'){
+   say('Łączę…');if(await link(joining))show(albumLinkHtml('Połączone! Masz teraz '+stickers(albumCount())+'.'));else say(NO_NET);
+  }else if(id==='copy'){
+   const url=albumUrl(albumCode());try{await navigator.clipboard.writeText(url);say('Link skopiowany. Wklej go w drugiej przeglądarce.');}catch(e){prompt('Skopiuj link:',url);}
+  }else if(id==='leave'){writePref('-album','');render();show(albumLinkHtml('Odłączono. Zdobyte naklejki zostają.'));}
+ };
+ el.addEventListener('click',async e=>{
+  const id=e.target.closest('[data-set]')?.dataset.set;if(!id||id==='close'||busy)return;
+  busy=true;try{await press(id);}finally{busy=false;}
+ });
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='albumCodeIn')el.querySelector('[data-set=join]').click();});
+ if(start){const field=el.querySelector('#albumCodeIn');if(field)field.value=showAlbumCode(start);ask(start);}
+ return el;
+}
+// A link from the other browser: the code leaves the address bar at once.
+function albumFromLink(){
+ try{
+  const url=new URL(location.href),raw=url.searchParams.get('album');if(!raw)return;
+  url.searchParams.delete('album');history.replaceState(null,'',url);UI.albumJoin=cleanAlbumCode(raw);
+ }catch(e){}
 }
 
 // ===== WEJŚCIE Z LINKU I STATYSTYKI =====
@@ -8639,6 +8770,7 @@ function homeRank(){
  return rankingStatus()+'<table class=hrt><tr><th>#</th><th style="text-align:left">Piłkarz</th><th>⚽/🧤</th><th>🏆</th><th>🌟</th><th>pkt</th></tr>'+L.map((x,i)=>'<tr class="'+(i<3?'p'+(i+1):'')+'"><td>'+(i<3?['🥇','🥈','🥉'][i]:i+1)+'</td><td class=hn><b>'+esc(x.name)+'</b><small>'+esc((x.club||'')+(x.pos&&POS[x.pos]?' · '+POS[x.pos].n:''))+'</small></td><td>'+(x.pos==='GK'?'🧤 '+(x.saves||0):x.g||0)+'</td><td>'+(x.titles||0)+'</td><td>'+(x.balls||0)+'</td><td><b>'+x.sc+'</b></td></tr>').join('')+'</table>'+moreCareers(list.length,10);}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
-migrateTasks();UI.screen='home';render();initMP();startActivity();
+migrateTasks();albumFromLink();UI.screen='home';render();startActivity();
+initMP().then(()=>{syncAlbum();if(UI.albumJoin){openAlbumLink(UI.albumJoin);UI.albumJoin='';}});
 
 </script></body></html>
