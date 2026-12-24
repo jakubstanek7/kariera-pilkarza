@@ -1,0 +1,146 @@
+// Friends of logged-in players. The server shows activity only after both sides agreed.
+// Whatever comes from another player is checked here before it is drawn.
+function createFriends(sb){
+ const ONLINE=150,EVERY=60000,empty=()=>({owner:null,friends:[],asks:[],sent:[],invites:[],ready:false,error:false});
+ let data=empty(),busy=null,modal=null,ask=null;const seen=new Set();
+ const text=(v,n)=>typeof v==='string'?v.slice(0,n):'',num=(v,top)=>Math.min(top,Math.max(0,Math.round(Number(v)||0)));
+ const online=f=>f.ago!=null&&f.ago<ONLINE,onlineCount=()=>data.friends.filter(online).length;
+ async function call(name,args){
+  const {data:out,error}=await sb.rpc(name,args).abortSignal(AbortSignal.timeout(12000));
+  if(error)throw error;return out;
+ }
+ // What friends see: the player, the club and the newest card.
+ function myStatus(){
+  if(!G?.p)return null;
+  const i=G.hist.findLastIndex(h=>h.m>0),c=G.phase==='retired'?legendCard():i<0?null:seasonCard(i);
+  return {n:G.p.name,pos:G.p.pos,club:clubOf().name,ovr:G.p.ovr,y:G.year,age:G.p.age,end:G.phase==='retired',room:!!G.wcode,
+   ...(c?{card:{kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null}}:{})};
+ }
+ function cleanStatus(s){
+  if(!s||typeof s!=='object'||!text(s.n,24)||!Object.hasOwn(POS,s.pos))return null;
+  const out={n:text(s.n,24),pos:s.pos,club:text(s.club,40),ovr:num(s.ovr,99),y:num(s.y,2200),age:num(s.age,60),end:!!s.end,room:!!s.room},c=s.card;
+  if(c&&typeof c==='object'&&Object.hasOwn(CARD_KINDS,c.kind)&&Array.isArray(c.stats))out.card={kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
+   cut:typeof c.cut==='string'&&Object.hasOwn(CUTS,c.cut)?c.cut:null,stats:c.stats.slice(0,6).filter(Array.isArray).map(([v,label])=>[typeof v==='number'?num(v,99999):text(v,7),text(label,14)])};
+  return out;
+ }
+ const people=list=>(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.id==='string'&&/^[a-z0-9_-]{3,24}$/.test(p.login));
+ async function refresh(){
+  if(!playerAccount?.active){if(data.owner){data=empty();redraw();}return;}
+  if(busy)return busy;
+  const owner=playerAccount.id;if(data.owner!==owner)data={...empty(),owner};
+  return busy=(async()=>{
+   try{
+    const raw=await call('friends_sync',{my_status:myStatus()});if(playerAccount.id!==owner)return;
+    data={owner,ready:true,error:false,friends:people(raw.friends).map(f=>({id:f.id,login:f.login,ago:f.ago==null?null:num(f.ago,1e9),status:cleanStatus(f.status)})),
+     asks:people(raw.asks),sent:people(raw.sent),invites:people(raw.invites).filter(i=>/^[a-z0-9ąćęłńóśźż_-]{1,24}$/.test(i.code))};
+   }catch{if(data.owner===owner)data.error=true;}
+   finally{busy=null;}
+   redraw();
+  })();
+ }
+ function redraw(){
+  if(UI.screen==='home'||UI.screen==='game'&&UI.tab==='rank')render();else peek();
+  if(modal?.isConnected)paint();
+ }
+ const since=s=>s==null?'jeszcze nie grał w tej wersji':s<3600?'ostatnio '+Math.max(3,Math.round(s/60))+' min temu':s<86400?'ostatnio '+Math.round(s/3600)+' godz. temu':'ostatnio '+(s<172800?'wczoraj':Math.round(s/86400)+' dni temu');
+ function line(f){
+  const s=f.status;if(!s)return online(f)?'Wybiera karierę':'';
+  return esc(s.n)+' · '+esc(s.club)+' · '+s.ovr+' OVR · '+(s.end?'koniec kariery':'sezon '+sy(s.y))+(s.room&&!s.end?' · w pokoju':'');
+ }
+ function row(f){
+  const on=online(f);
+  return `<li class="friend ${on?'on':''}"><i aria-hidden=true></i><div><b>${esc(f.login)}</b><span>${on?'online':f.ago==null?'':since(f.ago)}</span>${line(f)?`<p>${line(f)}</p>`:''}</div>
+   <div class=friendDo><button class="btn sm" data-friend=invite data-id="${esc(f.id)}">Zaproś do pokoju</button>${f.status?.card?`<button class="btn s sm" data-friend=card data-id="${esc(f.id)}">Karta</button>`:''}<button class="btn s sm" data-friend=${ask===f.id?'gone':'remove'} data-id="${esc(f.id)}">${ask===f.id?'Na pewno usunąć?':'Usuń'}</button></div></li>`;
+ }
+ const inviteRow=i=>`<div class=invite><b>${esc(i.login)} zaprasza Cię do pokoju</b><p class=mut>Stworzysz nowego zawodnika i zagracie w jednym świecie.</p><div class=row><button class=btn data-friend=join data-id="${esc(i.id)}">Dołącz</button><button class="btn s" data-friend=later data-id="${esc(i.id)}">Nie teraz</button></div></div>`;
+ function body(){
+  const none=data.ready&&!data.friends.length&&!data.asks.length&&!data.sent.length;
+  return `${data.invites.map(inviteRow).join('')}
+   ${data.asks.map(p=>`<div class=invite><b>${esc(p.login)} chce dodać Cię do znajomych</b><div class=row><button class=btn data-friend=yes data-id="${esc(p.id)}">Przyjmij</button><button class="btn s" data-friend=no data-id="${esc(p.id)}">Odrzuć</button></div></div>`).join('')}
+   ${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
+   ${none?'<p class=mut>Nie masz jeszcze nikogo na liście. Wpisz login znajomego, a dostanie zaproszenie.</p>':''}
+   ${data.friends.length?`<ul class=friendList>${data.friends.map(row).join('')}</ul>`:''}
+   ${data.sent.map(p=>`<div class=friendSent><span>${esc(p.login)} · czeka na odpowiedź</span><button class="btn s sm" data-friend=no data-id="${esc(p.id)}">Cofnij</button></div>`).join('')}`;
+ }
+ function paint(){const el=modal.querySelector('.friendBody');if(el)el.innerHTML=body();}
+ const note=t=>{const el=modal?.querySelector('[role=status]');if(el)el.textContent=t;};
+ const ADDED={sent:'Zaproszenie wysłane. Pojawi się na liście, gdy znajomy je przyjmie.',accepted:'Gotowe, jesteście znajomymi!',already:'Ten gracz jest już na Twojej liście.',self:'To Twój własny login.',missing:'Nie ma gracza o takim loginie.',limit:'Za dużo prób. Spróbuj za godzinę.',full:'Lista znajomych jest pełna.'};
+ // The room of the running career while it still takes players, otherwise a fresh one.
+ async function room(){
+  if(G?.wcode&&UI.screen==='game'&&G.year<2030&&G.phase!=='retired')return G.wcode;
+  if(!UI.room)await createRoom();
+  return UI.room;
+ }
+ function join(id){
+  const i=data.invites.find(x=>x.id===id);if(!i)return;
+  const old=[1,2,3].find(n=>{const g=loadN(n);return g?.p&&g.wcode===i.code;});
+  if(UI.screen==='game'&&G?.p){save();clearInterval(UI.tm);}
+  if(UI.screen==='game')act('home',{});
+  act(old?'cont':'joinnew',old?{n:old}:{c:i.code});render();window.scrollTo(0,0);
+  if(old||UI.screen==='create')forget(id);
+ }
+ function forget(id){data.invites=data.invites.filter(x=>x.id!==id);closeBar();call('friend_invite_done',{friend:id}).catch(()=>{});}
+ function openCard(f){
+  const s=f.status,c=s?.card;if(!c)return;
+  openMemory('card','znajomy',{id:f.login,y:s.y,kind:c.kind,name:s.n,pos:s.pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:null,who:person(s.n,{you:false,pos:s.pos,club:c.club,num:c.num,cut:c.cut})});
+ }
+ function open(){
+  if(document.querySelector('.friendsWindow'))return;
+  if(!playerAccount?.active){playerAccount?.open();return;}
+  ask=null;
+  modal=bodyWindow('accountWindow friendsWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Znajomi"><h2>Znajomi</h2>
+   <form><label>Login znajomego<input name=login autocapitalize=none autocomplete=off spellcheck=false required minlength=3 maxlength=24></label><button class=btn type=submit>Dodaj</button></form>
+   <p class=albumNote role=status aria-live=polite></p><div class=friendBody>${body()}</div><p class=mut>Twój login: <b>${esc(playerAccount.name)}</b>. Podaj go znajomym. Tylko oni widzą, kiedy grasz.</p>
+   <button class="btn s" data-set=close>Zamknij</button></div>`);
+  const el=modal;let working=false;
+  const run=async f=>{if(working)return;working=true;el.setAttribute('aria-busy','true');try{await f();}catch{note('Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.');}finally{working=false;el.removeAttribute('aria-busy');}};
+  const fresh=async()=>{if(busy)await busy;await refresh();};
+  el.addEventListener('submit',e=>{
+   e.preventDefault();const input=e.target.elements.login,login=input.value.trim().toLowerCase();
+   run(async()=>{note('');const answer=await call('friend_add',{friend_login:login});note(ADDED[answer]||ADDED.missing);if(['sent','accepted'].includes(answer)){input.value='';await fresh();}});
+  });
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('[data-friend]');if(!b)return;
+   const id=b.dataset.id,kind=b.dataset.friend,f=data.friends.find(x=>x.id===id);
+   if(kind==='card'){if(f)openCard(f);return;}
+   if(kind==='remove'){ask=id;paint();return;}
+   if(kind==='join'){el.querySelector('[data-set=close]').click();join(id);return;}
+   if(kind==='enter'){el.querySelector('[data-set=close]').click();if(UI.screen==='game')act('home',{});act('joinnew',{c:UI.room});render();window.scrollTo(0,0);return;}
+   run(async()=>{
+    if(kind==='later'){forget(id);paint();return;}
+    if(kind==='invite'){
+     const code=await room();if(!code){note('Nie udało się utworzyć pokoju. Spróbuj ponownie.');return;}
+     if(!await call('friend_invite',{friend:id,room_code:code})){note('Nie udało się wysłać zaproszenia.');await fresh();return;}
+     note((f?.login||'Znajomy')+' ma Twoje zaproszenie. Jest ważne 30 minut.');
+     if(code===UI.room&&!el.querySelector('[data-friend=enter]'))el.querySelector('[role=status]').insertAdjacentHTML('afterend','<button class="btn g" data-friend=enter>Wejdź do pokoju</button>');
+     return;
+    }
+    await call('friend_answer',{friend:id,yes:kind==='yes'});ask=null;note(kind==='yes'?'Gotowe, jesteście znajomymi!':'');await fresh();
+   });
+  });
+  refresh();
+ }
+ // A new invitation slides in over any screen, but never over a match.
+ let bar=null;const closeBar=()=>{bar?.remove();bar=null;};
+ function peek(){
+  if(bar&&!data.invites.some(i=>i.id===bar.dataset.id))closeBar();
+  if(bar||UI.screen==='game'&&G?.phase==='playing'||document.querySelector('.friendsWindow'))return;
+  const i=data.invites.find(x=>!seen.has(x.id+'|'+x.code));if(!i)return;
+  seen.add(i.id+'|'+i.code);bar=document.createElement('div');bar.className='friendBar';bar.dataset.id=i.id;bar.setAttribute('role','status');bar.innerHTML=inviteRow(i);document.body.appendChild(bar);
+  bar.addEventListener('click',e=>{const kind=e.target.closest('[data-friend]')?.dataset.friend;if(kind==='join'){const id=i.id;closeBar();join(id);}else if(kind==='later')forget(i.id);});
+ }
+ function card(){
+  const on=playerAccount?.active;if(on&&data.owner!==playerAccount.id&&!busy||!on&&data.owner)setTimeout(refresh);
+  const wait=data.invites.length+data.asks.length,n=onlineCount();
+  const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0].login+' chce Cię dodać'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · online':data.friends.length?'Nikt nie jest teraz online':'Dodaj znajomych po loginie';
+  return `<button class="albumLink playerLogin friendsLink ${wait?'wait':''}" data-a=friends><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1.4A5.6 5.6 0 0 1 8 13h2a5.6 5.6 0 0 1 5.5 5.6V20M16 4.7a3.6 3.6 0 0 1 0 6.6M18.5 13.6a5.6 5.6 0 0 1 3 5V20"/></svg>
+  <span><b>Znajomi</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:on?'Otwórz':'Zaloguj się'}</strong></button>`;
+ }
+ setInterval(()=>{if(!document.hidden)refresh();},EVERY);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ return {card,open,peek,refresh};
+}
+if(accountClient?.auth){
+ playerFriends=createFriends(accountClient);
+ render();
+}

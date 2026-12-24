@@ -1711,7 +1711,9 @@ function autoPick(G){const bonus={gwiazda:5,podstawowy:2,rotacja:-4,rezerwa:-12}
  G.offers.forEach((o,i)=>{const c=G.clubs[o.cid];const v=c.s0+bonus[o.role]+(o.stay?1.5:0)+(LGBY[c.lg].t>=9&&G.p.age>=17?0:0);if(v>bv){bv=v;bi=i;}});return bi;}
 function asstTip(G){if(G.asstUsed||!G.offers||G.offers.length<2)return null;const w={gwiazda:3,podstawowy:2,rotacja:1,rezerwa:0};let best=-1,bv=-1e9;G.offers.forEach((o,i)=>{if(o.stay)return;const c=G.clubs[o.cid],v=w[o.role]*3-Math.abs(c.s0-G.p.ovr)*.3+rand()*2;if(v>bv){bv=v;best=i;}});if(best<0)return null;G.asstUsed=true;G.offers[best].tip=true;return best;}
 function applyOffer(G,i){const o=G.offers[i];
- const paid=signFee(G,o);
+ const paid=signFee(G,o),home=comesHome(G,o.cid);
+ if(o.saga)(G.sagas??=[]).push({y:G.year+1,from:G.clubs[G.cid].name,to:G.clubs[o.cid].name,fee:paid?.fee||0});
+ delete G.saga;
  if(o.signBonus){
   G.p.money+=o.signBonus;
   (G.scoutDeals??=[]).push({club:G.clubs[o.cid].name,y:G.year+1,bonus:o.signBonus});
@@ -1732,7 +1734,9 @@ function applyOffer(G,i){const o=G.offers[i];
  if(G.cid!==o.cid)delete G.captainClub;
  if(o.mega){G.megaSigned=true;G.deal={cid:o.cid,bonus:Math.round(o.sal*.5)};}
  if(o.lastCL)G.lastCLSigned=true;
- G.cid=o.cid;G.p.clubNum=G.p.clubNums?.[G.clubs[o.cid].name];G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';return paid;}
+ G.cid=o.cid;G.p.clubNum=G.p.clubNums?.[G.clubs[o.cid].name];G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';
+ if(home)G.homecoming={y:G.year,cid:G.cid,club:G.clubs[G.cid].name};
+ return paid;}
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';
 // Weights keep average careers level; strikers stay about 15 points ahead.
@@ -1860,7 +1864,8 @@ function settleArena(G,sum){
 const WORLD_RECORD={y:2017,name:'Neymar',to:'Paris Saint-Germain',fee:222e6};
 // Only a player with a running contract costs money. The market pays far above the value for the very best.
 function transferFee(G,o){
- if(!o?.buy||o.stay||o.ct)return 0;
+ // The first club could never pay. The old one lets the player go home.
+ if(!o?.buy||o.stay||o.ct||o.roots)return 0;
  const p=G.p,to=G.clubs[o.cid].name,rnd=seeded(['kwota',G.wcode,p.name,G.year,to].join('|'));
  const left=clamp((G.cy||2)-1,1,3),elite=clamp(p.ovr-84,0,14);
  const k=(.75+.13*left)*(.92+rnd()*.26)*(1+elite*.38)*(o.mega?1.35:o.war?1.12+.04*(G.war?.round||0):1)*Math.pow(1.015,G.year-2026);
@@ -2294,7 +2299,7 @@ function raiseWar(G){
  w.over=w.round>=5;
  w.note=`${G.clubs[low.cid].name} podnosi stawkę.${w.over?' To ostatnie słowo obu klubów.':''}`;
 }
-const canHaggle=o=>!o.ct&&!o.war&&!o.tried&&!o.rescue;
+const canHaggle=o=>!o.ct&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
 const HAGGLE={some:{k:.15,yes:.72,mid:.07,midChance:.6},all:{k:.4,yes:.22,mid:.15,midChance:.45}};
 // The more a club wants the player, the more it accepts. One try per offer.
 function haggle(G,i,how){
@@ -2310,11 +2315,107 @@ function haggle(G,i,how){
 // A running contract lets the club say no, at most once per window.
 function clubRefuses(G,i){
  const o=G.offers[i];
- if(!o?.buy||o.mega||o.war||o.roots||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
+ if(!o?.buy||o.saga||o.mega||o.war||o.roots||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
  const chance={gwiazda:.35,podstawowy:.2}[roleOf(G.p,G.clubs[G.cid])]||0;
  if(rand()>=chance)return false;
  G.refusedYear=G.year;G.offers.splice(i,1);G.offerNote=`${G.clubs[G.cid].name} odrzuca ofertę klubu ${G.clubs[o.cid].name}. Masz ważny kontrakt, więc tam teraz nie przejdziesz.`;
  return true;
+}
+// ===== SAGA TRANSFEROWA =====
+// Now and then a club above the usual offers asks for a player under contract. Four days, three decisions, one deadline.
+const SAGA_GAP=3;
+function sagaTarget(G){
+ const P=G.p,own=G.clubs[G.cid],have=new Set(G.offers.map(o=>o.cid)),tier=LGBY[own.lg].t;
+ const best=Math.max(own.s0,...G.offers.filter(o=>!o.stay).map(o=>G.clubs[o.cid].s0));
+ const pool=G.clubs.filter(c=>c.id!==own.id&&!have.has(c.id)&&c.lg!=='sa'&&c.lg!=='u17'&&c.s0>=best-1&&c.s0<=P.ovr+6&&!openFall(G,c.name)&&
+  (LGBY[c.lg].c==='PL'?LGBY[c.lg].t<=tier+3:P.ovr>=66&&tier>=8)).sort((a,b)=>b.s0-a.s0).slice(0,5);
+ return pool.length?pick(pool):null;
+}
+function startSaga(G){
+ const P=G.p,own=G.clubs[G.cid],role=roleOf(P,own);
+ if(!G.offers?.[0]?.ct||G.war||openFall(G,own.name)||G.crisis||G.probe||P.age<18||P.age>33||(G.S?.st.m||0)<15||role==='rezerwa')return false;
+ if(G.year-(G.sagaYear??-9)<SAGA_GAP||rand()>=.6)return false;
+ const c=sagaTarget(G);if(!c)return false;
+ // Another club watches the talks and may join in.
+ const others=G.offers.filter(o=>!o.stay).map(o=>o.cid);
+ G.sagaYear=G.year;G.saga={y:G.year,cid:c.id,rival:others.length?pick(others):null,step:0,chance:.36+clamp((seasonClass(G)+.4)*.15,-.06,.08),k:1,grace:false,listen:false,log:[]};
+ G.saga.fee=transferFee(G,{cid:c.id,buy:true,role:roleOf(P,c)});return true;
+}
+const sagaOpen=G=>G.phase==='offers'&&G.saga?.y===G.year&&!G.saga.done;
+const SAGA_STEPS=[
+ [['fuel','Wrzucam zdjęcie z walizką','Szansa mocno w górę, ale tracisz 3% kibiców.'],['agent','Agent, działaj','Szansa w górę. Prowizja: 5% rocznej pensji.'],['quiet','Nic nie słyszałem','Szansa bez zmian. Jak nie wyjdzie, klub to doceni i podniesie pensję.']],
+ [['request','Proszę o transfer','Szansa mocno w górę, ale tracisz 6% kibiców.'],['cut','Schodzę z pensji','Szansa w górę, za to w nowym klubie zarobisz 12% mniej.'],['wait','Niech się dogadają','Raz pomaga, raz szkodzi.']],
+ [['loyal','Trzymam się pierwszego klubu','Szansa lekko w górę.'],['auction','Niech się licytują','Pensja o 18% wyższa, ale szansa spada.']]
+];
+const sagaAgentFee=G=>Math.min(Math.max(0,G.p.money),Math.round(salaryOf(G.clubs[G.cid],G.p,G.agent)*payRate(G)*.05/100)*100);
+function answerSaga(G,id){
+ const s=G.saga,P=G.p;if(!sagaOpen(G)||!SAGA_STEPS[s.step]?.some(([k])=>k===id))return false;
+ const lose=k=>fanChange(P,-(P.fans||0)*k),own=G.clubs[G.cid].name;let text='';
+ if(id==='fuel'){s.chance+=.16;s.fans=(s.fans||0)+lose(.03);text='Walizka na zdjęciu ma więcej polubień niż Twój ostatni gol.';}
+ if(id==='agent'){s.chance+=.1;P.money-=sagaAgentFee(G);text='Agent nie śpi, nie je i nie odkłada telefonu.';}
+ if(id==='quiet'){s.grace=true;text='„Skupiam się na treningu”. Prezes odetchnął.';}
+ if(id==='request'){s.chance+=.18;s.grace=false;s.fans=(s.fans||0)+lose(.06);text='Pismo leży na biurku prezesa. W szatni nagle cicho.';}
+ if(id==='cut'){s.chance+=.14;s.k-=.12;text='Kluby są o krok od porozumienia.';}
+ if(id==='wait'){const ok=rand()<.55;s.chance+=ok?.1:-.07;text=ok?'Prezesi zjedli razem kolację. To dobry znak.':own+' podnosi cenę w ostatniej chwili.';}
+ if(id==='loyal'){s.chance+=.06;text='Kibice nowego klubu już piszą o Tobie piosenkę.';}
+ if(id==='auction'){s.k+=.18;s.chance-=.1;s.listen=true;text='Telefon dzwoni bez przerwy. Stawka rośnie.';}
+ s.log.push({id,text});s.step++;return true;
+}
+// The deadline day. A success only puts the contract on the table: the player still has to sign it.
+const SAGA_FAILS=['late','price','medical'];
+function closeSaga(G){
+ const s=G.saga;if(!sagaOpen(G)||s.step<SAGA_STEPS.length)return null;
+ const c=G.clubs[s.cid],own=G.clubs[G.cid];s.done=true;s.won=rand()<clamp(s.chance,.1,.9);
+ if(s.won){
+  const o={cid:s.cid,role:roleOf(G.p,c),yrs:3,buy:true,saga:true,k:+s.k.toFixed(2)};o.sal=offerSalary(G,o);
+  G.offers=[o,...G.offers.filter(x=>x.cid!==s.cid)];G.offerNote=`Kluby się dogadały! ${c.name} czeka na Twój podpis.`;return s;
+ }
+ s.why=pick(SAGA_FAILS);
+ G.offerNote={late:`Dokumenty dotarły minutę po północy. ${c.name} został bez Ciebie.`,price:`${own.name} do końca żądał więcej. ${c.name} odchodzi od stołu.`,medical:`Lekarze kręcili nosem nad Twoim kolanem. ${c.name} rezygnuje z transferu.`}[s.why];
+ const stay=G.offers.find(o=>o.ct);
+ if(s.grace&&stay){const k=+(payRate(G)*1.1).toFixed(3);G.pay={cid:own.id,k};stay.k=k;stay.sal=offerSalary(G,stay);s.raise=true;G.offerNote+=` ${own.name} docenia, że grałeś fair, i podnosi Ci pensję o 10%.`;}
+ if(s.listen&&s.rival!=null){const o=G.offers.find(x=>x.cid===s.rival);if(o){o.k=+((o.k||1)*1.18).toFixed(3);o.sal=offerSalary(G,o);o.note='Podbili stawkę w czasie licytacji: +18% pensji.';}}
+ return s;
+}
+// ===== POWRÓT DO KORZENI =====
+const HOME_STAR={peak:78,fans:250000},HOME_AWAY=3;
+const isRoot=(G,name)=>{const c=rootsClub(G);return !!c&&(name===c.name||name===c.name+' U17');};
+// Only a star who has seen the world gets the whole town on its feet, once in a career.
+function comesHome(G,cid){
+ const root=rootsClub(G),P=G.p;
+ return !!root&&root.id===cid&&G.cid!==cid&&!G.homecoming&&G.hist.filter(h=>h.m>0&&!isRoot(G,h.club)).length>=HOME_AWAY&&
+  (P.peak>=HOME_STAR.peak||P.balls>0||(P.fans||0)>=HOME_STAR.fans);
+}
+const HOME_PITCH=2e6;
+const pitchCost=G=>Math.min(HOME_PITCH,Math.round(Math.max(0,G.p.money)*.2/1000)*1000);
+function homeGoal(G){
+ const L=LGBY[G.clubs[G.cid].lg];
+ return L.c==='PL'&&L.t<8?{kind:'promo',max:2,text:'awans'}:{kind:'top',max:3,text:'miejsce w pierwszej trójce'};
+}
+function homeGifts(G){
+ const goal=homeGoal(G),cost=pitchCost(G);
+ return [['wage','Gram za złotówkę','Oddajesz pensję klubowi. Kibice: +15%.'],
+  ...(cost>=20000?[['pitch','Boisko dla dzieciaków','Płacisz '+cost.toLocaleString('pl-PL')+' €. Boisko dostaje Twoje imię. Kibice: +10%.']]:[]),
+  ['promise','Obiecuję '+goal.text,'Dotrzymasz słowa: kibice +25% i pamiątka w gablocie. Nie uda się: −5%.']];
+}
+const homeOpen=G=>G.phase==='hub'&&G.homecoming?.y===G.year&&!G.homecoming.gift&&G.homecoming.cid===G.cid;
+function giveHome(G,id){
+ if(!homeOpen(G)||!homeGifts(G).some(([k])=>k===id))return false;
+ const h=G.homecoming,P=G.p;h.gift=id;
+ if(id==='wage'){G.pay={cid:G.cid,k:.001};h.fans=fanChange(P,Math.max(2000,(P.fans||0)*.15));}
+ if(id==='pitch'){h.cost=pitchCost(G);P.money-=h.cost;h.fans=fanChange(P,Math.max(1500,(P.fans||0)*.1));G.cab.push({y:G.year,t:'Boisko Twojego imienia · '+h.club,i:'🥅'});}
+ if(id==='promise')h.goal=homeGoal(G);
+ return true;
+}
+function settleHome(G,S,sum){
+ const h=G.homecoming;if(!h||h.y!==S.year||sum.club!==h.club)return;
+ if(h.gift==='promise'){
+  h.won=S.pos<=h.goal.max;h.fans=fanChange(G.p,h.won?Math.max(3000,(G.p.fans||0)*.25):-(G.p.fans||0)*.05);
+  if(h.won)G.cab.push({y:S.year,t:'Dotrzymane słowo · '+h.club,i:'🤝'});
+ }
+ // The free season ends with it.
+ if(h.gift==='wage'&&G.pay?.cid===G.cid)delete G.pay;
+ sum.home={...h};
 }
 // ===== FORMA SEZONU I UPGRADE =====
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
@@ -2389,7 +2490,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);

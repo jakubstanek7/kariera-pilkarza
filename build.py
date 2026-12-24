@@ -1,4 +1,4 @@
-e=open('engine.js').read();u=open('ui.js').read()+"\n"+open('accounts.js').read();h=open('head.html').read();c=open('style.css').read()
+e=open('engine.js').read();u=open('ui.js').read()+"\n"+open('accounts.js').read()+"\n"+open('friends.js').read();h=open('head.html').read();c=open('style.css').read()
 h=h.replace("</style></head>",c+"\n</style></head>")
 open('index.html','w').write(h+"<script>\n"+e+"\n</script>\n<script>\n"+u+"\n</script></body></html>")
 import os,shutil

@@ -1,0 +1,33 @@
+// Friends of logged-in players: what a stranger's server row may put on the screen.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const noop=()=>{},app={querySelector:()=>null},storage=new Map(),calls=[];let answer={};
+const sb={rpc:(name,args)=>({abortSignal:async()=>{calls.push([name,args]);return answer instanceof Error?{error:answer}:{data:structuredClone(answer)};}})};
+const ctx=vm.createContext({assert,console,sb,location:{},navigator:{},URLSearchParams,AbortSignal,
+ document:{querySelector:q=>q==='#app'?app:null,addEventListener:noop,createElement:()=>({setAttribute:noop,addEventListener:noop,remove(){this.gone=true;},dataset:{}}),body:{appendChild:noop}},window:{scrollTo:noop,addEventListener:noop},
+ localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
+ setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
+const run=code=>vm.runInContext(code,ctx);
+run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh};','return {card,open,peek,refresh,data:()=>data,body,myStatus,join};')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
+(async()=>{
+ await run('fr.refresh()');assert.equal(calls.length,0);assert.match(run('fr.card()'),/Zaloguj się/);
+ run("const slots={};playerAccount={active:true,id:'me',name:'ja',slot:(n,g)=>{slots[n]=JSON.parse(JSON.stringify(g));},load:n=>slots[n]||null,sync(){}};G=null");
+ const bad='<img src=x onerror=1>';
+ answer={friends:[{id:'1',login:'ola',ago:5,status:{n:bad,pos:'ATT',club:bad,ovr:'999',y:2030,card:{kind:'gold',club:bad,ovr:1e9,foot:bad,stats:[[bad,bad],'x',[7,'gole']],cut:'constructor',num:'<b>'}}},
+  {id:'2',login:'"><b>',ago:1},{id:'3',login:'staś',ago:1},{id:'4',login:'jan',ago:9000,status:{n:'Jan',pos:'constructor'}},{id:'5',login:'nowy',ago:null,status:null}],
+  asks:[{id:'6',login:'ewa'}],sent:'x',invites:[{id:'1',login:'ola',code:'ab12'},{id:'1',login:'ola',code:'"onclick='}]};
+ await run('fr.refresh()');assert.deepEqual([...calls[0][1].my_status===null?['null']:[]],['null']);
+ const d=run('fr.data()');assert.equal(d.friends.map(f=>f.login).join(),'ola,jan,nowy');assert.equal(d.invites.length,1);assert.equal(d.friends[1].status,null);
+ assert.equal(d.friends[0].status.ovr,99);assert.equal(d.friends[0].status.card.cut,null);assert.equal(d.friends[0].status.card.stats.length,2);
+ const html=run('fr.body()');assert.ok(!html.includes('<img')&&html.includes('&lt;img')&&html.includes('ola zaprasza')&&html.includes('ewa chce')&&html.includes('ostatnio 3 godz. temu')&&!html.includes('undefined'));
+ assert.match(run('fr.card()'),/<em>2<\/em>/);
+ // The status of a full career stays below the limit of the database.
+ run("G=newCareer('Jan Kowalski-Nowakowski','GK',{},{region:'wlkp_n',code:''});for(let i=0;i<4;i++){G.S=runSeason(G);finishFlow(G);G.ev=[];G.offers=genOffers(G);applyOffer(G,autoPick(G));}");
+ const s=run('fr.myStatus()');assert.ok(Buffer.byteLength(JSON.stringify(s))<1200);assert.equal(s.end,false);assert.ok(s.card.stats.length>=5);
+ // An invitation leads to a new player and never touches the running career.
+ run("UI.screen='game';UI.tab='game';UI.slot=1;save();recordActivity=()=>{};fr.join('1')");
+ assert.equal(run('UI.screen'),'create');assert.equal(run('UI.cr.code'),'ab12');assert.equal(run('UI.slot'),2);assert.equal(run('loadN(1).p.name'),'Jan Kowalski-Nowakowski'.slice(0,24));
+ assert.ok(calls.some(([n,a])=>n==='friend_invite_done'&&a.friend==='1'));assert.equal(run('fr.data().invites.length'),0);
+ answer=Error('offline');await run('fr.refresh()');assert.ok(run('fr.data().error')&&run('fr.data().friends.length')===3);
+ run('playerAccount.active=false');await run('fr.refresh()');assert.equal(run('fr.data().friends.length'),0);
+ console.log('Friends: untrusted data, status size, invitations, offline and logout OK');
+})().catch(e=>{console.error(e);process.exitCode=1;});

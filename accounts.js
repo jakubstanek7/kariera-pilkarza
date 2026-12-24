@@ -6,6 +6,8 @@ function createPlayerAccount(sb){
  let current=null,timer=null,modal=null,authBusy=false,restoring=false;
  const account={
   get active(){return !!current;},
+  get id(){return current?.id;},
+  get name(){return current?.name;},
   get loading(){return restoring||authBusy;},
   read:key=>clone(current.data[key]),
   load:n=>clone(current.rooms[n]||current.data.slots[n]||null),
