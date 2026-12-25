@@ -128,7 +128,10 @@ const wait=async()=>{for(let i=0;i<40;i++)await tick();};
  applyOffer(G,0);assert.equal(payRate(G),1.4);G.offers=[{cid:G.cid,ct:true,stay:true,yrs:2}];applyOffer(G,0);assert.equal(payRate(G),1.4);
  G.offers=[{cid:G.cid,stay:true,yrs:2}];applyOffer(G,0);assert.equal(payRate(G),1);
  table({},{});next=.99;const lost=G.offers[0].cid;assert.equal(haggle(G,0,'some'),'gone');assert.ok(!G.offers.some(o=>o.cid===lost));assert.ok(G.offerNote);old=G.offers[0].sal;assert.equal(haggle(G,0,'all'),'no');assert.equal(G.offers.length,1);assert.equal(G.offers[0].sal,old);
- table({ct:true,stay:true},{buy:true},{buy:true});assert.equal(haggle(G,0,'all'),null);next=0;assert.ok(clubRefuses(G,1));assert.equal(G.offers.length,2);assert.ok(!clubRefuses(G,1));
+ table({ct:true,stay:true},{buy:true},{buy:true});assert.equal(haggle(G,0,'all'),null);next=0;assert.ok(clubRefuses(G,1));assert.ok(!clubRefuses(G,G.offers.length-1));
+ // A refused sum takes every smaller one with it. Higher ones, going home and staying are left.
+ table({ct:true,stay:true},{buy:true},{buy:true},{buy:true},{buy:true,roots:true});{const by=G.offers.filter(o=>o.buy&&!o.roots).sort((a,b)=>transferFee(G,a)-transferFee(G,b)),[low,mid,high]=by;assert.ok(transferFee(G,low)<transferFee(G,mid)&&transferFee(G,mid)<transferFee(G,high));
+  next=0;assert.ok(clubRefuses(G,G.offers.indexOf(mid)));assert.ok(!G.offers.includes(low)&&G.offers.includes(high)&&G.offers.length===3);assert.ok(G.offerNote.includes(G.clubs[low.cid].name));}
  table({freeBonus:5000});const cash=G.p.money;applyOffer(G,0);assert.equal(G.p.money,cash+5000);
  // Last year: a better deal now, or a free move with a bonus next summer.
  table({ct:true,stay:true,yrs:1},{buy:true});next=.9;let list=contractTerms(G,G.offers);assert.ok(list[1].extend&&list[1].sal>list[0].sal);assert.ok(!list.some(o=>o.freeBonus));
@@ -137,7 +140,7 @@ const wait=async()=>{for(let i=0;i<40;i++)await tick();};
  // Bidding: only after a great season, prices only rise, and it always ends.
  for(const age of [27,34]){table({stay:true},{},{});G.S.st.rs=30*7.8;G.p.age=age;next=.1;assert.ok(!contractTerms(G,G.offers).some(o=>o.war));}
  table({stay:true},{},{});next=.1;assert.ok(!contractTerms(G,G.offers).some(o=>o.war));
- table({stay:true},{},{});G.S.st.rs=30*7.8;G.offers=contractTerms(G,G.offers);assert.equal(G.offers.filter(o=>o.war).length,2);assert.ok(warCard().includes('Licytacja'));
+ table({stay:true},{},{},{},{});G.S.st.rs=30*7.8;G.offers=contractTerms(G,G.offers);assert.equal(G.offers.filter(o=>o.war).length,2);assert.equal(G.offers.length,3);assert.ok(warCard().includes('Licytacja'));
  next=.95;let sum=0;for(let n=0;n<5;n++){raiseWar(G);const now=G.offers.filter(o=>o.war).reduce((t,o)=>t+o.sal,0);assert.ok(now>sum);sum=now;}assert.ok(G.war.over);raiseWar(G);assert.equal(G.offers.filter(o=>o.war).length,2);assert.ok(!warCard().includes('data-a=bid'));
  table({stay:true},{},{});G.S.st.rs=30*7.8;next=.1;G.offers=contractTerms(G,G.offers);raiseWar(G);assert.equal(G.offers.filter(o=>o.war).length,1);
  G.S=null;Math.random=random;wb();

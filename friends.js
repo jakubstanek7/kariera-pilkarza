@@ -10,15 +10,40 @@ function createFriends(sb){
   if(error)throw error;return out;
  }
  // A card as it travels: enough to draw it again on another device.
- const packed=c=>({kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
+ // The server takes cards up to 1536 bytes and writes a space after every comma and colon.
+ const TOP_BACK=1050,weigh=o=>{const s=JSON.stringify(o);return new TextEncoder().encode(s).length+s.split(/[,:]/).length;};
+ // The back: trophies with their seasons and the clubs. The least important lines go first when it gets too long.
+ function packedBack(b){
+  if(!b)return null;
+  const out={l:b.line,w:b.won.map(w=>[w.t,w.y,...(w.i&&trophyArt(w.t,w.i)!==trophyArt(w.t)?[w.i]:[])]),...(b.clubs?{k:b.clubs.slice()}:{})},all=out.w.length;
+  while(weigh(out)>TOP_BACK&&(out.w.length>10||out.k?.length))out.w.length>10?out.w.pop():out.k.shift();
+  while(weigh(out)>TOP_BACK&&out.w.length)out.w.pop();
+  if(out.w.length<all)out.m=all-out.w.length;
+  return out;
+ }
+ const packed=c=>({...(c.back?{b:packedBack(c.back)}:{}),kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
+ const year=v=>Number.isInteger(v)&&v>=2000&&v<2200;
+ function cleanBack(b){
+  if(!b||typeof b!=='object'||!Array.isArray(b.w))return null;
+  return {l:text(b.l,80),m:num(b.m,99),w:b.w.slice(0,40).filter(w=>Array.isArray(w)&&text(w[0],80)&&Array.isArray(w[1])).map(w=>[text(w[0],80),w[1].filter(year).slice(0,40),text(w[2],4)]),
+   k:(Array.isArray(b.k)?b.k:[]).slice(0,30).filter(k=>Array.isArray(k)&&text(k[0],40)&&year(k[1])&&year(k[2])).map(k=>[text(k[0],40),k[1],k[2]])};
+ }
  function cleanCard(c){
   if(!c||typeof c!=='object'||!Object.hasOwn(CARD_KINDS,c.kind)||!Array.isArray(c.stats))return null;
-  return {kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
+  return {b:cleanBack(c.b),kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
    cut:typeof c.cut==='string'&&Object.hasOwn(CUTS,c.cut)?c.cut:null,stats:c.stats.slice(0,6).filter(Array.isArray).map(([v,label])=>[typeof v==='number'?num(v,99999):text(v,7),text(label,14)])};
  }
  // Cards on the table and in the deck also say whose they are.
  function cleanTrade(c){const card=cleanCard(c);return card&&text(c.n,24)&&Object.hasOwn(POS,c.pos)?{...card,n:text(c.n,24),pos:c.pos}:null;}
- const drawn=(id,c,n=c.n,pos=c.pos)=>({id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:null,who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})});
+ // Cards saved before the backs existed still know the season and what made them special.
+ const KIND_WIN={gold:'ZŁOTA PIŁKA',world:'Mistrzostwa Świata',triple:'Potrójna korona',cl:'Liga Mistrzów',euro:'Euro'};
+ function backOf(c){
+  const title=c.kind==='legend'?'Cała kariera':c.club;
+  if(c.b)return {title,line:c.b.l,won:c.b.w.map(([t,y,i])=>({t,y,i})),clubs:c.b.k,more:c.b.m,text:''};
+  const y=parseInt(c.foot),win=KIND_WIN[c.kind];
+  return {title,line:c.kind==='legend'?c.club:'',won:win&&year(y)?[{t:win,y:[y]}]:[],text:'Ta karta jest starsza i nie ma pełnej listy trofeów.'};
+ }
+ const drawn=(id,c,n=c.n,pos=c.pos)=>({id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:backOf(c),who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})});
  // What friends see: the player, the club and the newest card.
  function myStatus(){
   if(!G?.p)return null;
@@ -200,11 +225,12 @@ function createFriends(sb){
  }
  // One card up close. A friend who already laid a card down swaps at once.
  function openBoxCard(c){
-  const on=playerAccount?.active,el=bodyWindow('accountWindow memoryView boxCard',`<div class="bx memoryBox card" role=dialog aria-modal=true aria-label="Karta"><img class=boxBig src="${cardImage(c,2)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.club)}">
-   <p class=mut>${c.own?'Karta z Twojej kariery':'Karta od: '+esc(c.from)}</p>${on?data.friends.length?`<h3>Wymień się tą kartą</h3><div class=swapWith>${data.friends.map(f=>{const t=data.trades.find(t=>t.id===f.id&&!t.mine);return `<button class="btn ${t?'':'s'}" data-swap="${esc(f.id)}">${esc(f.login)}<small>${t?'da Ci: '+esc(t.card.n)+', '+t.card.ovr+' OVR':'wybierze kartę dla Ciebie'}</small></button>`;}).join('')}</div>`:'<button class=btn data-swap=add>Dodaj znajomego, żeby się wymienić</button>':''}
+  const on=playerAccount?.active,el=bodyWindow('accountWindow memoryView boxCard',`<div class="bx memoryBox card" role=dialog aria-modal=true aria-label="Karta">${flipCard(c)}
+   <p class=mut>Dotknij karty, żeby ją odwrócić.</p><p class=mut>${c.own?'Karta z Twojej kariery':'Karta od: '+esc(c.from)}</p>${on?data.friends.length?`<h3>Wymień się tą kartą</h3><div class=swapWith>${data.friends.map(f=>{const t=data.trades.find(t=>t.id===f.id&&!t.mine);return `<button class="btn ${t?'':'s'}" data-swap="${esc(f.id)}">${esc(f.login)}<small>${t?'da Ci: '+esc(t.card.n)+', '+t.card.ovr+' OVR':'wybierze kartę dla Ciebie'}</small></button>`;}).join('')}</div>`:'<button class=btn data-swap=add>Dodaj znajomego, żeby się wymienić</button>':''}
    <p class=albumNote role=status aria-live=polite></p><button class="btn s" data-set=close>Zamknij</button></div>`);
   let working=false;
   el.addEventListener('click',async e=>{
+   e.target.closest('.cardFlip')?.classList.toggle('on');
    const b=e.target.closest('[data-swap]');if(!b||working)return;
    const close=()=>el.querySelector('[data-set=close]').click();
    if(b.dataset.swap==='add'){close();boxView?.querySelector('[data-set=close]').click();open();return;}

@@ -2290,6 +2290,17 @@ const offerSalary=(G,o)=>Math.round(salaryOf(G.clubs[o.cid],G.p,G.agent)*(o.k||1
 // Distance from a great season. Ratings differ by position, so about one season in ten reaches zero anywhere.
 const GREAT_AVG={ATT:7.25,MID:7.06,DEF:7.03,GK:7.07};
 const seasonClass=G=>plainAvg(G.S?.st)-GREAT_AVG[G.p.pos];
+// While clubs fight over a player, everybody else steps aside. His own club can always keep him.
+const onlyBidders=(list,clubs)=>list.filter(o=>o.stay||clubs.includes(o.cid));
+// Offers that come once must not vanish because of a fight.
+const rareOffer=list=>list.some(o=>o.signBonus||o.mega||o.lastCL);
+// A club that said no to one sum says no to every smaller one.
+function dropCheaper(G,fee){
+ const out=G.offers.filter(o=>o.buy&&!o.stay&&!o.roots&&transferFee(G,o)<fee);
+ G.offers=G.offers.filter(o=>!out.includes(o));
+ return out.map(o=>G.clubs[o.cid].name);
+}
+const cheaperNote=names=>names.length?(names.length>1?' Odpadają też niższe oferty: ':' Odpada też niższa oferta: ')+names.join(', ')+'.':'';
 function contractTerms(G,list){
  const P=G.p,own=G.clubs[G.cid];
  if(own.lg==='u17')return list;
@@ -2303,11 +2314,13 @@ function contractTerms(G,list){
   }
  }else for(const o of list)if(!o.stay&&!o.signBonus)o.freeBonus=Math.round(o.sal*.3/100)*100;
  // Two clubs start bidding. Prime only, after a great season.
+ if(rareOffer(list))return list;
  const plain=list.filter(o=>!o.stay&&!o.mega&&!o.lastCL&&!o.fortune&&!o.roots&&!o.signBonus).sort((a,b)=>G.clubs[b.cid].s0-G.clubs[a.cid].s0).slice(0,2);
  if(plain.length===2&&shape>=0&&G.S.st.m>=20&&inPeak(P)&&P.ovr>=68&&G.year-(G.warYear??-9)>=4&&rand()<.6){
   G.warYear=G.year;G.war={clubs:plain.map(o=>o.cid),round:0};
   plain.forEach(o=>{o.war=true;o.k=1.1;o.sal=offerSalary(G,o);list.splice(list.indexOf(o),1);});
   list.splice(list.findIndex(o=>!o.stay)<0?list.length:list.findIndex(o=>!o.stay),0,...plain);
+  return onlyBidders(list,G.war.clubs);
  }
  return list;
 }
@@ -2344,7 +2357,8 @@ function clubRefuses(G,i){
  if(!o?.buy||o.saga||o.mega||o.war||o.roots||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
  const chance={gwiazda:.35,podstawowy:.2}[roleOf(G.p,G.clubs[G.cid])]||0;
  if(rand()>=chance)return false;
- G.refusedYear=G.year;G.offers.splice(i,1);G.offerNote=`${G.clubs[G.cid].name} odrzuca ofertę klubu ${G.clubs[o.cid].name}. Masz ważny kontrakt, więc tam teraz nie przejdziesz.`;
+ const fee=transferFee(G,o);
+ G.refusedYear=G.year;G.offers.splice(i,1);G.offerNote=`${G.clubs[G.cid].name} odrzuca ofertę klubu ${G.clubs[o.cid].name}. Masz ważny kontrakt, więc tam teraz nie przejdziesz.`+cheaperNote(dropCheaper(G,fee));
  return true;
 }
 // ===== SAGA TRANSFEROWA =====
@@ -2360,12 +2374,13 @@ function sagaTarget(G){
 function startSaga(G){
  const P=G.p,own=G.clubs[G.cid],role=roleOf(P,own);
  if(!G.offers?.[0]?.ct||G.war||openFall(G,own.name)||G.crisis||G.probe||P.age<18||P.age>33||(G.S?.st.m||0)<15||role==='rezerwa')return false;
- if(G.year-(G.sagaYear??-9)<SAGA_GAP||rand()>=.6)return false;
+ if(G.year-(G.sagaYear??-9)<SAGA_GAP||rareOffer(G.offers)||rand()>=.6)return false;
  const c=sagaTarget(G);if(!c)return false;
  // Another club watches the talks and may join in.
  const others=G.offers.filter(o=>!o.stay).map(o=>o.cid);
  G.sagaYear=G.year;G.saga={y:G.year,cid:c.id,rival:others.length?pick(others):null,step:0,chance:.36+clamp((seasonClass(G)+.4)*.15,-.06,.08),k:1,grace:false,listen:false,log:[]};
- G.saga.fee=transferFee(G,{cid:c.id,buy:true,role:roleOf(P,c)});return true;
+ G.saga.fee=transferFee(G,{cid:c.id,buy:true,role:roleOf(P,c)});
+ G.offers=onlyBidders(G.offers,[G.saga.rival]);return true;
 }
 const sagaOpen=G=>G.phase==='offers'&&G.saga?.y===G.year&&!G.saga.done;
 const SAGA_STEPS=[
@@ -2398,6 +2413,7 @@ function closeSaga(G){
  }
  s.why=pick(SAGA_FAILS);
  G.offerNote={late:`Dokumenty dotarły minutę po północy. ${c.name} został bez Ciebie.`,price:`${own.name} do końca żądał więcej. ${c.name} odchodzi od stołu.`,medical:`Lekarze kręcili nosem nad Twoim kolanem. ${c.name} rezygnuje z transferu.`}[s.why];
+ if(s.why==='price')G.offerNote+=cheaperNote(dropCheaper(G,s.fee));
  const stay=G.offers.find(o=>o.ct);
  if(s.grace&&stay){const k=+(payRate(G)*1.1).toFixed(3);G.pay={cid:own.id,k};stay.k=k;stay.sal=offerSalary(G,stay);s.raise=true;G.offerNote+=` ${own.name} docenia, że grałeś fair, i podnosi Ci pensję o 10%.`;}
  if(s.listen&&s.rival!=null){const o=G.offers.find(x=>x.cid===s.rival);if(o){o.k=+((o.k||1)*1.18).toFixed(3);o.sal=offerSalary(G,o);o.note='Podbili stawkę w czasie licytacji: +18% pensji.';}}
@@ -2446,6 +2462,8 @@ function settleHome(G,S,sum){
 // ===== FORMA SEZONU I UPGRADE =====
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
 // Strikers have better numbers, so the numbers of other positions weigh more.
+// Goals and assists already lift the rating, so for these positions it starts to count later.
+const FORM_FLOOR={ATT:6.8,MID:6.76,DEF:6.4,GK:6.4};
 const FORM_RATING=45,FORM_IMPACT=1.1,FORM_POSITION={ATT:1,MID:1.28,DEF:1.29,GK:1.19};
 const SUPER_SEASON=100,HISTORIC_SEASON=138,WEAK_SEASON=45,ELITE_OVR=95,UPGRADE_FROM=80;
 const PRIME_PATHS={
@@ -2459,7 +2477,7 @@ const leagueWeight=L=>L.id==='sa'?.6:L.t>=10?1:L.t>=9?.9:L.t>=8?.75:.6;
 function formRows(P,L,st,avg,S,sum){
  const path=primePath(P),rows=[];
  const add=(label,v)=>{v=Math.round(v);if(v>0)rows.push([label,v]);};
- add('Średnia ocena '+(avg||0).toFixed(2).replace('.',','),clamp((avg-(st.lift||0)-6.4)*FORM_RATING,0,55)*Math.min(1,st.m/20));
+ add('Średnia ocena '+(avg||0).toFixed(2).replace('.',','),clamp((avg-(st.lift||0)-FORM_FLOOR[P.pos])*FORM_RATING,0,55)*Math.min(1,st.m/20));
  add('Gra: '+(P.pos==='GK'?'obrony i czyste konta':P.pos==='DEF'?'czyste konta, gole i asysty':'gole i asysty'),seasonImpact(P.pos,st)*FORM_IMPACT*FORM_POSITION[P.pos]*(path==='hunter'?1.2:1));
  if(sum){
   const cup=path==='captain'?1.5:1;

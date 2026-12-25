@@ -217,6 +217,8 @@ for(const town of ['Trzcianka','Poznań']){
  for(const k in g.p.sk)g.p.sk[k]=90;
  const base=ovrOf(g.p.sk,'ATT');
  let s=settle({},36,7.9,1);assert.ok(s.form.total>=100&&s.form.change>0&&g.p.ovr===base+s.form.change);
+ // A good season of a striker with a title is still not a super season.
+ assert.equal(settle({},30,7.6,1).form.change,0);
  assert.equal(settle({},10,6.8).form.change,0);
  assert.equal(settle({p:{boost:3}},4,6.5).form.change,-1);assert.equal(g.p.boost,2);
  assert.equal(settle({p:{boost:3,age:30,path:'iron'}},4,6.5).form.change,0);
@@ -225,7 +227,7 @@ for(const town of ['Trzcianka','Poznań']){
  assert.ok(settle({},36,7.9,1,LGBY.sa).form.total<100);
  // From 95 OVR a normal super season is not enough.
  g.p.sk=Object.fromEntries(SK.map(([k])=>[k,99]));
- s=settle({p:{boost:3}},30,7.6,1);assert.ok(s.form.total>=100&&s.form.total<HISTORIC_SEASON&&s.form.change===0);
+ s=settle({p:{boost:3}},36,7.9,1);assert.ok(s.form.total>=100&&s.form.total<HISTORIC_SEASON&&s.form.change===0);
  for(const k in g.p.sk)g.p.sk[k]=55;
  s=settle({},36,7.9,1);assert.equal(s.form.change,0);assert.equal(s.pts.tot,24);
  // Paths change the score, and only in the prime.

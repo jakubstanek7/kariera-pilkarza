@@ -2,12 +2,12 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const noop=()=>{},app={querySelector:()=>null},storage=new Map(),calls=[];let answer={};
 const sb={rpc:(name,args)=>({abortSignal:async()=>{calls.push([name,args]);return answer instanceof Error?{error:answer}:{data:structuredClone(answer)};}})};
-const ctx=vm.createContext({Buffer:s=>Buffer.byteLength(s),assert,console,sb,location:{},navigator:{},URLSearchParams,AbortSignal,
+const ctx=vm.createContext({Buffer:s=>Buffer.byteLength(s),assert,console,sb,location:{},navigator:{},URLSearchParams,AbortSignal,TextEncoder,
  document:{querySelector:q=>q==='#app'?app:null,addEventListener:noop,createElement:()=>({setAttribute:noop,addEventListener:noop,remove(){this.gone=true;},dataset:{}}),body:{appendChild:noop}},window:{scrollTo:noop,addEventListener:noop},
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 const run=code=>vm.runInContext(code,ctx);
-run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh,','return {card,open,peek,refresh,data:()=>data,body,myStatus,join,packed,keep,boxCards,boxBody,guestBox,')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
+run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh,','return {card,open,peek,refresh,data:()=>data,body,myStatus,join,packed,drawn,keep,boxCards,boxBody,guestBox,')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
 (async()=>{
  await run('fr.refresh()');assert.equal(calls.length,0);assert.match(run('fr.card()'),/Zaloguj się/);
  run("const slots={};playerAccount={active:true,id:'me',name:'ja',slot:(n,g)=>{slots[n]=JSON.parse(JSON.stringify(g));},load:n=>slots[n]||null,sync(){}};G=null");
@@ -21,13 +21,17 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  const html=run('fr.body()');assert.ok(!html.includes('<img')&&html.includes('&lt;img')&&html.includes('ola zaprasza')&&html.includes('ewa chce')&&html.includes('ostatnio 3 godz. temu')&&!html.includes('undefined'));
  assert.match(run('fr.card()'),/<em>2<\/em>/);
  // Cards on the table: a broken one disappears, a hostile one is only text.
- answer={friends:[],trades:[{id:'1',login:'ola',mine:false,card_id:7,card:{n:bad,pos:'GK',kind:'gold',club:bad,ovr:88,foot:bad,stats:[[bad,bad]]}},{id:'2',login:'jan',mine:true,card_id:8,card:{n:'Jan',pos:'ATT',kind:'silver',club:'X',ovr:60,foot:'2030',stats:[]}},{id:'3',login:'ewa',card_id:9,card:{n:'E',pos:'ATT',kind:'toString',stats:[]}},{id:'4',login:'iza',card_id:1,card:null},{id:'5',login:'ula',card_id:'1"',card:{n:'U',pos:'ATT',kind:'silver',stats:[]}}],deck:{all:'7',fresh:2}};
- await run('fr.refresh()');const swap=run('fr.boxBody("")');assert.equal(run('fr.data().trades.length'),2);assert.ok(!swap.includes('<img src=x')&&swap.includes('ola chce wymienić')&&swap.includes('jan ma Twoją kartę'));assert.match(run('fr.box()'),/ola chce wymienić.*<em>3<\/em>/s);
+ answer={friends:[],trades:[{id:'1',login:'ola',mine:false,card_id:7,card:{n:bad,pos:'GK',kind:'gold',club:bad,ovr:88,foot:bad,stats:[[bad,bad]],b:{l:bad,m:'x',w:[[bad,[2030,'<b>',9],bad],[7,[1]],'x'],k:[[bad,2030,2031],['X','a',1]]}}},{id:'2',login:'jan',mine:true,card_id:8,card:{n:'Jan',pos:'ATT',kind:'silver',club:'X',ovr:60,foot:'2030',stats:[]}},{id:'3',login:'ewa',card_id:9,card:{n:'E',pos:'ATT',kind:'toString',stats:[]}},{id:'4',login:'iza',card_id:1,card:null},{id:'5',login:'ula',card_id:'1"',card:{n:'U',pos:'ATT',kind:'silver',stats:[]}}],deck:{all:'7',fresh:2}};
+ await run('fr.refresh()');const swap=run('fr.boxBody("")');assert.equal(run('fr.data().trades.length'),2);assert.ok(!swap.includes('<img src=x')&&swap.includes('ola chce wymienić')&&swap.includes('jan ma Twoją kartę'));{const back=run('cardBack(fr.drawn("x",fr.data().trades[0].card))');assert.ok(!back.includes('<img src=x')&&!back.includes('<b>&lt;b')&&back.includes('&lt;img')&&back.includes('2030/31')&&!/undefined|NaN/.test(back));assert.equal(run('fr.data().trades[0].card.b.w[0][1].join()'),'2030');}
+ assert.ok(run('cardBack(fr.drawn("x",fr.data().trades[1].card))').includes('starsza'));assert.match(run('fr.box()'),/ola chce wymienić.*<em>3<\/em>/s);
  answer={friends:[{id:'1',login:'ola',ago:5},{id:'4',login:'jan'},{id:'5',login:'nowy'}],invites:[{id:'1',login:'ola',code:'ab12'}]};await run('fr.refresh()');assert.equal(run('fr.data().trades.length+fr.data().deck.all'),0);
  // The status of a full career stays below the limit of the database.
  run("G=newCareer('Jan Kowalski-Nowakowski','GK',{},{region:'wlkp_n',code:''});for(let i=0;i<4;i++){G.S=runSeason(G);finishFlow(G);G.ev=[];G.offers=genOffers(G);applyOffer(G,autoPick(G));}");
- const s=run('fr.myStatus()');assert.ok(Buffer.byteLength(JSON.stringify(s))<1200);assert.equal(s.end,false);assert.ok(s.card.stats.length>=5);
- run('save();UI.screen="home"');assert.equal(run('G.p.name.length'),24-1);assert.ok(run('cardList().every(c=>Buffer(JSON.stringify({n:c.name,pos:c.pos,...fr.packed(c)}))<1100)'));
+ const s=run('fr.myStatus()');assert.ok(Buffer.byteLength(JSON.stringify(s,null,1))<1950);assert.equal(s.end,false);assert.ok(s.card.stats.length>=5);
+ run('save();UI.screen="home"');assert.equal(run('G.p.name.length'),24-1);assert.ok(run('cardList().every(c=>Buffer(JSON.stringify({n:c.name,pos:c.pos,...fr.packed(c)},null,1))<1536)'));
+ // Even a career full of trophies fits, and the most important ones stay.
+ run("var cab=G.cab;G.cab=[];for(let y=2026;y<2050;y++)for(const l of LG)G.cab.push({y,t:'Mistrzostwo — '+l.n,i:'🏆'},{y,t:'Piłkarz sezonu — '+l.n,i:'💫'});G.cab.push({y:2031,t:'ZŁOTA PIŁKA',i:'🌟'});var big=JSON.parse(JSON.stringify(G));retire(big);var was=G;G=big;G.phase='retired';var top=fr.packed(legendCard());G=was;G.cab=cab");
+ assert.equal(run('top.b.w[0][0]'),'ZŁOTA PIŁKA');assert.ok(run('top.b.m>0&&Buffer(JSON.stringify(top))<1450'));
  // One card of a finished career: a guest keeps them in the browser, an account on the server.
  run("var live=G;G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined");assert.ok(run('fr.mayKeep()')&&run('fr.keepCard()').includes('data-a=keep'));
  run('playerAccount.active=false');assert.equal(await run('fr.keep(cardList().slice(0,1))'),'kept');assert.equal(await run('fr.keep(cardList().slice(0,1))'),'kept');

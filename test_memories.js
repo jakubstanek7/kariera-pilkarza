@@ -17,6 +17,8 @@ function saga(){
 }
 for(const luck of [1,0])for(const last of ['loyal','auction']){
  saga();const own=G.cid,to=G.saga.cid,year=G.year,count=G.offers.length;
+ // Only the clubs of the saga stay on the table, next to the player's own club.
+ assert.ok(G.offers.every(o=>o.stay||o.cid===G.saga.rival)&&G.offers.some(o=>o.ct));
  assert.ok(to!==own&&!G.offers.some(o=>o.cid===to));assert.ok(offScr().includes('Saga transferowa')&&!offScr().includes('data-a=pickoff'));
  assert.equal(answerSaga(G,'loyal'),false);assert.equal(closeSaga(G),null);
  act('saga',{k:'quiet'});assert.equal(G.saga.step,1);act('saga',{k:'cut'});act('saga',{k:last});assert.ok(offScr().includes('sagaend'));assert.equal(G.saga.log.length,3);
@@ -29,7 +31,7 @@ for(const luck of [1,0])for(const last of ['loyal','auction']){
   assert.equal(G.offers.length,count+1);assert.ok(G.offers[0].saga&&G.offers[0].sal>0&&!canHaggle(G.offers[0]));assert.ok(!clubRefuses(G,0));
   act('pickoff',{i:0});assert.equal(G.cid,to);assert.equal(G.saga,undefined);assert.equal(G.sagas.length,1);assert.ok(coverList().some(c=>c.id==='t'+(year+1)&&c.title.includes(G.clubs[to].name)));
  }else{
-  assert.equal(G.offers.length,count);assert.ok(['late','price','medical'].includes(G.saga.why)&&G.saga.raise);assert.ok(G.offerNote.includes('10%'));
+  assert.ok(G.offers.length===count||G.saga.why==='price'&&G.offers.length===count-1&&G.offerNote.includes('niższa oferta'));assert.ok(['late','price','medical'].includes(G.saga.why)&&G.saga.raise);assert.ok(G.offerNote.includes('10%'));
   applyOffer(G,G.offers.findIndex(o=>o.ct));assert.equal(G.cid,own);assert.equal(G.saga,undefined);assert.equal(G.sagas,undefined);
  }
  for(let i=0;i<50;i++)assert.equal(startSaga(G),false);
@@ -63,6 +65,15 @@ for(const c of coverList())assert.ok(c.title&&c.lede&&c.strip&&!/undefined|NaN/.
 for(const c of cardList())assert.ok(c.stats.length>=5&&!/undefined|NaN/.test(JSON.stringify([c.stats,c.back,c.foot])));
 assert.deepEqual([1,2,5,12,22,25].map(n=>counted(n,'gole')),['gol','gole','goli','goli','gole','goli']);assert.equal(counted('7,4','ocena'),'ocena');
 assert.equal(frontPage(2030).title,'Najlepszy na świecie!');assert.deepEqual(frontPage(2027),{});assert.deepEqual(frontPage(1999),{});
+// The back tells every trophy once, with its seasons.
+assert.deepEqual(cardWins([{y:2031,t:'Liga Mistrzów'},{y:2030,t:'Liga Mistrzów'},{y:2031,t:'Euro 2032 — mistrzostwo'},{y:2027,t:'Euro 2028 — mistrzostwo'}]).map(w=>[w.t,w.y]),[['Liga Mistrzów',[2030,2031]],['Euro',[2027,2031]]]);
+{const back=cardBack(cardList().find(c=>c.y===2030));assert.ok(back.includes('2030/31')&&back.includes('Liga Mistrzów')&&back.includes('ZŁOTA PIŁKA'));}
+// The team photo: once per cup and season, with ten different people and no trophy popup next to it.
+{const keep=G;G=fresh();G.S=runSeason(G);G.S.eu={won:true,name:'Liga Europy',code:'EL'};G.S.nt={won:true,name:'Euro 2032'};G.S.cupSeen=undefined;
+ const shots=takeCupShots();assert.deepEqual(shots.map(s=>s.cup),['Liga Europy','Euro 2032']);assert.equal(takeCupShots()[0],shots[0]);assert.equal(G.cupShots.length,2);
+ for(const s of shots){assert.equal(s.people.length,9);assert.equal(new Set([...s.people.map(x=>x.name),G.p.name]).size,10);}
+ assert.equal(shots[1].club,'Polska');UI.celeb=[];const sum={club:clubOf().name,y:G.S.year};seasonScenes(sum);assert.equal(UI.celeb.filter(c=>c.scene?.type==='cup').length,2);assert.ok(cupSeen('Euro 2032'));
+ UI.celeb=[];seasonScenes(sum);assert.equal(UI.celeb.length,0);G.S.eu.won=G.S.nt.won=false;G.cupShots=[];assert.equal(takeCupShots().length,0);G=keep;UI.celeb=[];}
 // Every special card shows up once.
 UI.celeb=[];G.hist=G.hist.slice(0,5);revealCard();revealCard();assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('cardReveal'));
 UI.celeb=[];G.hist=G.hist.slice(0,4);revealCard();assert.equal(UI.celeb.length,0);
