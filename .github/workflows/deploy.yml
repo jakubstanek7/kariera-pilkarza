@@ -1,0 +1,28 @@
+name: Publikacja na Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbuduj gre
+        run: PYTHONUTF8=1 python3 build.py
+      - name: Sprawdz, czy sa potrzebne pliki
+        run: test -s public/index.html && test -s public/supabase.js && test -s public/sw.js
+      - name: Opublikuj caly folder public
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4 pages deploy public --project-name karierapilkarza --branch main
