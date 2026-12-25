@@ -30,18 +30,24 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  assert.ok(!/id=academy hidden/.test(begin('')));run("act('start',{})");assert.equal(run('G.origin'),undefined);assert.match(begin('1','pokoj'),/id=story hidden/);
  run("startPlayer({town:'Piła',region:'wlkp_n'},'Ola','pokoj')");assert.equal(run('G.origin'),undefined);
 
- // Press: finals and great derbies, nothing else.
+ // Press: once a season, before its greatest match. National cups never count.
  run(`start();G.S={year:G.year,m:[]};const match=(label,opp,more={})=>({label,me:'Real Madrid',opp,min:90,comp:'L',gf:2,ga:0,g:0,a:0,r:7,...more});
   G.S.m=[match('Kolejka 1','Getafe'),match('Kolejka 2 🔥 DERBY','Rayo Vallecano'),match('Kolejka 3','FC Barcelona',{min:0}),match('Kolejka 4','FC Barcelona'),match('Kolejka 5','Atlético Madryt'),match('Puchar Króla — Półfinał','Sevilla'),match('Puchar Króla — Finał','Sevilla'),match('Liga Mistrzów — Finał','Arsenal',{min:0})];`);
- assert.equal(run("G.S.m.map(pressKind).join()"),',,,derby,,,final,');assert.equal(run('bigKind(G.S.m[3])'),'🔥 EL CLÁSICO');
- assert.equal(run('offerPress(1)'),false);assert.equal(run('offerPress(3)'),true);assert.equal(run('offerPress(3)'),false);
+ assert.equal(run('pressMatch(G,G.S)'),3);
+ run("G.pressYear=G.S.year-1");assert.equal(run('pressMatch(G,G.S)'),-1);run("G.pressYear=G.S.year-2");assert.equal(run('pressMatch(G,G.S)'),3);run('delete G.pressYear');
+ {const best=(...labels)=>run(`pressMatch(G,{year:G.S.year,m:[G.S.m[3],...${JSON.stringify(labels)}.map(l=>match(l,'Arsenal'))]})`);
+  assert.equal(best('FA Cup — Finał'),0);assert.equal(best('Liga Konferencji — Finał'),1);assert.equal(best('Liga Mistrzów — Półfinał'),0);assert.equal(best('Liga Mistrzów — Finał','Copa del Rey — Finał'),1);assert.equal(best('Liga Mistrzów — Finał','Mistrzostwa Świata 2034 — Finał'),2);assert.equal(best('Euro 2036 — Finał','Liga Europy — Finał'),1);
+  run('G.pressYear=G.S.year-1');assert.equal(best('Liga Mistrzów — Finał'),1);run('delete G.pressYear');}
+ assert.equal(run('bigKind(G.S.m[3])'),'🔥 EL CLÁSICO');
+ assert.equal(run('offerPress(1)'),false);assert.equal(run('offerPress(6)'),false);assert.equal(run('offerPress(3)'),true);assert.equal(run('offerPress(3)'),false);assert.equal(run('G.pressYear===G.S.year'),true);
+ run("G.S.m[7].min=90");assert.equal(run('offerPress(7)'),false);
  assert.match(run('overlay()'),/El Clásico/);run("act('press',{i:'1'})");assert.equal(run('G.S.press[3].tones.join()'),'bold');run("act('press',{i:'7'})");run("act('press',{i:'0'})");assert.ok(!run('overlay()').includes('{'));assert.match(run('overlay()'),/Na mecz/);
  run('G.p.fans=100000;UI.celeb=[]');run("G.fest={m:['robot','bow','flip'],n:''}");assert.equal(run('pressResult(G.S.m[3])'),true);assert.equal(run('UI.celeb[0].pressEnd.fest'),null);assert.equal(run('G.S.press[3].pts'),3);assert.ok(run('G.p.fans')>100000);assert.match(run('overlay()'),/Słowa zamienione w czyny/);assert.equal(run('pressResult(G.S.m[3])'),false);
  // Silence costs nothing. A lost final after big words does. Points stop at the season limit.
- run('UI.celeb=[];offerPress(6);UI.celeb=[]');assert.equal(run('pressResult(G.S.m[6])'),false);
+ run('UI.celeb=[];G.S.press={};offerPress(7);UI.celeb=[]');assert.equal(run('!!G.S.press[7]'),true);assert.equal(run('pressResult(G.S.m[7])'),false);
  run("G.S.press[6]={tones:['bold','bold'],texts:['a','b']};Object.assign(G.S.m[6],{gf:0,ga:1})");const fans=run('G.p.fans');run('pressResult(G.S.m[6])');assert.ok(run('G.p.fans')<fans);assert.equal(run('G.S.pressPts'),3);assert.match(run('overlay()'),/Dużo słów, mało goli/);
  // In a room nobody waits for somebody else's conference.
- run("G.wcode='x';G.S.press={};UI.starts={[mkey(G.S.m[6])]:1}");assert.equal(run('offerPress(6)'),false);run("G.wcode='';UI.starts={}");
+ run("G.wcode='x';G.S.press={};UI.starts={[mkey(G.S.m[7])]:1}");assert.equal(run('offerPress(7)'),false);run("G.wcode='';UI.starts={}");
 
  // Celebration: what comes from a friend is checked, the crown needs a golden ball.
  for(const bad of ['null','{}','{m:["cheer"]}','{m:["cheer","cheer","toString"]}','{m:["cheer","cheer",{}]}','{m:"abc"}'])assert.equal(run(`cleanFest(${bad})`),null);

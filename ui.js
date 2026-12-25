@@ -5210,7 +5210,7 @@ function openFest(){
  });
 }
 
-// ===== KONFERENCJA PRASOWA: tylko przed finałem i wielkimi derbami =====
+// ===== KONFERENCJA PRASOWA: najwyżej raz na sezon, przed najważniejszym meczem =====
 const PRESS={
  final:[
   ['{rywal} to faworyt?',['calm','Szanujemy ich, ale puchar jeszcze nie ma właściciela.'],['bold','Faworyta poznacie po ostatnim gwizdku. To my.'],['funny','Zapytam ich, kiedy będę podnosić puchar.']],
@@ -5232,12 +5232,11 @@ const PRESS={
   ['Ostatnie słowo do kibiców?',['calm','Bądźcie z nami do końca. My z Wami będziemy.'],['bold','Szykujcie głos na świętowanie.'],['funny','Weźcie coś na gardło. I zajmijcie mi miejsce do parkowania.']]
  ]
 };
-const pressKind=m=>!m?.min?'':bigFinal(m)?'final':grandDerby(G.S,m)?'derby':'';
 // Before the match starts. Nobody who already waits in the room is kept waiting.
 function offerPress(i){
- const S=G.S,m=S.m[i],kind=pressKind(m);
- if(!kind||S.press?.[i]||G.wcode&&UI.starts?.[mkey(m)])return false;
- (S.press??={})[i]={tones:[],texts:[]};
+ const S=G.S,m=S.m[i];if(pressMatch(G,S)!==i||G.wcode&&UI.starts?.[mkey(m)])return false;
+ const kind=bigFinal(m)?'final':'derby';
+ (S.press??={})[i]={tones:[],texts:[]};G.pressYear=S.year;
  const fill=q=>[q[0].replace('{rywal}',m.opp).replace('{derby}',derbyName(m)),...q.slice(1)];
  UI.celeb.push({press:{i,kind,qs:[fill(pick(PRESS[kind])),fill(pick(PRESS.any))],title:kind==='final'?m.label.replace(' — ',' · '):derbyName(m)}});save();return true;
 }

@@ -2624,6 +2624,11 @@ const derbyName=m=>GRAND_DERBIES[[m.me,m.opp].sort().join('|')]||'';
 // The first one of a season that the player really plays in.
 const grandDerby=(S,m)=>m.comp!=='F'&&derbyName(m)&&S?.m.find(x=>x.min>0&&x.comp!=='F'&&derbyName(x))===m?derbyName(m):'';
 const bigFinal=m=>m.comp!=='F'&&/— Finał$/.test(m.label||'');
+// At most one conference a season, before its greatest match: the World Cup, the Euro, the Champions League, another European final.
+// A great derby is enough only when the season has no such final and the season before had no conference.
+const PRESS_FINALS=[/^Liga Konferencji/,/^Liga Europy/,/^Liga Mistrzów/,/^Euro /,/^Mistrzostwa Świata/];
+const pressRank=(G,S,m)=>!m?.min?0:bigFinal(m)?1+PRESS_FINALS.findIndex(r=>r.test(m.label)):grandDerby(S,m)&&!(S.year-G.pressYear<2)?.5:0;
+const pressMatch=(G,S)=>Object.keys(S.press||{}).length?-1:S.m.reduce((best,m,i)=>pressRank(G,S,m)>(best<0?0:pressRank(G,S,S.m[best]))?i:best,-1);
 const PRESS_FANS={win:{calm:.02,bold:.05,funny:.035},draw:{calm:.01,bold:-.01,funny:.005},loss:{calm:.005,bold:-.04,funny:-.02}},PRESS_TOP=3;
 // Words are judged by the result, which was settled before anybody opened the mouth.
 function settlePress(G,S,m,press,result){
