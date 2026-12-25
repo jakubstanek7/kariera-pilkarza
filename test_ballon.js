@@ -11,18 +11,34 @@ const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8'
 vm.runInContext(source+`
 const renderGala=revealRender;
 revealRender=()=>{};
-const great={min:3150,cs:18,saves:128};
-const keeper=(best,st=great,avg=7.1,ovr=90,league=LGBY.epl)=>keeperBallonScore(ovr,st,avg,league,best,0);
-assert.ok(keeper(97)>97);
-assert.ok(keeper(104)<104);
-assert.equal(keeper(97),keeper(104));
-for(const [field,value] of [['min',2699],['cs',14],['saves',109]]){
- assert.ok(keeperBallonScore(99,{...great,[field]:value},7.5,LGBY.epl,97,11.5)<97);
+// More goals, a better mark and trophies always help; a weak league and a low place cost votes.
+for(const [pos,[mean,sd,mark]] of Object.entries(BALLON_TYPE)){
+ const vote=(impact,avg,o={})=>ballonVote(pos,90,impact,avg,{place:3,tier:10,...o});
+ const plain=vote(mean+sd,mark);
+ assert.ok(vote(mean+2*sd,mark)>plain&&vote(mean+sd,mark+.1)>plain);
+ for(const o of [{cl:true},{clF:true},{league:true},{nt:true}])assert.ok(vote(mean+sd,mark,o)>plain);
+ for(const o of [{place:6},{place:11},{tier:9}])assert.ok(vote(mean+sd,mark,o)<plain);
+ // A season for the history books beats an average champion of everything.
+ assert.ok(vote(mean+4*sd,mark+.5)>vote(mean+.5*sd,mark,{league:true,cl:true}));
 }
-assert.ok(keeper(97,great,6.89,99)<97);
-assert.ok(keeper(97,great,7.5,85)<97);
-assert.ok(keeper(97,great,7.5,99,LGBY.ekl)<97);
-assert.ok(keeper(97,{min:2700,cs:15,saves:110},6.9)>97);
+assert.ok(ballonScore(120,85,100,true)<100&&ballonScore(120,95,100,false)<100&&ballonScore(120,95,100,true)===120);
+{
+ G=newCareer('Rywal','ATT',{},{code:'votes'});G.S=runSeason(G);WS='votes';
+ const a=ballonRivals(G,G.S),b=ballonRivals(G,G.S);WS=null;
+ assert.equal(JSON.stringify(a),JSON.stringify(b),'everyone in a room sees the same rivals');
+ assert.ok(a.length>40&&a.every(x=>x.name!=='Rywal'&&x.club&&[x.g,x.a,x.cs,x.saves].every(n=>n>=0&&Number.isInteger(n))));
+ G.phase='summary';const s=finishFlow(G,true);
+ assert.ok(s.ballon.top.every(x=>x.g===undefined&&x.name&&x.pos),'the ceremony carries no statistics');
+ assert.ok(s.ballon.base.length<=16&&s.ballon.base.some(x=>x.you)&&s.ballon.base.findIndex(x=>x.you)+1+(s.ballon.base.find(x=>x.you).skip||0)===s.ballon.rank);
+ // The end of a career shows assists in every position, defenders and goalkeepers get clean sheets too.
+ for(const [pos,labels] of Object.entries({ATT:['Gole','Asysty'],MID:['Gole','Asysty'],DEF:['Gole','Asysty','Czyste konta'],GK:['Czyste konta','Asysty']})){
+  G=newCareer('Koniec',pos,{},{});G.S=runSeason(G);finishFlow(G);Object.assign(G.p.cs,{g:11,a:22,cs:33});retire(G);
+  const grid=retScr().split('endStats">')[1],value={Gole:11,Asysty:22,'Czyste konta':33};
+  for(const label of labels)assert.ok(grid.includes('<b>'+value[label]+'</b><span>'+label+'</span>'),pos+' '+label);
+  const film=filmStory();assert.equal(film.units.length,labels.length+2);assert.equal(film.end.length,film.units.length);assert.ok(film.units.includes('Asysty')&&film.chapters.every(x=>x.total.length===film.end.length));
+ }
+ G=null;
+}
 
 for(const place of [1,2,3,6]){
  G=newCareer('Test','ATT',{},{code:'awards'});

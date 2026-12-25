@@ -50,7 +50,7 @@ for(const gift of ['wage','pitch','promise']){
  G.S=runSeason(G);const pos=G.S.pos,sum=finishFlow(G);assert.equal(sum.home.gift,gift);assert.ok(homeCard(sum.home).includes('Powrót do domu'));
  if(gift==='promise')assert.equal(sum.home.won,pos<=sum.home.goal.max);
  if(gift==='wage')assert.ok(!G.pay);
- assert.equal(seasonKind({...G.hist.at(-1)},5),G.cab.some(c=>c.y===2031&&/^(ZŁOTA|Mistrzostwa|Potr)/.test(c.t))?seasonKind(G.hist.at(-1),5):'home');
+ assert.equal(seasonKind({...G.hist.at(-1)},5),G.cab.some(c=>c.y===2031&&/^(ZŁOTA|Mistrzostwa|Euro|Potr)/.test(c.t))?seasonKind(G.hist.at(-1),5):'home');
  assert.equal(comesHome(G,root.id),false);
 }
 // ===== CARDS AND COVERS =====

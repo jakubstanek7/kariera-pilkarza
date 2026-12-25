@@ -696,7 +696,7 @@ body:has(.iosGuide){overflow:hidden}
 .filmFrames article{position:absolute;left:0;right:0;bottom:max(84px,12%);padding:0 18px;opacity:0;transform:translateY(26px) scale(.94);transition:opacity .28s,transform .45s cubic-bezier(.2,1.4,.4,1)}
 html.noScroll{overflow:hidden}
 .filmFrames .on{opacity:1;transform:none}
-.filmStats{position:absolute;top:max(14px,env(safe-area-inset-top));display:flex;gap:26px}
+.filmStats{position:absolute;top:max(14px,env(safe-area-inset-top));display:flex;gap:clamp(12px,5vw,26px)}
 .filmStats b{display:block;font-size:24px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
 .filmStats span{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#cfdcec}
 .le.off{opacity:.7}.le em{display:block;margin-top:3px;font-size:11px;font-style:normal;font-weight:800;color:#7fe9b9}.le.off em{color:#ff9a9a}
@@ -908,7 +908,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .twoFaces{display:grid;grid-template-columns:1fr 1fr;gap:14px}.twoFaces div{min-width:0;padding:8px 8px 14px;border-radius:16px;background:#1d1510;border:2px solid #ffd15c;animation:twoBeat 1.5s ease-in-out infinite}.twoFaces div+div{animation-delay:.75s}
 .twoFaces img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:10px}.twoFaces b{display:block;font:900 20px/1.15 Georgia,serif;color:#fff;overflow-wrap:anywhere}.twoFaces small{color:#ffe1a3;font-size:14px}.twoFaces .mine small{color:#8ff0bf}
 @keyframes twoBeat{0%,100%{transform:none;box-shadow:none;filter:brightness(.72)}50%{transform:scale(1.03);box-shadow:0 0 34px #ffc14c88;filter:none}}
-.galaWinner .galaNumbers{font-weight:700;color:#ffe1a3}
 .speech{animation:winnerIn .6s 7.2s ease-out both;margin:4px 0 12px}.speech p{margin:0 0 8px;color:#e9dfca}.speech div{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .speech button{min-height:46px;padding:4px;border:1px solid #b48a3c;border-radius:12px;background:#2c2012;color:#ffe8b8;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.speech button:hover{background:#46331a}
 .speech blockquote{margin:0;font:italic 19px/1.35 Georgia,serif;color:#fff}
@@ -1058,14 +1057,17 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .sagaMeter{display:grid;gap:6px;margin:14px 0}.sagaMeter b{color:#ffda8b}.sagaLog{margin:12px 0;padding:10px 12px 10px 28px;border-radius:12px;background:#0a1826;line-height:1.5}
 .homeCard{border-color:#c9622f;background:linear-gradient(120deg,#4a2514,#152332 80%)}
 
-/* Znajomi */
+/* Znajomi i ekwipunek */
+.keptRow{display:grid;grid-template-columns:repeat(2,minmax(0,130px));gap:12px;margin:10px 0}.keptRow img{width:100%;display:block}.deckGrid .mem:disabled{opacity:.55}
+.boxTrades{display:grid;gap:10px}.boxTrades:empty{display:none}
+.boxBig{display:block;width:min(260px,70vw);margin:0 auto}.boxCard h3{margin:4px 0}.swapWith{display:grid;gap:8px}.swapWith .btn{margin:0;overflow-wrap:anywhere}.swapWith small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
 .friendsLink strong em{display:grid;place-items:center;min-width:26px;height:26px;border-radius:13px;background:#ffd35c;color:#2a2000;font-style:normal}.friendsLink.wait{border-color:#ffd35c}
 .friendBody{display:grid;gap:10px}.friendBody .invite,.friendBar .invite{margin:0}.friendBody .invite .row,.friendBar .row{margin-top:10px}.friendBody .invite p{margin:4px 0 0}
 .friendList{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .friend{display:grid;grid-template-columns:10px 1fr;gap:4px 10px;padding:12px;border:1px solid var(--ln);border-radius:14px;background:#0a1826}.friend>div{min-width:0;overflow-wrap:anywhere}
 .friend>i{width:10px;height:10px;margin-top:7px;border-radius:50%;background:#54657a}.friend.on>i{background:#4be08c;box-shadow:0 0 0 4px #4be08c33}.friend span{margin-left:8px;color:var(--mu);font-size:14px}.friend.on span{color:#7df0ae}.friend p{margin:3px 0 0;font-size:14px;line-height:1.4}
 .friendDo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.friendDo .btn{width:100%;margin:0}.friendDo .btn:last-child:nth-child(odd){grid-column:1/-1}
-.tradeAsk{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center}.tradeAsk img{display:block;width:92px}.tradeAsk .row{display:grid;gap:8px}.tradeAsk .btn{width:100%;margin:0}.tradeAsk>div{min-width:0;overflow-wrap:anywhere}.deckNew{border-color:#ffd35c!important;color:#ffe08a}
+.tradeAsk{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center}.tradeAsk img{display:block;width:92px}.tradeAsk .row{display:grid;gap:8px}.tradeAsk .btn{width:100%;margin:0}.tradeAsk>div{min-width:0;overflow-wrap:anywhere}
 .tradeWindow,.deckWindow{align-items:flex-start;overflow-y:auto}.tradeTheirs{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;font-weight:700}.tradeTheirs img{display:block;width:110px}
 .deckGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.deckGrid .mem{min-width:0;padding:4px;border:2px solid transparent;border-radius:12px;color:var(--tx);font:inherit}.deckGrid .mem img{width:100%}.deckGrid .mem small{display:block;margin-top:4px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}.deckGrid .mem small b{color:#ffd766}
 .deckGrid .mem[aria-pressed=true]{border-color:#ffd766;background:#ffd76626}.tradeDo{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,#10281b 18%)}.deckWindow .cardReveal{gap:8px;overflow:hidden}
@@ -1186,21 +1188,52 @@ const goalWorth=(pos,st)=>pos==='ATT'?st.g:seasonImpact(pos,st)*GOAL_WORTH[pos];
 const SEASON_AWARD={MID:.45,DEF:.47,GK:.53};
 // Fans per assist and per clean sheet.
 const FAN_WORK={ATT:[4,2],MID:[5,2],DEF:[5,9],GK:[4,9]};
+// ===== ZŁOTA PIŁKA: kto na nią zasłużył =====
+// What a normal season of a world-class player looks like: [points for numbers, spread, average mark, spread].
+const BALLON_TYPE={ATT:[25.5,8,7.21,.32],MID:[25,7,7.09,.22],DEF:[24,7,6.92,.17],GK:[27,6.1,6.98,.15]};
 // Small corrections that keep the chance of a Golden Ball close in all positions.
-const BALLON_EDGE={ATT:-.6,MID:0,DEF:.1,GK:1.4};
+const BALLON_EDGE={ATT:0,MID:.3,DEF:.1,GK:-.3};
+// Voters like goals: among the rivals attackers win most often.
+const RIVAL_EDGE={ATT:.2,MID:-1.4,DEF:-4.2,GK:-4.5};
+const BALLON_MINUTES=1800;
+// The same rules for you, for your friends and for every rival: numbers first, then trophies and marks.
+function ballonVote(pos,ovr,impact,avg,o){
+ const [mean,sd,mark,spread]=BALLON_TYPE[pos];
+ return 92+2.6*clamp((impact-mean)/sd,-2.5,4.5)+.8*clamp((avg-mark)/spread,-2,2.5)+(ovr-90)*.3+
+  (o.cl?3.5:o.clF?1.2:0)+(o.league?2:0)+(o.nt?3:0)-(o.place>8?2:o.place>4?1:0)-Math.max(0,10-o.tier)*3.5;
+}
 function ballonScore(score,ovr,best,eligible){
  return Math.round(100*((ovr<BALLON_MIN_OVR||!eligible)?Math.min(best-.1,score):score))/100;
 }
-const KEEPER_BALLON={minutes:2700,clean:15,saves:110,avg:6.9};
-function keeperBallonScore(ovr,st,avg,league,best,honours){
- const tier=league.t;
- const k=KEEPER_BALLON,saves=st.saves||0;
- const eligible=tier>=9&&st.min>=k.minutes&&st.cs>=k.clean&&saves>=k.saves&&avg>=k.avg;
- // A trophy helps break a close race. Individual performance drives the vote.
- const score=97.5+BALLON_EDGE.GK+(ovr-90)*.35+(st.cs-k.clean)*.24+(saves-k.saves)*.025+
-  (avg-k.avg)*3+Math.min(1.5,honours*.18)-Math.max(0,9-tier)*3.5-(league.id==='sa'?7:0);
- return ballonScore(score,ovr,best,eligible);
+// The world's best and the leaders of the strongest clubs, each with a season of their own.
+function ballonRivals(G,S,race){
+ const people=new Map(),cup=G.euro||{},nt=G.ntw||{};
+ G.stars.forEach(s=>people.set(s.name,s));
+ G.clubs.filter(c=>BIG5.includes(c.lg)).sort((a,b)=>b.s0-a.s0||a.id-b.id).slice(0,14).forEach(c=>squad0(G,c).forEach(x=>{if(!x.you&&x.ovr>=80&&!people.has(x.name))people.set(x.name,{...x,club:c.name});}));
+ people.delete(G.p.name);
+ // Somebody is always the best in the world, also when a golden generation retires.
+ const list=[...people.values()],lift=Math.max(0,91-Math.max(...list.map(x=>x.ovr)));
+ return list.map(s=>{
+  const c=G.clubs.find(x=>x.name===s.club),[mean,sd,mark,spread]=BALLON_TYPE[s.pos],ovr=s.ovr+lift,place=c?.newPos||9,tier=c?LGBY[c.lg].t:7;
+  const o={cl:c?.id===cup.cl,clF:(cup.clF||[]).includes(c?.id),league:place===1,nt:!!s.nat&&s.nat===nt.w,place,tier};
+  wr('b'+G.year+s.name);
+  const form=clamp(gauss(.8)+(ovr-89)*.14+(place===1?.35:place>6?-.35:0),-2,3.2),points=Math.max(6,mean+form*sd),st={g:0,a:0,cs:0,saves:0};
+  if(s.pos==='ATT'){st.a=rint(1,8);st.g=points-st.a*.5;}
+  else if(s.pos==='MID'){st.g=rint(3,12);st.a=(points-st.g)/1.1;}
+  else if(s.pos==='DEF'){st.g=rint(0,5);st.a=rint(0,7);st.cs=(points-st.g-st.a)/1.95;}
+  else{st.saves=rint(85,130);st.cs=(points-st.saves*.09)/1.6;}
+  for(const k in st)st[k]=Math.max(0,Math.round(st[k]));
+  const avg=Math.round((mark+form*spread*.8+gauss(.04))*100)/100,luck=gauss(.25);wb();
+  // The numbers must agree with the league's own award, which was settled a moment earlier.
+  const shown={...st},key={ATT:'g',MID:'a',GK:'cs'}[s.pos];
+  if(race&&key&&s.pos===G.p.pos&&c?.lg===S.lg){
+   const row=race.rows.find(x=>x.name===s.name);
+   shown[key]=row?Math.max(st[key],row.v):Math.min(st[key],Math.round(race.rows.at(-1).v*1.4)+3);
+  }
+  return {name:s.name,club:s.club,pos:s.pos,...shown,score:ballonVote(s.pos,ovr,seasonImpact(s.pos,WS?st:shown),avg,o)+luck+RIVAL_EDGE[s.pos]};
+ });
 }
+const voteRow=c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr,pos:c.pos});
 const LG=[
 {id:'klb',n:'Klasa B',c:'PL',t:1,sz:14,lo:32,hi:44,m:.55},{id:'kla',n:'Klasa A',c:'PL',t:2,sz:14,lo:40,hi:50,m:.6},
 {id:'okr',n:'Okręgówka',c:'PL',t:3,sz:16,lo:47,hi:56,m:.65},{id:'v',n:'V liga',c:'PL',t:3.5,sz:16,lo:50,hi:58,m:.67},{id:'iv',n:'IV liga',c:'PL',t:4,sz:16,lo:53,hi:61,m:.7},
@@ -2310,25 +2343,20 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  const sc=plain*10+(4-Math.min(S.pos,4))+(P.pos==='ATT'?st.lgG*.3+st.a*.15:goalWorth(P.pos,st)*SEASON_AWARD[P.pos])+gauss(2);
  if(st.lgM>=12&&sc>rint(80,90)){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'💫',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'💫'});ap+=3;}
  // Złota Piłka
- const posB={ATT:1.5,MID:1,DEF:-2,GK:-2};const cands=G.stars.map(s=>{const c=G.clubs.find(x=>x.name===s.club);let b=5+gs('b'+G.year+s.name,4)+posB[s.pos];if(c){if(c.id===(G.euro||{}).cl)b+=5;else if(((G.euro||{}).clF||[]).includes(c.id))b+=2;if(c.newPos===1)b+=1.5;}
-  if(G.ntw){if(s.nat===G.ntw.w)b+=4;else if((G.ntw.f||[]).includes(s.nat))b+=2;}return{name:s.name,club:s.club,score:s.ovr+b};});
+ const cands=ballonRivals(G,S,sum.race);
  const bestRival=cands.reduce((a,b)=>a.score>b.score?a:b);
- // Kolejne pokolenia rywali nadal wyznaczają próg światowej klasy.
- bestRival.score=Math.max(98.8,bestRival.score);
  const impact=seasonImpact(P.pos,st);
  const contender=L.t>=9&&st.min>=1800&&impact>=22;
  const exceptional=contender&&impact>=36;
  sum.elite=Boolean(exceptional&&P.ovr>=BALLON_MIN_OVR&&(impact>=43||S.pos===1||S.eu?.won||S.nt?.won));
 
- const honours=(S.eu?.code==='CL'?(S.eu.won?5:S.eu.out==='Finał'?2:0):0)+(S.pos===1?1.5:0)+(S.nt?.won?5:0);
- let ps;
- if(P.pos==='GK')ps=keeperBallonScore(P.ovr,st,plain,L,bestRival.score,honours);
- else{
-  const score=P.ovr+Math.min(6,impact/8)+(plain-7.5)*1.5+2.5+BALLON_EDGE[P.pos]-Math.max(0,9-L.t)*3.5+gauss(2)+honours-(L.id==='sa'?7:0);
-  ps=ballonScore(score,P.ovr,bestRival.score,P.ovr<90?exceptional:contender);
- }
- cands.push({name:P.name,club:C.name,score:ps,you:true});const baseC=cands.map(c=>({name:c.name,club:c.club,score:Math.round(c.score*100)/100,you:!!c.you}));(G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore}));sum.bscore=ps;G.lastB=sum.bscore;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);const rk=cands.findIndex(c=>c.you)+1;
- sum.ballon={rank:rk,top:cands.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you})),won:rk===1,base:baseC};
+ const won={cl:S.eu?.code==='CL'&&S.eu.won,clF:S.eu?.code==='CL'&&S.eu.out==='Finał',league:S.pos===1&&L.t>=9,nt:!!S.nt?.won,place:S.pos,tier:L.id==='sa'?8:L.t};
+ const ps=ballonScore(ballonVote(P.pos,P.ovr,impact,plain,won)+BALLON_EDGE[P.pos]+gauss(.25),P.ovr,bestRival.score,L.t>=9&&st.min>=BALLON_MINUTES&&impact>=BALLON_TYPE[P.pos][0]);
+ cands.push({name:P.name,club:C.name,pos:P.pos,score:ps,you:true});
+ (G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore,fr:true}));sum.bscore=ps;G.lastB=ps;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);
+ const rk=cands.findIndex(c=>c.you)+1,voters=cands.filter(c=>!c.fr),mine=voters.findIndex(c=>c.you);
+ // Only the leaders and you are saved; `skip` remembers how many places lie between them.
+ sum.ballon={rank:rk,top:cands.slice(0,10).map(voteRow),won:rk===1,base:voters.filter((c,i)=>i<15||c.you).map(c=>({...voteRow(c),score:Math.round(c.score*100)/100,...(c.you&&mine>15?{skip:mine-15}:{})}))};
  if(sum.ballon.won)ap+=6;
  if(!deferBallon){
  G.rank=sum.ballon.top;
@@ -4323,8 +4351,13 @@ function ownNumbers(pos,x){
  const goals=[x.g||0,'gole','G'],assists=[x.a||0,'asysty','A'],clean=[x.clean??x.cs??0,'czyste konta','CK'];
  return {ATT:[goals,assists],MID:[assists,goals],DEF:[clean,goals,assists],GK:[clean,[x.saves||0,'obrony','Obr.']]}[pos]||[goals,assists];
 }
+// The end of a career: everybody sees assists, defenders and goalkeepers clean sheets too.
+const END_NUMBERS={ATT:['gole','asysty'],MID:['gole','asysty'],DEF:['gole','asysty','czyste konta'],GK:['czyste konta','asysty','obrony']};
+function endNumbers(pos,x){
+ const all={gole:x.g||0,asysty:x.a||0,'czyste konta':x.clean??x.cs??0,obrony:x.saves||0};
+ return END_NUMBERS[pos].map(label=>[all[label],label]);
+}
 const capital=t=>t[0].toUpperCase()+t.slice(1);
-const numberLine=(pos,x)=>ownNumbers(pos,x).map(([v,label])=>capital(label)+' '+v).join(' · ');
 function matchNumbers(st){
  return ownNumbers(G.p.pos,st).map(([v,label])=>`<div><b>${v||0}</b><small>${label}</small></div>`).join('');
 }
@@ -4342,9 +4375,9 @@ function home(){const h=hofGet();return `<header class=hero>
  <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
  <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
- <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${installCard()}${roomCard()}
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${installCard()}${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
- ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):c.g+' goli'} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
+ ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):'⚽ '+(c.g||0)} · 🅰️ ${c.a||0} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
  if(ex){const r=REGIONS[ex[1]],i=r.towns.indexOf(ex[0]),near=[];for(let d=1;d<=5;d++)near.push(r.towns[(i+d)%r.towns.length]);return '✅ '+ex[0]+' — '+r.n+'. Rywale z okolicy: '+near.join(', ')+'. Klub dostaniesz losowo.';}
  const sg=all.filter(([x])=>x.toLowerCase().startsWith(t.toLowerCase())).slice(0,5).map(([x])=>x);return sg.length?'Podpowiedzi: '+sg.join(', '):'Tej miejscowości nie mam na liście — wpiszę ją jako Twoje miasto, a okolicę dobiorę z wybranego regionu.';}
@@ -5002,13 +5035,12 @@ function evScr(){
  e.o.map((o,i)=>`<button class="btn ${e.prime&&i===1?'g':'s'}" data-a=evo data-i=${i}>${label(o[0])}</button>`).join('')}</div>`;
 }
 function eliteInfo(P){
- const k=KEEPER_BALLON;
  const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + 1,1 za asystę',DEF:'gole + asysty + 1,95 za każde czyste konto'};
  return `<details class=mut><summary>Jak przekroczyć 90 OVR?</summary>
  <p>Same umiejętności prowadzą do około 90 OVR. Wyżej wejdziesz dzięki upgrade’om za super sezony.</p>
  <p>Super sezon to wysoka średnia ocen, dużo goli, asyst lub czystych kont i trofea w mocnej lidze. Słaby sezon może odebrać upgrade.</p>
- <p>Przy Złotej Piłce liczy się: ${formula[P.pos]}.</p>
- ${P.pos==='GK'?`<p>🧤 Złota Piłka dla bramkarza wymaga co najmniej 86 OVR, ligi na poziomie 9 lub wyższym, ${k.minutes} minut, ${k.clean} czystych kont, ${k.saves} obron i średniej ${(k.avg+ratingLift(P.age)).toFixed(2).replace('.',',')}. Nadal musisz pokonać rywali w głosowaniu.</p>`:'<p>Przy 86–89 OVR możesz wygrać Złotą Piłkę od 36 punktów, a przy 90+ od 22.</p>'}</details>`;
+ <p>🌟 O Złotej Piłce decydują liczby z sezonu (${formula[P.pos]}), średnia ocen i trofea: Liga Mistrzów, mistrzostwo kraju, złoto z kadrą. Słabe miejsce w lidze odbiera głosy. Rywale są oceniani tak samo.</p>
+ <p>Żeby wygrać, potrzebujesz co najmniej ${BALLON_MIN_OVR} OVR, ligi na poziomie 9 lub wyższym, ${BALLON_MINUTES} minut i ${String(BALLON_TYPE[P.pos][0]).replace('.',',')} punktów za liczby.</p></details>`;
 }
 function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrNow(P,A.sk)}</b> <small class=${ovrNow(P,A.sk)>P.ovr?'pl':'mut'}>(${ovrNow(P,A.sk)-P.ovr>=0?'+':''}${ovrNow(P,A.sk)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
@@ -5108,7 +5140,7 @@ function endCareer(){
 function retScr(){
  const c=G.career,hist=G.hist||[],rank=legendRank();
  const best=hist.filter(h=>h.m>0).sort((a,b)=>b.rt-a.rt||b.m-a.m)[0];
- const stats=[[c.m,'Mecze'],...ownNumbers(c.pos,c).map(([v,label])=>[v,capital(label)]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],...(c.superBalls?[[c.superBalls,'Super Złote Piłki']]:[]),...(c.decadeXI?[[c.decadeXI,'Jedenastki dekady']]:[]),[c.peak,'Max OVR'],[c.seasons,'Sezony']];
+ const stats=[[c.m,'Mecze'],...endNumbers(c.pos,c).map(([v,label])=>[v,capital(label)]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],...(c.superBalls?[[c.superBalls,'Super Złote Piłki']]:[]),...(c.decadeXI?[[c.decadeXI,'Jedenastki dekady']]:[]),[c.peak,'Max OVR'],[c.seasons,'Sezony']];
  const details=[['Kibice',(c.fans||0).toLocaleString('pl-PL')],['Najwyższa wartość',fmtV(c.pv||0)],['Stan konta',fmtE(c.money||0)]];
  return `<section class=careerEnd>
  <header class=endHero>
@@ -5117,13 +5149,13 @@ function retScr(){
  <div class=endScore><b>${careerScore(c)}</b>pkt</div></div>
  <div class=endGrade>${careerGrade(c)}</div>
  ${rank<=3?`<p class=endRank>Galeria sław · ${rank}. miejsce wszech czasów</p>`:''}</header>
- ${letterCard()}${originCard()}${capsuleCard()}${songCard()}${memoryShelf()}
+ ${letterCard()}${playerFriends?.keepCard()||''}${originCard()}${capsuleCard()}${songCard()}${memoryShelf()}
  ${hist.length?'<button class="btn s" data-a=film>▶ Wspomnienia z kariery</button>':''}
  ${shirtCard(G.retiredShirt)}
  ${danceResult(G.sum?.dance)}${statueCard()}${arenaCard()}
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
- <p class=mut>Mecze ${best.m} · ${numberLine(c.pos,best)}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
+ <p class=mut>Mecze ${best.m} · ${endNumbers(c.pos,best).map(([v,label])=>capital(label)+' '+v).join(' · ')}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
  ${momentAlbum()}
  ${farewellCard()}
  <div class="card endDetails">${details.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}
@@ -5164,7 +5196,7 @@ function letterCard(){
 function tbCfg(){const t=UI.tb;return `<h2>⏩ Tryb turbo</h2><div class=card><p class=mut>Symuluje sezony jeden po drugim: punkty rozdawane automatycznie, wydarzenia i oferty wybierane przez grę.</p><div class=seg style="margin:10px 0">${[1,3,5,10,40].map(n=>`<button class="${t.n===n?'on':''}" data-a=tbn data-n=${n}>${n===40?'do końca':n}</button>`).join('')}</div>
  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type=checkbox style="width:22px" ${t.stop?'checked':''} data-a=tbstop> Zatrzymaj, gdy wygram Złotą Piłkę lub mistrzostwo świata</label></div>
  <button class="btn g" data-a=tbgo>⏩ Start</button><button class="btn s" data-a=back>Wróć</button>`;}
-function tbRes(){const r=UI.tbr;return `<h2>⏩ Wynik turbo</h2><p class=mut>${r.note}</p><div class=card><table><tr><th>Sezon</th><th>Klub</th><th>M</th><th>${ownNumbers(G.p.pos,{})[0][2]}</th><th>OVR</th></tr>${r.rows.map(x=>`<tr><td>${x.y}</td><td>${x.club}${x.t?' '+x.t:''}</td><td>${x.m}</td><td>${ownNumbers(G.p.pos,x)[0][0]}</td><td>${x.o}</td></tr>`).join('')}</table></div>${r.log.length?`<div class=card><h3>Wydarzenia</h3>${r.log.map(l=>`<p>${l}</p>`).join('')}</div>`:''}<button class=btn data-a=back>Dalej</button>`;}
+function tbRes(){const r=UI.tbr;return `<h2>⏩ Wynik turbo</h2><p class=mut>${r.note}</p><div class=card><table><tr><th>Sezon</th><th>Klub</th><th>M</th>${ownNumbers(G.p.pos,{}).slice(0,2).map(x=>`<th>${x[2]}</th>`).join('')}<th>OVR</th></tr>${r.rows.map(x=>`<tr><td>${x.y}</td><td>${x.club}${x.t?' '+x.t:''}</td><td>${x.m}</td>${ownNumbers(G.p.pos,x).slice(0,2).map(n=>`<td>${n[0]}</td>`).join('')}<td>${x.o}</td></tr>`).join('')}</table></div>${r.log.length?`<div class=card><h3>Wydarzenia</h3>${r.log.map(l=>`<p>${l}</p>`).join('')}</div>`:''}<button class=btn data-a=back>Dalej</button>`;}
 function tableScr(){const id=UI.sel.lg,L=LGBY[id],tab=G.tables[id],me=G.cid;const cl=G.clubs.filter(c=>c.lg===id);
  const rows=tab&&G.clubs[tab[0].id]&&cl.some(c=>c.id===tab[0].id)?tab:cl.sort((a,b)=>b.s0-a.s0).map(c=>({id:c.id,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
  const ground=name=>{const a=arenaOf(G,name);return a?`<small class=groundTag>🏟️ ${esc(arenaTitle(a.name))}</small>`:'';};
@@ -5543,7 +5575,7 @@ function act(a,d,el){
  UI.quit=a==='quit';
  switch(a){
  case'account':playerAccount?.open();return;
- case'friends':playerFriends?.open();return;
+ case'friends':playerFriends?.open();return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
  case'settings':openSettings();return;
  case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
  case'albumlink':openAlbumLink();return;
@@ -5595,7 +5627,7 @@ function act(a,d,el){
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
- case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
+ case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
  case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;
@@ -6869,9 +6901,9 @@ function ballonStart(sum){const now=Date.now();UI.bw=null;
 function ballonPending(){if(!UI.bw)return[];const now=Date.now();return (MP.wl||[]).filter(x=>x.uid!==MP.uid&&!x.ret&&isAct(x)&&x.by!==UI.bw.y&&!(x.y>UI.bw.y+1));}
 function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.name,club:c.club,score:0,you:c.you}));
  const fr=G.wcode?(MP.wl||[]).filter(x=>x.uid!==MP.uid&&x.by===sum.y&&x.bscore):[];
- const list=base.concat(fr.map(x=>({name:'👤 '+x.name,club:x.club,score:x.bscore,fr:true}))).sort((a,c)=>c.score-a.score);
- const rk=list.findIndex(c=>c.you)+1,won=rk===1;
- b.rank=rk;b.won=won;b.top=list.slice(0,10).map(c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr}));
+ const list=base.concat(fr.map(x=>({name:'👤 '+x.name,club:x.club,score:x.bscore,fr:true,pos:x.pos}))).sort((a,c)=>c.score-a.score);
+ const rk=list.findIndex(c=>c.you)+1+(list.find(c=>c.you)?.skip||0),won=rk===1;
+ b.rank=rk;b.won=won;b.top=list.slice(0,10).map(voteRow);
  b.pending=false;UI.bw=null;
  b.bronze=bronzeResult(sum.y);
  if(b.bronze||goldGala(b)){
@@ -7043,12 +7075,12 @@ function revealRender(){let el=document.getElementById('reveal');if(!RV.on){if(e
  const heading=decade?`Super Złota Piłka · ${decade.from}–${decade.to+1}`:'Złota Piłka '+sy(RV.y);
  const theme=decade?'decadeGala royal':'';
  if(done){
-  const w=RV.top[0],you=w.you&&!decade,season=you&&G.hist.find(h=>h.y===RV.y);
+  const w=RV.top[0],you=w.you&&!decade;
   el.innerHTML=`<div class="lv intro galaShow ${theme}"><div class=lintro>
   <div class=lgt>${heading}</div>
   <canvas class=galaStage role=img aria-label="${esc(w.name)} odbiera nagrodę"></canvas>
   <div class=galaWinner><small>${decade?'Najlepszy piłkarz dekady':'Najlepszy piłkarz świata'}</small><h2>${esc(w.name)}</h2>
-  <p>${w.you?'To Ty!'+(decade?' +200 pkt kariery':(G.p.balls?` To Twoja ${G.p.balls+1}. Złota Piłka.`:' To Twoja pierwsza Złota Piłka.')+` +${BALLON_POINTS} pkt kariery`):w.fr?'Wygrywa Twój kumpel!':esc(w.club)}${RV.top[1]&&!w.you?`<br>2. miejsce: ${esc(RV.top[1].name)}${RV.top[1].you?' (Ty)':''}`:''}</p>${season?`<p class=galaNumbers>${numberLine(G.p.pos,season)}</p>`:''}</div>
+  <p>${w.you?'To Ty!'+(decade?' +200 pkt kariery':(G.p.balls?` To Twoja ${G.p.balls+1}. Złota Piłka.`:' To Twoja pierwsza Złota Piłka.')+` +${BALLON_POINTS} pkt kariery`):w.fr?'Wygrywa Twój kumpel!':esc(w.club)}${RV.top[1]&&!w.you?`<br>2. miejsce: ${esc(RV.top[1].name)}${RV.top[1].you?' (Ty)':''}`:''}</p></div>
   ${you?`<div class=speech>${speechBlock()}</div>`:''}
   <div class=lbtn><button class=btn data-r=close>${decade?'Odsłoń jedenastkę dekady →':G.sum.decade?'Przejdź do Super Złotej Piłki →':'Dalej →'}</button></div></div></div>`;
   const stage=el.querySelector?.('canvas');
@@ -7266,7 +7298,7 @@ function drawCrest(name){
 }
 // Everything the film shows, read from the career once.
 function filmStory(){
- const h=G.hist,c=G.career,[key,many,unit]={ATT:['g','goli','Gole'],MID:['a','asyst','Asysty'],DEF:['clean','czystych kont','Czyste konta'],GK:['clean','czystych kont','Czyste konta']}[c.pos],cab=(G.cab||[]).map(x=>({...x}));
+ const h=G.hist,c=G.career,units=END_NUMBERS[c.pos].filter(x=>x!=='obrony').map(x=>[{gole:'g',asysty:'a','czyste konta':'clean'}[x],x,x==='czyste konta'?'Cz. konta':capital(x)]),cab=(G.cab||[]).map(x=>({...x}));
  let stints=[];
  h.forEach(x=>{
   const last=stints.at(-1);
@@ -7283,12 +7315,12 @@ function filmStory(){
  const chapters=stints.map((s,i)=>{
   // Titles from skipped short spells belong to the next chapter shown.
   const after=i?stints[i-1].rows.at(-1).y:-1,to=s.rows.at(-1).y,upTo=h.filter(x=>x.y<=to);
-  const goals=s.rows.reduce((n,x)=>n+(x[key]||0),0);
+  const sum=(rows,key)=>rows.reduce((n,x)=>n+(x[key]||0),0);
   return {crest:s.club,colors:clubColors(s.club),cups:cab.filter(x=>!national(x.t)&&x.y>after&&x.y<=to),
-   label:(i?'':'Pierwszy klub · ')+span(s.rows[0].y,to),title:s.club,line:`${games(s)} meczów · ${goals} ${many}`,
-   total:[upTo.reduce((n,x)=>n+x.m,0),upTo.reduce((n,x)=>n+(x[key]||0),0),cab.filter(x=>!national(x.t)&&x.y<=to).length]};
+   label:(i?'':'Pierwszy klub · ')+span(s.rows[0].y,to),title:s.club,line:[games(s)+' '+counted(games(s),'mecze'),...units.map(([key,few])=>sum(s.rows,key)+' '+counted(sum(s.rows,key),few))].join(' · '),
+   total:[sum(upTo,'m'),...units.map(([key])=>sum(upTo,key)),cab.filter(x=>!national(x.t)&&x.y<=to).length]};
  });
- const end=[c.m,c[key]||0,cab.length];
+ const end=[c.m,...units.map(([key])=>c[key]||0),cab.length];
  if(c.caps>0)chapters.push({crest:'Polska',colors:clubColors('Polska'),cups:cab.filter(x=>national(x.t)),label:'Z orzełkiem na piersi',title:'Reprezentacja Polski',line:c.caps+' występów w kadrze',total:end});
  // The time capsule comes last: one bar for the wish, one for the answer.
  const dream=capsuleResult(G);
@@ -7314,7 +7346,7 @@ function filmStory(){
  const captions=[{at:0,label:'Koniec kariery',title:c.name,line:'Czas na ostatni lot'},...chapters.flatMap(x=>x.dream?[x,{at:x.at+FILM_BAR,label:x.dream.name+(x.dream.when==null?'':' · '+sy(x.dream.when)),title:x.dream.won?'Spełnione!':'Nie tym razem',line:x.dream.won?'Dzieciak, który to pisał, byłby dumny.':'Niektóre marzenia czekają na następną karierę.'}]:[x]),
   {at,label:'Ostatni gwizdek · '+sy(h.at(-1).y),title:c.name,line:`${careerScore(c)} pkt · ${c.seasons} sezonów · max OVR ${c.peak}`,last:true}];
  return {chapters,captions,clubs:c.caps>0?[...clubs,'Polska']:clubs,cups:shown,score,bells,finale:at,number:shirtNumber(G.p),
-  surname:c.name.split(' ').at(-1).toUpperCase(),gk:c.pos==='GK',units:['Mecze',unit,'Trofea'],end};
+  surname:c.name.split(' ').at(-1).toUpperCase(),gk:c.pos==='GK',units:['Mecze',...units.map(x=>x[2]),'Trofea'],end};
 }
 function showCareerFilm(){
  if(!G?.career||G.phase!=='retired'||!document.body||!G.hist.length||document.getElementById('careerFilm'))return;
@@ -7344,7 +7376,7 @@ function showCareerFilm(){
    if(story.captions[i].last){button.textContent='Zobacz podsumowanie →';film.classList.add('ending');}
   }
   const ending=t>=story.finale,at=story.chapters.findLastIndex(c=>c.at<=t);
-  const now=ending?story.end:story.chapters[at]?.total||[0,0,0],before=story.chapters[ending?at:at-1]?.total||[0,0,0];
+  const now=ending?story.end:story.chapters[at]?.total||story.end.map(()=>0),before=story.chapters[ending?at:at-1]?.total||story.end.map(()=>0);
   const k=clamp((t-(ending?story.finale:story.chapters[at]?.at||0))/1.3,0,1);
   numbers.forEach((el,j)=>{const v=String(Math.round(before[j]+(now[j]-before[j])*k));if(el.textContent!==v)el.textContent=v;});
  };
@@ -9644,7 +9676,7 @@ function openSettings(){
 
 // ===== RANKING: czytelna lista =====
 function rankList(list,empty){list=list.map(x=>Object.assign({sc:careerScore(x)},x)).sort((a,b)=>b.sc-a.sc);if(!list.length)return `<p class=mut>${empty}</p>`;
- return `<div class=rkl>${list.map((x,i)=>`<div class="rk ${x.me?'me':''} ${i<3?'p'+(i+1):''}"><div class=rkp>${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class=rkn><b>${esc(x.name)}</b><small>${esc(x.sub||x.club||'')}</small><div class=chips><span>${x.pos==='GK'?'🧤 '+(x.saves||0):'⚽ '+(x.g||0)}</span><span>🏆 ${x.titles||0}</span>${x.balls?`<span>🌟 ${x.balls}</span>`:''}</div></div><div class=rks><b>${x.sc}</b><small>pkt</small></div></div>`).join('')}</div>`;}
+ return `<div class=rkl>${list.map((x,i)=>`<div class="rk ${x.me?'me':''} ${i<3?'p'+(i+1):''}"><div class=rkp>${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class=rkn><b>${esc(x.name)}</b><small>${esc(x.sub||x.club||'')}</small><div class=chips><span>${x.pos==='GK'?'🧤 '+(x.saves||0):'⚽ '+(x.g||0)}</span>${x.a==null?'':`<span>🅰️ ${x.a}</span>`}<span>🏆 ${x.titles||0}</span>${x.balls?`<span>🌟 ${x.balls}</span>`:''}</div></div><div class=rks><b>${x.sc}</b><small>pkt</small></div></div>`).join('')}</div>`;}
 
 // ===== KONIEC KARIERY: porównanie z każdym w pokoju =====
 function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name,sub:'Ty',pos:c.pos,m:c.m,clean:c.clean,saves:c.saves,g:c.g,a:c.a,titles:c.titles,superBalls:c.superBalls||0,decadeXI:c.decadeXI||0,balls:c.balls,caps:c.caps,peak:c.peak,pv:c.pv,me:true};
@@ -9960,12 +9992,6 @@ function createFriends(sb){
  // Cards on the table and in the deck also say whose they are.
  function cleanTrade(c){const card=cleanCard(c);return card&&text(c.n,24)&&Object.hasOwn(POS,c.pos)?{...card,n:text(c.n,24),pos:c.pos}:null;}
  const drawn=(id,c,n=c.n,pos=c.pos)=>({id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:null,who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})});
- // My cards from every saved career on this account.
- function myCards(){
-  const old=G,all=[];
-  try{for(const n of [1,2,3]){G=old?.p&&UI.slot===n&&UI.screen==='game'?old:loadN(n);if(G?.p)all.push(...cardList().map(c=>({...c,id:n+c.id})));}}finally{G=old;}
-  return all;
- }
  // What friends see: the player, the club and the newest card.
  function myStatus(){
   if(!G?.p)return null;
@@ -9989,7 +10015,7 @@ function createFriends(sb){
     const raw=await call('friends_sync',{my_status:myStatus()});if(playerAccount.id!==owner)return;
     data={owner,ready:true,error:false,friends:people(raw.friends).map(f=>({id:f.id,login:f.login,ago:f.ago==null?null:num(f.ago,1e9),status:cleanStatus(f.status)})),
      asks:people(raw.asks),sent:people(raw.sent),invites:people(raw.invites).filter(i=>/^[a-z0-9ąćęłńóśźż_-]{1,24}$/.test(i.code)),
-     trades:people(raw.trades).map(t=>({id:t.id,login:t.login,mine:!!t.mine,card:cleanTrade(t.card)})).filter(t=>t.card),deck:{all:num(raw.deck?.all,999),fresh:num(raw.deck?.fresh,999)}};
+     trades:people(raw.trades).map(t=>({id:t.id,login:t.login,mine:!!t.mine,card_id:t.card_id,card:cleanTrade(t.card)})).filter(t=>t.card&&Number.isSafeInteger(t.card_id)),deck:{all:num(raw.deck?.all,999),fresh:num(raw.deck?.fresh,999)}};
    }catch{if(data.owner===owner)data.error=true;}
    finally{busy=null;}
    redraw();
@@ -9998,6 +10024,7 @@ function createFriends(sb){
  function redraw(){
   if(UI.screen==='home'||UI.screen==='game'&&UI.tab==='rank')render();else peek();
   if(modal?.isConnected)paint();
+  const table=boxView?.isConnected&&boxView.querySelector('.boxTrades');if(table)table.innerHTML=data.trades.map(tradeRow).join('');
  }
  const since=s=>s==null?'jeszcze nie grał w tej wersji':s<3600?'ostatnio '+Math.max(3,Math.round(s/60))+' min temu':s<86400?'ostatnio '+Math.round(s/3600)+' godz. temu':'ostatnio '+(s<172800?'wczoraj':Math.round(s/86400)+' dni temu');
  function line(f){
@@ -10012,15 +10039,14 @@ function createFriends(sb){
  const inviteRow=i=>`<div class=invite><b>${esc(i.login)} zaprasza Cię do pokoju</b><p class=mut>Stworzysz nowego zawodnika i zagracie w jednym świecie.</p><div class=row><button class=btn data-friend=join data-id="${esc(i.id)}">Dołącz</button><button class="btn s" data-friend=later data-id="${esc(i.id)}">Nie teraz</button></div></div>`;
  // A card laid down by a friend waits for mine. My own can be taken back.
  const tradeRow=t=>t.mine?`<div class=friendSent><span>${esc(t.login)} ma Twoją kartę i wybiera swoją</span><button class="btn s sm" data-friend=untrade data-id="${esc(t.id)}">Cofnij</button></div>`
-  :`<div class="invite tradeAsk"><img src="${cardImage(drawn('oferta',t.card))}" alt="Karta: ${esc(t.card.n)}, ${t.card.ovr} OVR"><div><b>${esc(t.login)} chce wymienić się kartą</b><p class=mut>Daj jedną swoją, a ta trafi do Twojej talii. Swoich nie tracisz.</p><div class=row><button class=btn data-friend=trade data-id="${esc(t.id)}">Wybierz swoją</button><button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Odrzuć</button></div></div></div>`;
+  :`<div class="invite tradeAsk"><img src="${cardImage(drawn('oferta'+t.card_id,t.card))}" alt="Karta: ${esc(t.card.n)}, ${t.card.ovr} OVR"><div><b>${esc(t.login)} chce wymienić się kartą</b><p class=mut>Oddaj jedną swoją, a ta będzie Twoja.</p><div class=row><button class=btn data-friend=trade data-id="${esc(t.id)}">Wybierz swoją</button><button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Odrzuć</button></div></div></div>`;
  function body(){
   const none=data.ready&&!data.friends.length&&!data.asks.length&&!data.sent.length;
-  return `${data.invites.map(inviteRow).join('')}${data.trades.filter(t=>!t.mine).map(tradeRow).join('')}
+  return `${data.invites.map(inviteRow).join('')}
    ${data.asks.map(p=>`<div class=invite><b>${esc(p.login)} chce dodać Cię do znajomych</b><div class=row><button class=btn data-friend=yes data-id="${esc(p.id)}">Przyjmij</button><button class="btn s" data-friend=no data-id="${esc(p.id)}">Odrzuć</button></div></div>`).join('')}
    ${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
    ${none?'<p class=mut>Nie masz jeszcze nikogo na liście. Wpisz login znajomego, a dostanie zaproszenie.</p>':''}
    ${data.friends.length?`<ul class=friendList>${data.friends.map(row).join('')}</ul>`:''}
-   ${data.trades.filter(t=>t.mine).map(tradeRow).join('')}${data.deck.all?`<button class="btn s ${data.deck.fresh?'deckNew':''}" data-friend=deck>Talia od znajomych · ${data.deck.all}${data.deck.fresh?' (nowe: '+data.deck.fresh+')':''}</button>`:''}
    ${data.sent.map(p=>`<div class=friendSent><span>${esc(p.login)} · czeka na odpowiedź</span><button class="btn s sm" data-friend=no data-id="${esc(p.id)}">Cofnij</button></div>`).join('')}`;
  }
  function paint(){const el=modal.querySelector('.friendBody');if(el)el.innerHTML=body();}
@@ -10046,32 +10072,149 @@ function createFriends(sb){
   openMemory('card','znajomy',drawn(f.login,c,s.n,s.pos));
  }
  const tile=(c,i,extra='')=>`<button class="mem card" data-pick=${i} aria-pressed=false><img ${memoryPicture('card',c)} alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">${extra}</button>`;
- // Choosing the card I give. The other one is already on the table or comes later.
- function openTrade(f,done){
-  const list=myCards(),theirs=data.trades.find(t=>t.id===f.id&&!t.mine);let picked=null,working=false;
-  const el=bodyWindow('accountWindow tradeWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Wymiana kart"><h2>Wymiana z: ${esc(f.login)}</h2>
-   ${theirs?`<div class=tradeTheirs><img src="${cardImage(drawn('oferta',theirs.card))}" alt="Karta: ${esc(theirs.card.n)}, ${theirs.card.ovr} OVR"><p>Tę kartę dostaniesz.</p></div>`:''}
-   ${list.length?`<p>${theirs?'Którą dajesz w zamian?':'Wybierz kartę dla znajomego. Gdy odda Ci swoją, obie trafią do talii.'}</p><div class=deckGrid>${list.map((c,i)=>tile(c,i)).join('')}</div>`:'<p>Nie masz jeszcze żadnej karty. Rozegraj pierwszy sezon, a dostaniesz swoją.</p>'}
-   <p class=albumNote role=status aria-live=polite></p><div class=tradeDo>${list.length?'<button class=btn data-trade=send disabled>Wybierz kartę</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`);
+ // ===== EKWIPUNEK: karty zabrane z zakończonych karier =====
+ // Guests keep their box in the browser. On an account it lives on the server, because swapped cards change owners.
+ const KEEP=1,GUEST=KEY+'-ekwipunek',career=()=>G.career.careerId??=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+ function guestBox(){
+  try{const all=JSON.parse(localStorage.getItem(GUEST));return Array.isArray(all)?all.filter(x=>x&&typeof x.career==='string'&&typeof x.key==='string'&&cleanTrade(x.card)):[];}catch{return [];}
+ }
+ const guestSave=all=>localStorage.setItem(GUEST,JSON.stringify(all));
+ const keepable=()=>G?.phase==='retired'&&G.career?cardList():[],keptIds=()=>G?.kept||[];
+ const mayKeep=()=>keepable().length>keptIds().length&&keptIds().length<KEEP;
+ // One card at a time, so a lost connection never loses the whole choice.
+ async function keep(list){
+  const g=G,id=career();
+  for(const c of list){
+   const card={n:c.name,pos:c.pos,...packed(c)};let answer='kept';
+   if(playerAccount?.active)answer=await call('friend_keep_card',{career_id:id,key:c.id,new_card:card});
+   else{const all=guestBox();if(!all.some(x=>x.career===id&&x.key===c.id)){if(all.filter(x=>x.career===id).length>=KEEP)answer='limit';else guestSave([{career:id,key:c.id,card},...all]);}}
+   if(answer!=='kept')return answer;
+   if(!(g.kept??=[]).includes(c.id))g.kept.push(c.id);
+   if(G===g)save();
+  }
+  return 'kept';
+ }
+ function keepCard(){
+  const all=keepable();if(!all.length)return '';
+  const mine=all.filter(c=>keptIds().includes(c.id));
+  return `<section class="card keepCards"><h3>Karta do ekwipunku</h3>${mine.length?`<div class=keptRow>${mine.map(c=>`<img src="${cardImage(c)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">`).join('')}</div>`:''}
+   <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.':'Czeka w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
+ }
+ function openKeep(leaving=false){
+  const list=keepable(),had=keptIds(),room=KEEP-had.length,picked=new Set();let working=false;
+  const el=bodyWindow('accountWindow tradeWindow keepWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Karta do ekwipunku"><h2>Karta do ekwipunku</h2>
+   <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.</p>
+   <div class=deckGrid>${list.map((c,i)=>had.includes(c.id)?tile(c,i,'<small><b>W ekwipunku</b></small>').replace('<button','<button disabled'):tile(c,i)).join('')}</div>
+   <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-keep=save disabled>Wybierz kartę</button>${leaving?'<button class="btn s" data-keep=leave>Nie zabieram, nowa kariera</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-keep=save]');
   watchMemories();
   el.addEventListener('click',async e=>{
-   const b=e.target.closest('[data-pick]'),send=el.querySelector('[data-trade=send]');
-   if(b){picked=+b.dataset.pick;el.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b));send.disabled=false;send.textContent=theirs?'Wymień':'Wyślij tę kartę';return;}
-   if(!e.target.closest('[data-trade=send]')||picked==null||working)return;
-   working=true;send.disabled=true;const c=list[picked];
-   try{const answer=await call('friend_trade',{friend:f.id,my_card:{n:c.name,pos:c.pos,...packed(c)}});el.querySelector('[data-set=close]').click();done(answer);}
-   catch{el.querySelector('[role=status]').textContent='Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.';send.disabled=false;}
+   const b=e.target.closest('[data-pick]');if(working)return;
+   if(b){
+    const i=+b.dataset.pick;if(!picked.delete(i)){if(picked.size>=room)picked.delete([...picked][0]);picked.add(i);}
+    el.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',picked.has(+x.dataset.pick)));
+    send.disabled=!picked.size;send.textContent=picked.size?'Zapisz do ekwipunku':'Wybierz kartę';return;
+   }
+   if(e.target.closest('[data-keep=leave]')){el.querySelector('[data-set=close]').click();act('home2',{sure:1});render();window.scrollTo(0,0);return;}
+   if(!e.target.closest('[data-keep=save]')||!picked.size)return;
+   working=true;send.disabled=true;let answer;
+   try{answer=await keep([...picked].map(i=>list[i]));}catch{answer='net';}
+   working=false;
+   if(answer==='kept'){el.querySelector('[data-set=close]').click();refresh();}
+   else{el.querySelector('[role=status]').textContent={limit:'Z tej kariery masz już swoją kartę.',full:'Ekwipunek jest pełny. Mieści 200 kart.'}[answer]||'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.';send.disabled=answer!=='net';}
+   if(UI.screen==='game')render();
+  });
+ }
+ // What the box holds now. Only looking into the box marks new cards as seen.
+ async function boxCards(seen){
+  if(!playerAccount?.active)return guestBox().map(x=>{const c=cleanTrade(x.card);return {...drawn('gosc'+x.career+x.key,c),own:true,from:'',fresh:false};});
+  const raw=await call('friend_deck',{seen});if(seen)data.deck.fresh=0;
+  return (Array.isArray(raw)?raw:[]).filter(r=>r&&Number.isSafeInteger(r.id)&&/^[a-z0-9_-]{3,24}$/.test(r.login)).map(r=>{const c=cleanTrade(r.card);return c&&{...drawn('ekw'+r.id,c),card:r.id,from:r.login,own:!!r.own,fresh:!!r.fresh,offered:!!r.offered};}).filter(Boolean);
+ }
+ const boxTile=(c,i)=>tile(c,i,`<small>${c.fresh?'<b>NOWA</b> ':''}${c.offered?'<b>Czeka na wymianę</b>':c.own?'Twoja kariera':'od '+esc(c.from)}</small>`);
+ const NO_NET_BOX='Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.',EMPTY_BOX='Ekwipunek jest pusty. Gdy skończysz karierę, zabierzesz z niej jedną kartę.';
+ const SWAP={sent:f=>'Karta czeka u gracza '+f.login+'. Gdy odda swoją, zamienicie się.',changed:()=>'Oferta w międzyczasie się zmieniła. Spójrz na nią jeszcze raz.',gone:()=>'Tej karty nie masz już w ekwipunku.',missing:()=>'Tego gracza nie ma już wśród znajomych.'};
+ let boxView=null,boxList=[];
+ function boxBody(note=''){
+  const on=playerAccount?.active,guest=on?guestBox().length:0,fresh=boxList.find(c=>c.fresh);
+  return `${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[fresh.kind][1][0]};--b:${CARD_KINDS[fresh.kind][1][1]}"><b>?</b></div></div></div><p>Nowa karta od: <b>${esc(fresh.from)}</b></p></div>`:''}
+   <p class=albumNote role=status aria-live=polite>${esc(note)}</p>
+   <div class=boxTrades>${data.trades.map(tradeRow).join('')}</div>
+   ${guest?`<div class=invite><b>Karty zapisane bez konta: ${guest}</b><p class=mut>Przenieś je na konto, żeby móc się nimi wymieniać.</p><button class=btn data-friend=import>Przenieś na konto</button></div>`:''}
+   ${boxList.length?`<p class=mut>Kart: ${boxList.length}. Dotknij karty, żeby ją obejrzeć${on?' albo wymienić':''}.</p><div class=deckGrid>${boxList.map(boxTile).join('')}</div>`:`<p class=mut>${EMPTY_BOX}</p>`}
+   ${on?'':'<button class=btn data-friend=login>Zaloguj się, żeby wymieniać karty</button>'}`;
+ }
+ function paintBox(note){if(!boxView?.isConnected)return;const el=boxView.querySelector('.friendBody');el.innerHTML=boxBody(note??el.querySelector('[role=status]')?.textContent);watchMemories();}
+ async function openBox(note=''){
+  boxView?.remove();boxList=[];
+  const el=boxView=bodyWindow('accountWindow deckWindow boxWindow','<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Ekwipunek"><h2>Ekwipunek</h2><div class=friendBody><p class=mut>Wczytuję karty…</p></div><button class="btn s" data-set=close>Zamknij</button></div>');
+  let working=false;
+  const reload=async note=>{boxList=await boxCards(true);if(busy)await busy;await refresh();if(boxView===el)paintBox(note);};
+  const run=async f=>{if(working)return;working=true;el.setAttribute('aria-busy','true');try{await f();}catch{boxView===el&&(boxList.length?paintBox(NO_NET_BOX):el.querySelector('.friendBody').innerHTML=`<p class=mi role=status>${NO_NET_BOX}</p>`);}finally{working=false;el.removeAttribute('aria-busy');}};
+  el.addEventListener('click',e=>{
+   const p=e.target.closest('[data-pick]'),b=e.target.closest('[data-friend]');
+   if(p){const c=boxList[+p.dataset.pick];if(c)openBoxCard(c);return;}
+   if(!b)return;const id=b.dataset.id,kind=b.dataset.friend;
+   if(kind==='login'){el.querySelector('[data-set=close]').click();playerAccount?.open();return;}
+   if(kind==='trade'){const f=data.friends.find(x=>x.id===id);if(f)openTrade(f);return;}
+   run(async()=>{
+    if(kind==='untrade'){await call('friend_trade_cancel',{friend:id});await reload('');}
+    if(kind==='import'){
+     let left=guestBox();
+     for(const x of left){const a=await call('friend_keep_card',{career_id:x.career,key:x.key,new_card:x.card});if(a==='full')break;left=left.filter(y=>y!==x);guestSave(left);}
+     await reload(left.length?'Ekwipunek jest pełny. Mieści 200 kart.':'Karty są już na Twoim koncie.');
+    }
+   });
+  });
+  await run(()=>reload(note));
+ }
+ async function swap(f,mine,theirs){
+  const answer=await call('friend_trade',{friend:f.id,my_card:mine.card,their_card:theirs?.card_id??null});
+  return answer==='done'?'':(SWAP[answer]||SWAP.changed)(f);
+ }
+ // One card up close. A friend who already laid a card down swaps at once.
+ function openBoxCard(c){
+  const on=playerAccount?.active,el=bodyWindow('accountWindow memoryView boxCard',`<div class="bx memoryBox card" role=dialog aria-modal=true aria-label="Karta"><img class=boxBig src="${cardImage(c,2)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.club)}">
+   <p class=mut>${c.own?'Karta z Twojej kariery':'Karta od: '+esc(c.from)}</p>${on?data.friends.length?`<h3>Wymień się tą kartą</h3><div class=swapWith>${data.friends.map(f=>{const t=data.trades.find(t=>t.id===f.id&&!t.mine);return `<button class="btn ${t?'':'s'}" data-swap="${esc(f.id)}">${esc(f.login)}<small>${t?'da Ci: '+esc(t.card.n)+', '+t.card.ovr+' OVR':'wybierze kartę dla Ciebie'}</small></button>`;}).join('')}</div>`:'<button class=btn data-swap=add>Dodaj znajomego, żeby się wymienić</button>':''}
+   <p class=albumNote role=status aria-live=polite></p><button class="btn s" data-set=close>Zamknij</button></div>`);
+  let working=false;
+  el.addEventListener('click',async e=>{
+   const b=e.target.closest('[data-swap]');if(!b||working)return;
+   const close=()=>el.querySelector('[data-set=close]').click();
+   if(b.dataset.swap==='add'){close();boxView?.querySelector('[data-set=close]').click();open();return;}
+   const f=data.friends.find(x=>x.id===b.dataset.swap);if(!f)return;
+   working=true;el.querySelectorAll('[data-swap]').forEach(x=>x.disabled=true);
+   try{const note=await swap(f,c,data.trades.find(t=>t.id===f.id&&!t.mine));close();openBox(note);}
+   catch{el.querySelector('[role=status]').textContent=NO_NET_BOX;el.querySelectorAll('[data-swap]').forEach(x=>x.disabled=false);}
    finally{working=false;}
   });
  }
- // The newest card turns round on top, the whole collection lies below.
- async function openDeck(){
-  const raw=await call('friend_deck',{});data.deck.fresh=0;
-  const list=(Array.isArray(raw)?raw:[]).filter(r=>r&&/^[a-z0-9_-]{3,24}$/.test(r.login)).map((r,i)=>{const c=cleanTrade(r.card);return c&&{...drawn('talia'+i,c),from:r.login,fresh:!!r.fresh};}).filter(Boolean),fresh=list.find(c=>c.fresh);
-  const el=bodyWindow('accountWindow deckWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Talia od znajomych"><h2>${fresh?'Nowa karta w talii!':'Talia od znajomych'}</h2>
-   ${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[fresh.kind][1][0]};--b:${CARD_KINDS[fresh.kind][1][1]}"><b>?</b></div></div></div><p>Od: <b>${esc(fresh.from)}</b></p></div>`:''}
-   <p class=mut>Kart w talii: ${list.length}</p><div class=deckGrid>${list.map((c,i)=>tile(c,i,`<small>${c.fresh?'<b>NOWA</b> ':''}od ${esc(c.from)}</small>`)).join('')}</div><button class="btn s" data-set=close>Zamknij</button></div>`);
-  watchMemories();el.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)openMemory('card',list[+b.dataset.pick].id,list);});
+ // Starting from a friend: which of my cards do I give?
+ async function openTrade(f){
+  const theirs=data.trades.find(t=>t.id===f.id&&!t.mine);let list=[],picked=null,working=true;
+  const el=bodyWindow('accountWindow tradeWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Wymiana kart"><h2>Wymiana z: ${esc(f.login)}</h2>
+   ${theirs?`<div class=tradeTheirs><img src="${cardImage(drawn('oferta'+theirs.card_id,theirs.card))}" alt="Karta: ${esc(theirs.card.n)}, ${theirs.card.ovr} OVR"><p>Tę kartę dostaniesz.</p></div>`:''}
+   <div class=tradePick><p class=mut>Wczytuję karty…</p></div>
+   <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-trade=send disabled>Wybierz kartę</button><button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-trade=send]'),pick=el.querySelector('.tradePick');
+  el.addEventListener('click',async e=>{
+   const b=e.target.closest('[data-pick]');if(working)return;
+   if(b){picked=+b.dataset.pick;el.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b));send.disabled=false;send.textContent=theirs?'Wymień':'Wyślij tę kartę';return;}
+   if(!e.target.closest('[data-trade=send]')||picked==null)return;
+   working=true;send.disabled=true;
+   try{const note=await swap(f,list[picked],theirs);el.querySelector('[data-set=close]').click();document.querySelector('.friendsWindow [data-set=close]')?.click();openBox(note);}
+   catch{el.querySelector('[role=status]').textContent=NO_NET_BOX;send.disabled=false;}
+   finally{working=false;}
+  });
+  try{
+   list=await boxCards(false);
+   pick.innerHTML=list.length?`<p>${theirs?'Którą oddajesz w zamian?':'Którą oddajesz? Zamienicie się, gdy '+esc(f.login)+' wybierze swoją.'}</p><div class=deckGrid>${list.map(boxTile).join('')}</div>`:`<p>${EMPTY_BOX}</p>`;send.hidden=!list.length;watchMemories();
+  }catch{pick.innerHTML=`<p class=mi>${NO_NET_BOX}</p>`;send.hidden=true;}
+  working=false;
+ }
+ function box(){
+  const on=playerAccount?.active,asks=on?data.trades.filter(t=>!t.mine):[],wait=asks.length+(on?data.deck.fresh:0),n=on?data.deck.all:guestBox().length;
+  const small=asks[0]?asks[0].login+' chce wymienić się kartą':wait?'Masz nową kartę':n?'Kart: '+n+(on?' · wymieniaj się ze znajomymi':''):'Karty z zakończonych karier';
+  return `<button class="albumLink playerLogin friendsLink boxLink ${wait?'wait':''}" data-a=box><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8.5" y="3" width="11" height="15" rx="2"/><path d="M5.6 6.4 4.3 6.8A1.6 1.6 0 0 0 3.2 8.7l2.7 10.4a1.6 1.6 0 0 0 2 1.1l6.4-1.7M14 7.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg>
+  <span><b>Ekwipunek</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:'Otwórz'}</strong></button>`;
  }
  function open(){
   if(document.querySelector('.friendsWindow'))return;
@@ -10092,14 +10235,12 @@ function createFriends(sb){
    const b=e.target.closest('[data-friend]');if(!b)return;
    const id=b.dataset.id,kind=b.dataset.friend,f=data.friends.find(x=>x.id===id);
    if(kind==='card'){if(f)openCard(f);return;}
-   if(kind==='trade'){if(f)openTrade(f,answer=>run(async()=>{note(answer==='done'?'':answer==='sent'?'Karta wysłana. Teraz '+f.login+' wybiera swoją.':'Tego gracza nie ma już wśród znajomych.');if(answer==='done')await openDeck();await fresh();}));return;}
-   if(kind==='deck'){run(async()=>{note('');await openDeck();paint();});return;}
+   if(kind==='trade'){if(f)openTrade(f);return;}
    if(kind==='remove'){ask=id;paint();return;}
    if(kind==='join'){el.querySelector('[data-set=close]').click();join(id);return;}
    if(kind==='enter'){el.querySelector('[data-set=close]').click();if(UI.screen==='game')act('home',{});act('joinnew',{c:UI.room});render();window.scrollTo(0,0);return;}
    run(async()=>{
     if(kind==='later'){forget(id);paint();return;}
-    if(kind==='untrade'){await call('friend_trade_cancel',{friend:id});note('');await fresh();return;}
     if(kind==='invite'){
      const code=await room();if(!code){note('Nie udało się utworzyć pokoju. Spróbuj ponownie.');return;}
      if(!await call('friend_invite',{friend:id,room_code:code})){note('Nie udało się wysłać zaproszenia.');await fresh();return;}
@@ -10123,14 +10264,14 @@ function createFriends(sb){
  }
  function card(){
   const on=playerAccount?.active;if(on&&data.owner!==playerAccount.id&&!busy||!on&&data.owner)setTimeout(refresh);
-  const cards=data.trades.filter(t=>!t.mine),wait=data.invites.length+data.asks.length+cards.length+data.deck.fresh,n=onlineCount();
-  const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0]?data.asks[0].login+' chce Cię dodać':cards[0]?cards[0].login+' chce wymienić się kartą':'Masz nową kartę w talii'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · online':data.friends.length?'Nikt nie jest teraz online':'Dodaj znajomych po loginie';
+  const wait=data.invites.length+data.asks.length,n=onlineCount();
+  const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0].login+' chce Cię dodać'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · online':data.friends.length?'Nikt nie jest teraz online':'Dodaj znajomych po loginie';
   return `<button class="albumLink playerLogin friendsLink ${wait?'wait':''}" data-a=friends><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1.4A5.6 5.6 0 0 1 8 13h2a5.6 5.6 0 0 1 5.5 5.6V20M16 4.7a3.6 3.6 0 0 1 0 6.6M18.5 13.6a5.6 5.6 0 0 1 3 5V20"/></svg>
   <span><b>Znajomi</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:on?'Otwórz':'Zaloguj się'}</strong></button>`;
  }
  setInterval(()=>{if(!document.hidden)refresh();},EVERY);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- return {card,open,peek,refresh};
+ return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep};
 }
 if(accountClient?.auth){
  playerFriends=createFriends(accountClient);
