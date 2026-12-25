@@ -1254,9 +1254,9 @@ function sumScr(){const s=G.sum,st=s.st;
  ${announced&&s.ballon.won?`<section class="card album"><h3>🌟 Złota Piłka jest Twoja</h3>${goldPhoto(G.goldShots?.find(x=>x.y===s.y)||{y:s.y,club:s.club},-1.5)}</section>`:''}
  ${s.triple?`<section class="card album"><h3>👑 Złota strona w albumie</h3>${triplePage(s.triple,1)}</section>`:''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
- ${s.ballon.pending?ballonCard():announced&&s.ballon.rank<=5?`<section class="card galaResults">
+ ${s.ballon.pending?ballonCard():announced&&goldGala(s.ballon)?`<section class="card galaResults">
  <h3>Plebiscyt Złotej Piłki</h3>
- ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small></div>${c.you?'<b>Ty</b>':''}</div>`).join('')}</section>`:''}
+ ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small></div>${c.you?'<b>Ty</b>':c.fr?'<b>Z pokoju</b>':''}</div>`).join('')}</section>`:''}
  <div class="card seasonNumbers"><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
  <details class="card recapFold"><summary>Zarobki <b>${fmtE(s.sal||0)}</b></summary>
  ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
@@ -3179,8 +3179,8 @@ function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.
    b.revealing=true;save();revealStart(sum.y,b.top.slice(0,5),b.bronze);
  }else publishBallon(sum);
 }
-// The Golden Ball ceremony is only for players who made the top five themselves.
-const goldGala=b=>b.top.slice(0,5).some(c=>c.you);
+// The whole room watches the Golden Ball ceremony when anybody from it made the top five.
+const goldGala=b=>b.top.slice(0,5).some(c=>c.you||c.fr&&G.wcode);
 function publishBallon(sum){
  const b=sum.ballon;
  if(!b.deferred)return;
@@ -3263,7 +3263,7 @@ function giveSpeech(id){
 const plainName=c=>c.name.replace('👤 ',''),byName=(p,q)=>plainName(p).localeCompare(plainName(q),'pl');
 // All nominees stay on the screen in alphabetical order; the ones already read out go dark.
 function nomineeRow(top,place,royal){
- return `<ul class=nominees>${top.map((c,i)=>[c,i+1]).sort(([p],[q])=>byName(p,q)).map(([c,at])=>`<li class="${at>=place?'out':''}${c.you?' mine':''}">${photoTag(galaPerson(c,royal),'face')}<b>${esc(galaPerson(c,royal).surname)}</b><small>${at>=place?at+'. miejsce':c.you?'Ty':'&nbsp;'}</small></li>`).join('')}</ul>`;
+ return `<ul class=nominees>${top.map((c,i)=>[c,i+1]).sort(([p],[q])=>byName(p,q)).map(([c,at])=>`<li class="${at>=place?'out':''}${c.you?' mine':''}">${photoTag(galaPerson(c,royal),'face')}<b>${esc(galaPerson(c,royal).surname)}</b><small>${at>=place?at+'. miejsce':c.you?'Ty':c.fr?'Z pokoju':'&nbsp;'}</small></li>`).join('')}</ul>`;
 }
 const XI_LINES=['GK','DEF','MID','ATT'],XI_LINE_NAMES={GK:'Bramkarz',DEF:'Obrona',MID:'Pomoc',ATT:'Atak'};
 // How many players are visible after each whole line.

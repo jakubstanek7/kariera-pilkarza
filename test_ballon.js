@@ -105,23 +105,28 @@ advanceGala();
 assert.ok(!G.sum.ballon.deferred&&sumScr().includes('Brązowa Piłka'));
 assert.equal(G.p.balls,0);
 
-// Outside the top five there is no Golden Ball ceremony, even if a friend made it.
-for(const [age,bronze] of [[30,true],[22,false]]){
+// Outside the top five the ceremony still plays for the whole room when a friend made it, and never otherwise.
+for(const friend of [true,false])for(const [age,bronze] of [[30,true],[22,false]]){
  G=newCareer('Adam','MID',{},{code:'awards'});
  G.S=runSeason(G);G.phase='summary';
  const s=finishFlow(G,true);
  G.hist=[{y:s.y,m:12,rt:6.25}];G.p.age=age;
  s.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===5,club:'FC'}));
- MP.wl=[{uid:'b',world:'awards',name:'Ela',club:'FC',by:s.y,bscore:200,t:Date.now(),marks:[[s.y,5,6.5]]}];
+ MP.wl=[{uid:'b',world:'awards',name:'Ela',club:'FC',by:s.y,bscore:friend?200:50,t:Date.now(),marks:[[s.y,5,6.5]]}];
  ballonFinal(s);
- assert.equal(!!RV.on,bronze);
+ assert.equal(!!RV.on,bronze||friend);
  if(bronze){
-  assert.match(screen.innerHTML,/Dalej →/);
-  assert.doesNotMatch(screen.innerHTML,/Przejdź do Złotej/);
+  assert.equal(/Przejdź do Złotej/.test(screen.innerHTML),friend);
   advanceGala();
  }
- assert.ok(!RV.on&&!s.ballon.deferred);
- assert.doesNotMatch(sumScr(),/Plebiscyt Złotej Piłki/);
+ if(friend){
+  assert.ok(RV.on&&!RV.bronze&&s.ballon.rank===7);assert.match(screen.innerHTML,/Z pokoju/);
+  G=loadN(1);resumeBallon();assert.ok(RV.on&&!RV.bronze,'the ceremony comes back after a reload');
+  revealPlaces('all');assert.match(screen.innerHTML,/Wygrywa Twój kumpel!/);assert.doesNotMatch(screen.innerHTML,/To Ty|Komu dedykujesz/);
+  advanceGala();assert.equal(G.p.balls,0);
+ }
+ assert.ok(!RV.on&&!G.sum.ballon.deferred);
+ assert.equal(/Plebiscyt Złotej Piłki/.test(sumScr()),friend);
  assert.equal(sumScr().includes('Brązowa Piłka'),bronze);
 }
 
