@@ -14,7 +14,10 @@ const rich=(name='Jan Kos',code='')=>{const G=newCareer(name,'ATT',{},{region:'w
  assert.ok(buildGround(G));assert.equal(buildGround(G),false);
  G.S=runSeason(G);G.phase='playing';assert.equal(signOwn(G,'talent'),false);
  assert.ok(squad(G,ownClub(G)).some(p=>p.name===G.own.men[0].n));
- const money=G.p.money,sum=finishFlow(G);assert.equal(sum.own.club,'Orły Jana');assert.ok(sum.own.income>0&&G.p.money>money);assert.equal(G.own.hist.length,1);
+ const sum=finishFlow(G);assert.equal(sum.own.club,'Orły Jana');assert.ok(sum.own.income>0&&sum.own.net<0&&sum.own.net===sum.own.income-sum.own.cost&&!sum.own.broke);
+ {const H=structuredClone(G);H.p.money=1e5;assert.deepEqual(payOwn(H,-1e6),{man:H.own.men.length?G.own.men[0].n:''});assert.equal(H.p.money,0);assert.equal(H.own.men.length,1);
+  payOwn(H,-1);assert.equal(H.own.men.length,0);assert.ok(payOwn(H,-1).ground);assert.equal(H.own.ground,0);assert.deepEqual(payOwn(H,-1),{fans:true});assert.equal(payOwn(H,5),null);assert.equal(H.p.money,5);
+  H.own.ground=5;assert.ok(ownBudget(H,'ekl').net>0);H.own.ground=0;assert.ok(ownBudget(H,'ekl').net<0);}assert.equal(G.own.hist.length,1);
  // Old men leave after three seasons, talents grow.
  G.year+=3;assert.equal(ownPlus(G),2);G.own.men.push({n:'A B',p:'ATT',a:18,kind:'talent',y:G.year-2});assert.equal(ownPlus(G),5);
  for(let i=0;i<20;i++)G.own.men.push({n:'A B',p:'ATT',a:18,kind:'solid',y:G.year});assert.equal(ownPlus(G),16);

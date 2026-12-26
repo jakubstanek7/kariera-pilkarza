@@ -1106,3 +1106,4 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .ownKits{display:flex;flex-wrap:wrap;gap:10px}.ownKits button{width:44px;height:44px;border-radius:50%;border:2px solid #ffffff40;cursor:pointer}.ownKits button[aria-pressed=true]{outline:3px solid #4cf09d;outline-offset:2px}
 .ownCard{border-color:#7a6130}.ownError:empty{display:none}
 .rankTime{margin:8px 0 10px}.weekLast{line-height:1.6}.weekLast b{display:block}.weekPrize{border-color:#19c2ff;background:linear-gradient(135deg,#0d3a66,#0c1929)}
+.ownMoney p:not(.mut){display:flex;justify-content:space-between;gap:10px;margin:6px 0}.ownMoney .ownNet{border-top:1px solid var(--ln);padding-top:8px;font-weight:800}

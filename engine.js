@@ -2484,7 +2484,9 @@ function settleHome(G,S,sum){
 // ===== WŁASNY KLUB =====
 // Bought once, in the shop. New players make the club stronger for some seasons, the ground earns money.
 const OWN_PRICE={klb:20e6,kla:26e6,okr:33e6,v:40e6,iv:50e6,iii:65e6,ii:85e6},OWN_AGE=40,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
-const OWN_FEE={klb:1.5,kla:2,okr:2.8,v:3.5,iv:4.5,iii:6,ii:8,i:11,ekl:16},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
+const OWN_FEE={klb:1.5,kla:2,okr:2.8,v:3.5,iv:4.5,iii:6,ii:8,i:11,ekl:16},OWN_INCOME={klb:.3,kla:.45,okr:.7,v:.9,iv:1.2,iii:1.7,ii:2.6,i:4,ekl:6.5};
+// What a season costs in each league. A small club needs help from the owner, with a good ground it pays for itself.
+const OWN_COST={klb:.8,kla:1,okr:1.4,v:1.7,iv:2.1,iii:2.7,ii:3.7,i:5,ekl:7.5},OWN_CROWD=.45,OWN_CARE=.1,OWN_WAGE=.025;
 const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',4e6],['Stadion na 3 tysiące',8e6],['Stadion z oświetleniem',14e6],['Arena na 20 tysięcy',22e6],['Wielka arena',32e6]];
 // kind: name, price, points in the following seasons, distance of the rating from the team
 const SIGNINGS={
@@ -2556,17 +2558,31 @@ function buildGround(G){
  const next=G.phase==='hub'&&G.own&&GROUNDS[G.own.ground+1];if(!next||!(G.p.money>=next[1])||G.own.built===G.year)return false;
  G.p.money-=next[1];G.own.ground++;G.own.built=G.year;return true;
 }
-const ownIncome=(G,lg=ownClub(G).lg)=>Math.round((OWN_INCOME[lg]||0)*1e6*(1+G.own.ground*.4));
+const ownIncome=(G,lg=ownClub(G).lg)=>Math.round((OWN_INCOME[lg]||0)*1e6*(1+G.own.ground*OWN_CROWD));
+// Tickets and sponsors on one side; the club, the ground and the wages of the signings on the other.
+function ownBudget(G,lg=ownClub(G).lg){
+ const run=Math.round((OWN_COST[lg]||9)*1e6),ground=Math.round(G.own.ground*run*OWN_CARE),wages=Math.round(G.own.men.filter(m=>manPlus(m,G.year)).length*(OWN_FEE[lg]||16)*1e6*OWN_WAGE),income=ownIncome(G,lg);
+ return {income,run,ground,wages,cost:run+ground+wages,net:income-run-ground-wages};
+}
+// The owner pays the difference. Without the money the best signing leaves, then a part of the ground is sold.
+function payOwn(G,net){
+ const o=G.own;G.p.money+=net;if(G.p.money>=0)return null;
+ G.p.money=0;
+ const best=o.men.filter(m=>manPlus(m,G.year)).sort((a,b)=>manPlus(b,G.year)-manPlus(a,G.year))[0];
+ if(best){o.men.splice(o.men.indexOf(best),1);return {man:best.n};}
+ if(o.ground){o.ground--;return {ground:GROUNDS[o.ground][0]};}
+ return {fans:true};
+}
 function settleOwn(G,S,sum){
  const o=G.own,c=ownClub(G),lg=S.ownLg,tab=lg&&G.tables[lg];if(!o||!tab)return;
  const pos=tab.findIndex(r=>r.id===c.id)+1;if(!pos)return;
- const up=LGBY[c.lg].t-LGBY[lg].t,champion=lg==='ekl'&&pos===1,income=ownIncome(G,lg)+(champion?5e6:0),win=(t)=>G.cab.push({y:S.year,t:t+' · '+c.name,i:'🏛️'});
- G.p.money+=income;o.earned+=income;
+ const up=LGBY[c.lg].t-LGBY[lg].t,champion=lg==='ekl'&&pos===1,budget=ownBudget(G,lg),prize=champion?5e6:0,net=budget.net+prize,win=t=>G.cab.push({y:S.year,t:t+' · '+c.name,i:'🏛️'});
+ const broke=payOwn(G,net);o.earned+=net;
  if(champion)win('Prezes mistrza Polski');
  if(G.euro?.cl===c.id)win('Prezes zdobywcy Ligi Mistrzów');
  const first=S.club===c.id&&!o.played;if(first){o.played=S.year;win('Prezes na boisku');}
  const row={y:S.year,lg,pos,up:Math.sign(up)};o.hist.push(row);
- sum.own={...row,club:c.name,sz:tab.length,now:c.lg,income,champion,cl:G.euro?.cl===c.id,first,here:S.club===c.id};
+ sum.own={...row,club:c.name,sz:tab.length,now:c.lg,income:budget.income+prize,cost:budget.cost,net,broke,champion,cl:G.euro?.cl===c.id,first,here:S.club===c.id};
 }
 // ===== FORMA SEZONU I UPGRADE =====
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
