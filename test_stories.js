@@ -38,10 +38,12 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  // Every other head start gives what its window promises and pays for it from twenty-three.
  run(`for(const id of Object.keys(ORIGINS))for(const pos of ['GK','DEF','MID','ATT']){const o=ORIGINS[id];start(pos);const cash=G.p.money;start(pos,id);
   assert.equal(G.p.money,cash+(o.money||0));if(o.fans)assert.ok(G.p.fans>=o.fans);const box=originWindow({});assert.equal(box.includes('Na start '),!!o.money);assert.equal(box.includes('najlepszych klubów'),id==='talent');assert.equal(box.includes('z zagranicy'),id==='zagranica');assert.equal(/Od 23 lat/.test(box),!!o.bloom);
-  assert.equal(!!o.level,!!o.bloom);if(o.level)assert.ok(G.p.ovr===o.level[pos]&&G.origin.from<G.p.ovr);assert.equal(!!G.origin.bids,id==='talent'||id==='zagranica');}`);
+  assert.ok(o.level||!o.bloom);assert.ok(o.level&&(o.perk||o.bloom));assert.equal(box.includes('Bonus na całą karierę'),!!o.perk);if(o.level)assert.ok(G.p.ovr===o.level[pos]&&G.origin.from<G.p.ovr);assert.equal(!!G.origin.bids,id==='talent'||id==='zagranica');}`);
  run(`start('MID','zagranica');UI.screen='game';UI.tab='game';assert.equal(new Set(G.origin.bids).size,3);assert.ok(G.origin.bids.every(id=>/^(ere|por)$/.test(G.clubs[id].lg)));assert.match(overlay(),/zagraniczne kluby/);assert.doesNotMatch(overlay(),/najsilniejsze kluby świata/);
   const want=G.origin.bids[2];act('talent',{i:'2'});assert.ok(G.cid===want&&G.cy===3&&payRate(G)===1);UI.celeb=[];G.S=runSeason(G);assert.ok(/podstawowy|gwiazda/.test(G.S.role));finishFlow(G);`);
- run(`start('ATT','legenda');G.p.age=23;s=season();assert.ok(s.pts.lines.some(l=>l[0].startsWith('Dziecko legendy: po 23')&&l[1]<0));start('ATT','sprinter');G.p.age=23;s=season();assert.ok(!s.pts.lines.some(l=>/po 23/.test(l[0])));`);
+ run(`start('ATT','legenda');G.p.age=23;s=season();assert.ok(s.pts.lines.some(l=>l[0].startsWith('Dziecko legendy: po 23')&&l[1]<0));start('ATT','bieda');G.p.age=22;s=season();assert.ok(s.pts.lines.some(l=>l[0]==='Głód sukcesu'&&l[1]===4));start('ATT','bieda');G.p.age=23;s=season();assert.ok(!s.pts.lines.some(l=>/Głód|po 23/.test(l[0])));
+  start('ATT','odrzut');G.origin.won=2026;s=season();assert.ok(!s.pts.lines.some(l=>l[0]==='Ja wam pokażę'));start('ATT','odrzut');delete G.origin.from;assert.equal(!!earlyBloom(Object.assign(G,{p:{...G.p,age:25}})),false);
+  start('ATT','pozny');G.p.age=33;s=season();assert.ok(!s.pts.lines.some(l=>l[0].startsWith('Wiek')));start('ATT','kontuzja');assert.equal(originInjury(G),.4);start();assert.equal(originInjury(G),1);`);
  // A hundred matches for the first club count even after coming back.
  run(`start('DEF','miasto');const home=G.clubs[G.firstClub].name;G.hist=[{club:home,m:60},{club:'Inny',m:300},{club:home,m:39}];assert.deepEqual(originStep(G,null),[99,100]);G.hist.push({club:home,m:20});assert.deepEqual(originStep(G,null),[100,100]);`);
  // The house is a decision, not an accident.

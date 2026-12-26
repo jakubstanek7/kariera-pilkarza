@@ -837,7 +837,7 @@ function randomInjury(draw,rounds){
 function injuryPlan(code,year,name,rounds,G){
  const draw=seeded([code,year,'injury',name].join('|'));
  const p=G?.p;
- const chance=p?Math.max(.05,.14-(p.sk.sta-50)*.001)*((p.traits||[]).includes('zelazny')?.7:1)*(primePath(p)==='iron'?.75:1)*(activeService(G,'diet')?.85:1):.14;
+ const chance=p?Math.max(.05,.14-(p.sk.sta-50)*.001)*((p.traits||[]).includes('zelazny')?.7:1)*(primePath(p)==='iron'?.75:1)*(activeService(G,'diet')?.85:1)*originInjury(G):.14;
  let injury=null;
  if(G?.nextInj)injury={s:0,d:G.nextInj.d,sv:G.nextInj.sv??true};
  else if(draw()<chance)injury=randomInjury(draw,rounds);
@@ -1024,7 +1024,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
   G.nextInj=null;
   G.hseq[G.year].inj=S.inj;
  }else{
- const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1)*(primePath(P)==='iron'?.75:1)*(activeService(G,'diet')?.85:1);
+ const pinj=Math.max(.05,.14-(P.sk.sta-50)*.001)*((P.traits||[]).includes('zelazny')?.7:1)*(primePath(P)==='iron'?.75:1)*(activeService(G,'diet')?.85:1)*originInjury(G);
  if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:ni.sv??true};S.hl.push(ni.reason||'🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){S.inj=randomInjury(rand,rr);S.hl.push(S.inj.name?'🩹 '+S.inj.name:S.inj.sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
  if(S.inj&&activeService(G,'physio'))S.inj.d=Math.max(1,S.inj.d-(S.inj.d>=12?2:1));
  }
@@ -1295,9 +1295,9 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if(P.pos==='MID')ln('Regularna gra w pomocy',Math.min(3,Math.floor(st.min/720)));
  if(P.pos==='DEF')ln('Regularna gra w obronie',Math.min(2,Math.floor(st.min/1350)));
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((plain-ROLE_RATING[P.pos]/2-6.5)*5),-3,8):0);
- if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);if(G.origin?.id==='pozny'&&age<=26)ln('Późny debiut: głód piłki',8);if(S.pressPts)ln('Szatnia po konferencji',S.pressPts);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
+ if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);{const perk=originOf(G)?.perk;if(perk)ln(perk[0],perk[2](G,S,sum));}if(S.pressPts)ln('Szatnia po konferencji',S.pressPts);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
- if(age>=31){const f=age>=38?.15:age>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}
+ const late=age-(originOf(G)?.fresh||0);if(late>=31){const f=late>=38?.15:late>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}
  if(earlyBloom(G)){const old=tot,o=originOf(G);tot=Math.round(tot*o.bloom);lines.push([o.name+': po 23. urodzinach wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
  const services=activeServices(G);
  for(const x of services)ln(x.name,Math.min(50-tot,trainingPoints(x,st,plain)));
@@ -2567,29 +2567,38 @@ function santaDay(){
  return santaOn;
 }
 const ORIGINS={
- bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},goal:()=>'Kup rodzicom dom za 4 mln €',
+ bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},level:{ATT:48,MID:48,DEF:47,GK:48},
+  perk:['Głód sukcesu','+4 punkty rozwoju za każdy sezon do 22. roku życia',(G,S)=>G.p.age<=22?4:0],goal:()=>'Kup rodzicom dom za 4 mln €',
   step:G=>[Math.max(0,G.p.money),HOUSE_PRICE],unit:'money',buy:true,prize:'Dom dla rodziców',won:'Mama płacze w kuchni, tata sprawdza kaloryfery. Udało się.',events:['orgShoes','orgLetter']},
  legenda:{name:'Dziecko legendy',text:'Tata uczył Cię strzelać, zanim nauczył wiązać buty. Nazwisko daje Ci kibiców i pieniądze, ale każdy trener zaczyna od słów: „Znałem Twojego tatę”.',skills:{},fans:40000,money:800000,level:{ATT:56,MID:56,DEF:55,GK:56},bloom:.6,
   goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:300,MID:270,DEF:190,GK:200},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
- odrzut:{name:'Odrzucony talent',text:G=>'Klub '+G.origin.club+' nie zostawił Cię w akademii. Trener powiedział: „Za mały, za wolny, za cichy”.',skills:{spd:4,dri:3,phy:-4},goal:G=>'Zagraj sezon w lepszym klubie niż '+G.origin.club,
+ odrzut:{name:'Odrzucony talent',text:G=>'Klub '+G.origin.club+' nie zostawił Cię w akademii. Trener powiedział: „Za mały, za wolny, za cichy”.',skills:{spd:4,dri:3,phy:-4},level:{ATT:53,MID:53,DEF:52,GK:53},bloom:.93,
+  perk:['Ja wam pokażę','+4 punkty rozwoju za każdy sezon, dopóki nie zagrasz w lepszym klubie niż ten, który Cię skreślił',(G,S)=>G.origin.won?0:4],goal:G=>'Zagraj sezon w lepszym klubie niż '+G.origin.club,
   step:(G,S)=>{const c=G.clubs.find(x=>x.name===G.origin.club);return [Number(!!S&&!!c&&S.st.m>=15&&G.clubs[S.club].s0>c.s0),1];},prize:'Kto tu jest za mały',won:'Dawny trener ogląda Cię w telewizji. Syn pyta go, czy zna tego piłkarza.',events:['orgShirt','orgCoach']},
- pozny:{name:'Późny debiut',text:'Do dwudziestki pracowałeś w magazynie i kopałeś piłkę po zmianie. Dopiero teraz ktoś Cię zauważył.',skills:{sho:4,pas:4,dri:3,def:4,spd:3,phy:8,sta:7},age:20,goal:()=>'Zagraj w reprezentacji Polski',
+ pozny:{name:'Późny debiut',text:'Do dwudziestki pracowałeś w magazynie i kopałeś piłkę po zmianie. Dopiero teraz ktoś Cię zauważył.',skills:{sho:4,pas:4,dri:3,def:4,spd:3,phy:8,sta:7},age:20,level:{ATT:58,MID:57,DEF:57,GK:58},fresh:3,
+  perk:['Świeże nogi','+6 punktów rozwoju za sezon do 26. roku życia. Wiek spowalnia Twój rozwój 3 lata później niż u innych',(G,S)=>G.p.age<=26?6:0],goal:()=>'Zagraj w reprezentacji Polski',
   step:G=>[Math.min(1,G.p.caps),1],prize:'Z magazynu do kadry',won:'Cała zmiana ogląda hymn na telefonie opartym o paletę.',events:['orgShift','orgOld']},
- kontuzja:{name:'Drugie życie',text:'Po zderzeniu na treningu lekarz dawał Ci jedną szansę na dziesięć. Rok później znów wiążesz buty.',skills:{sta:4,def:3,phy:3,spd:-6},goal:()=>'Rozegraj 400 meczów',
+ kontuzja:{name:'Drugie życie',text:'Po zderzeniu na treningu lekarz dawał Ci jedną szansę na dziesięć. Rok później znów wiążesz buty.',skills:{sta:4,def:3,phy:3,spd:-6},level:{ATT:49,MID:49,DEF:48,GK:49},injury:.4,
+  perk:['Nie do zdarcia','Kontuzje zdarzają się o 60% rzadziej. +4 punkty rozwoju za sezon bez kontuzji',(G,S)=>S.inj?0:4],goal:()=>'Rozegraj 400 meczów',
   step:G=>[G.p.cs.m,400],prize:'Czterysta razy na przekór',won:'Lekarz wiesza w gabinecie Twoją koszulkę. Obok stare zdjęcie rentgenowskie.',events:['orgRehab','orgScar']},
- brat:{name:'Brat rywalem',text:G=>'Od dziecka gracie przeciwko sobie. '+G.rival.name+' też podpisał dziś pierwszy kontrakt, tylko w innym klubie.',skills:{pas:3,def:2,sho:-2},goal:()=>'Miej lepszy sezon od brata 10 razy',
+ brat:{name:'Brat rywalem',text:G=>'Od dziecka gracie przeciwko sobie. '+G.rival.name+' też podpisał dziś pierwszy kontrakt, tylko w innym klubie.',skills:{pas:3,def:2,sho:-2},level:{ATT:49,MID:49,DEF:48,GK:49},
+  perk:['Braterska wojna','Po każdym sezonie lepszym od brata: +5 punktów rozwoju w następnym',(G,S)=>G.rival?.last?.y===S.year-1&&G.rival.last.beat?5:0],goal:()=>'Miej lepszy sezon od brata 10 razy',
   step:G=>[G.rival?.w||0,10],prize:'Król rodzinnego stołu',won:'Na święta brat oddaje Ci miejsce u szczytu stołu. I ostatniego pieroga.',events:['orgDinner','orgSwap']},
- podworko:{name:'Król podwórka',text:'Żadnych szkółek. Uczyłeś się między trzepakiem a garażami, gdzie piłka wraca z każdej strony.',skills:{dri:7,sho:2,sta:-5,def:-3},goal:()=>'Zagraj 25 meczów na ocenę 8,5 lub wyższą',
+ podworko:{name:'Król podwórka',text:'Żadnych szkółek. Uczyłeś się między trzepakiem a garażami, gdzie piłka wraca z każdej strony.',skills:{dri:12,sho:4,sta:-5,def:-3},level:{ATT:50,MID:50,DEF:49,GK:50},
+  perk:['Magia z podwórka','+1 punkt rozwoju za każdy mecz na ocenę 8,5 lub wyższą, do 6 w sezonie',(G,S)=>Math.min(6,S.m.filter(m=>m.min&&m.r>=8.5).length)],goal:()=>'Zagraj 25 meczów na ocenę 8,5 lub wyższą',
   step:G=>[G.origin.n||0,25],prize:'Z trzepaka na salony',won:'Pod blokiem dzieciaki kłócą się, kto dziś będzie Tobą.',events:['orgWall','orgCourt']},
  milioner:{name:'Dziecko milionera',text:'Tata ma trzy fabryki i jeden warunek: „Pokaż mi, że to nie jest zabawa”. Na treningi w Klasie B wozi Cię kierowca.',skills:{},money:3000000,level:{ATT:50,MID:50,DEF:49,GK:50},bloom:.8,
   goal:()=>'Miej na koncie 80 mln €',step:G=>[Math.max(0,G.p.money),80000000],unit:'money',prize:'Bogatszy niż tata',won:'Tata pyta, czy nie szukasz wspólnika. Pierwszy raz nie żartuje.',events:['orgDriver','orgOffice']},
- internet:{name:'Gwiazda internetu',text:'Twoje triki obejrzało czterdzieści milionów ludzi. Żaden z nich nie widział Cię jeszcze w prawdziwym meczu.',skills:{dri:9,key:3,sta:-4,phy:-3},fans:250000,money:200000,
+ internet:{name:'Gwiazda internetu',text:'Twoje triki obejrzało czterdzieści milionów ludzi. Żaden z nich nie widział Cię jeszcze w prawdziwym meczu.',skills:{dri:9,key:3,sta:-4,phy:-3},fans:500000,money:1000000,level:{ATT:49,MID:49,DEF:48,GK:49},
+  perk:['Siła zasięgów','+1 punkt rozwoju w sezonie za każde 250 tys. kibiców, do 5',(G,S)=>Math.min(5,Math.floor((G.p.fans||0)/250000))],
   goal:()=>'Zbierz 2 miliony kibiców',step:G=>[G.p.fans||0,2000000],prize:'Dwa miliony na trybunach',won:'Pod najnowszym filmem ktoś pisze: „On naprawdę umie grać”. To najlepszy komentarz od lat.',events:['orgTrick','orgOffline']},
  zagranica:{name:'Dziecko emigrantów',text:'Rodzice wyjechali do pracy, gdy miałeś trzy lata. Mówisz w dwóch językach, a dziś dzwonią trzy zagraniczne kluby naraz.',skills:{},fans:8000,money:100000,level:{ATT:62,MID:61,DEF:60,GK:61},bloom:.45,abroad:true,
   goal:()=>'Rozegraj 100 meczów dla Polski',step:G=>[G.p.caps,100],prize:'Stąd jestem',won:'Babcia z Polski ma już wszystkie sto koszulek. W szafie nie mieści się nic innego.',events:['orgAnthem','orgPierogi']},
- sprinter:{name:'Sprinter w korkach',text:'Miałeś biegać na olimpiadzie. Zamieniłeś kolce na korki i na razie nikt nie potrafi Cię dogonić. Piłka czasem też nie.',skills:{spd:18,sta:7,dri:-3,pas:-3},fans:12000,
+ sprinter:{name:'Sprinter w korkach',text:'Miałeś biegać na olimpiadzie. Zamieniłeś kolce na korki i na razie nikt nie potrafi Cię dogonić. Piłka czasem też nie.',skills:{spd:18,sta:7,dri:-3,pas:-3},fans:12000,level:{ATT:50,MID:50,DEF:49,GK:50},
+  perk:['Końskie zdrowie','+4 punkty rozwoju za sezon, w którym zagrasz co najmniej 30 meczów',(G,S)=>S.st.m>=30?4:0],
   goal:()=>'Wygraj europejski puchar',step:G=>[Number(G.cab.some(c=>/^Liga (Mistrzów|Europy|Konferencji)$/.test(c.t))),1],prize:'Złoto bez bieżni',won:'Dawny trener biegów przyznaje, że to też jest medal. Nawet cięższy.',events:['orgSpikes','orgRace']},
- pad:{name:'Mistrz pada',text:'W piłkę na konsoli wygrałeś już wszystko. Teraz sprawdzisz, czy na prawdziwej trawie też działa przycisk sprintu.',skills:{pas:7,key:5,sta:-4,phy:-3},fans:80000,money:300000,
+ pad:{name:'Mistrz pada',text:'W piłkę na konsoli wygrałeś już wszystko. Teraz sprawdzisz, czy na prawdziwej trawie też działa przycisk sprintu.',skills:{pas:7,key:5,sta:-4,phy:-3},fans:80000,money:500000,level:{ATT:49,MID:49,DEF:48,GK:49},
+  perk:['Łowca osiągnięć','+2 punkty rozwoju za każde trofeum i każdą nagrodę w sezonie, do 6',(G,S,sum)=>Math.min(6,2*(sum.tro.length+sum.aw.length))],
   goal:()=>'Osiągnij 92 OVR, jak Twoja postać w grze',step:G=>[Math.max(G.p.peak,G.p.ovr),92],prize:'Postać z gry',won:'W nowej części gry nie musisz już tworzyć siebie. Jesteś w niej od początku.',events:['orgPad','orgRating']},
  miasto:{name:'Nadzieja miasta',text:G=>'Piekarnia nazwała bułkę Twoim nazwiskiem, a burmistrz zwolnił Cię z lekcji. Całe miasto wierzy, że to Ty wyciągniesz '+G.clubs[G.firstClub].name+' z dna.',skills:{},fans:25000,money:50000,level:{ATT:54,MID:54,DEF:53,GK:54},bloom:.65,
   goal:G=>'Rozegraj 100 meczów dla klubu '+G.clubs[G.firstClub].name,step:G=>[G.hist.filter(h=>h.club===G.clubs[G.firstClub].name).reduce((n,h)=>n+h.m,0),100],prize:'Swój chłopak',won:'Na rynku stoi ławka z Twoim numerem. Starsi panowie kłócą się, kto dziś na niej siedzi.',events:['orgBun','orgMural']},
@@ -2598,7 +2607,10 @@ const ORIGINS={
   prize:'Złoty nastolatek',won:'Dziennikarze szukają, kto dokonał tego w młodszym wieku. Lista jest bardzo krótka.',events:['orgHype','orgSchool']}
 };
 // Whoever starts far ahead of others of the same age grows slower later: `bloom` is the share of points left from 23. The great talent has 30%.
-const earlyBloom=G=>!!originOf(G)?.bloom&&G.p.age>=23;
+// `perk` is a power for the whole career: name, description, points for the season.
+// Careers begun before a story had a head start (`from`) are not slowed down.
+const earlyBloom=G=>!!originOf(G)?.bloom&&!!G.origin.from&&G.p.age>=23;
+const originInjury=G=>originOf(G)?.injury||1;
 const TALENT_PAY=.15;
 // The three strongest clubs in the world want the talent before the first match.
 // Three foreign clubs of a good level want the child of emigrants.

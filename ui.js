@@ -5813,7 +5813,7 @@ function originStage(canvas,{id,who}){
 function originWindow(c){
  const o=originOf(G);if(!o)return '';
  const chips=originSkills(G).map(([,n,v])=>`<span class="${v>0?'pl':'mi'}">${n} ${v>0?'+':'−'}${Math.abs(v)}</span>`).join('');
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx originBox"><img src="${originPicture(G.origin.id)}" alt=""><h2>${o.name}</h2><p>${esc(originText(G))}</p><div class=originChips>${chips}${o.level?`<span class=pl>OVR ${G.origin.from} → ${G.p.ovr}</span>`:''}${G.origin.bids?`<span class=pl>Oferty 3 ${o.abroad?'klubów z zagranicy':'najlepszych klubów'}</span>`:''}${o.age?`<span>Start w wieku ${o.age} lat</span>`:''}${o.money?`<span class=pl>Na start ${fmtE(o.money)}</span>`:''}${o.fans?`<span class=pl>Kibice +${o.fans.toLocaleString('pl-PL')}</span>`:''}${o.bloom?`<span class=mi>Od 23 lat ${o.bloom<.4?'dużo ':o.bloom>.7?'trochę ':''}wolniejszy rozwój</span>`:''}</div>
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx originBox"><img src="${originPicture(G.origin.id)}" alt=""><h2>${o.name}</h2><p>${esc(originText(G))}</p><div class=originChips>${chips}${o.level?`<span class=pl>OVR ${G.origin.from} → ${G.p.ovr}</span>`:''}${G.origin.bids?`<span class=pl>Oferty 3 ${o.abroad?'klubów z zagranicy':'najlepszych klubów'}</span>`:''}${o.age?`<span>Start w wieku ${o.age} lat</span>`:''}${o.money?`<span class=pl>Na start ${fmtE(o.money)}</span>`:''}${o.fans?`<span class=pl>Kibice +${o.fans.toLocaleString('pl-PL')}</span>`:''}${o.bloom?`<span class=mi>Od 23 lat ${o.bloom<.4?'dużo ':o.bloom>.7?'trochę ':''}wolniejszy rozwój</span>`:''}</div>${o.perk?`<p class=originPerk><small>Bonus na całą karierę: <b>${o.perk[0]}</b></small>${o.perk[1]}</p>`:''}
  <p class=originGoal><small>Cel Twojej historii</small><b>${esc(originText(G,'goal'))}</b></p><button class=btn data-a=cel>Zaczynam</button></div></div>`;
 }
 // The first contract: three clubs, one choice.
@@ -5825,7 +5825,7 @@ function talentWindow(){
 function originCard(){
  const o=originOf(G);if(!o)return '';
  const [n,max]=originStep(G,G.phase==='playing'?null:G.S),won=G.origin.won,value=v=>o.unit==='money'?fmtE(v):v.toLocaleString('pl-PL');
- return `<section class="card originCard"><img src="${originPicture(G.origin.id)}" alt=""><div><h3>${o.name}</h3><p>${won?'Cel osiągnięty: '+esc(o.prize):esc(originText(G,'goal'))}</p>${won?`<p class=mut>${esc(o.won)}</p>`:o.late?.(G)?'<p class=mut>Tym razem się nie udało. Zostaje cała reszta kariery.</p>':`${meter(n,max)}<p class=mut>${max===1?'Jeszcze przed Tobą':value(n)+' z '+value(max)}</p>`}</div></section>`;
+ return `<section class="card originCard"><img src="${originPicture(G.origin.id)}" alt=""><div><h3>${o.name}</h3><p>${won?'Cel osiągnięty: '+esc(o.prize):esc(originText(G,'goal'))}</p>${won?`<p class=mut>${esc(o.won)}</p>`:o.late?.(G)?'<p class=mut>Tym razem się nie udało. Zostaje cała reszta kariery.</p>':`${meter(n,max)}<p class=mut>${max===1?'Jeszcze przed Tobą':value(n)+' z '+value(max)}</p>`}${o.perk?`<p class=originBonus><b>${o.perk[0]}.</b> ${o.perk[1]}</p>`:''}</div></section>`;
 }
 function celebrateOrigin(w){
  if(w)celebrate('CEL ŻYCIA OSIĄGNIĘTY!',esc(w.text)+`<br><b>${esc(w.prize)}</b><br>Kibice +${w.fans.toLocaleString('pl-PL')} · 5 punktów rozwoju`,`<img class=originWon src="${originPicture(w.id)}" alt="">`,true);
