@@ -98,8 +98,9 @@ const FAN_WORK={ATT:[4,2],MID:[4,2],DEF:[5,9],GK:[4,9]};
 // ===== ZŁOTA PIŁKA: kto na nią zasłużył =====
 // What a normal season of a world-class player looks like: [points for numbers, spread, average mark, spread].
 const BALLON_TYPE={ATT:[25.5,8,7.21,.32],MID:[25,7,7.09,.22],DEF:[24,7,6.92,.17],GK:[27,6.1,6.98,.15]};
-// Small corrections that keep the chance of a Golden Ball close in all positions.
-const BALLON_EDGE={ATT:0,MID:.4,DEF:-.1,GK:-.4};
+// The player's own bonus. It keeps the chance close in all positions: three balls in about 45% of ordinary careers,
+// 65% of those with a drawn start and 90% of great talents. A special start is strong already, so it gets a little less.
+const BALLON_EDGE={ATT:1.1,MID:1.5,DEF:.5,GK:.3},ORIGIN_EDGE=.2;
 // Voters like goals: among the rivals attackers win most often.
 const RIVAL_EDGE={ATT:-.4,MID:-2,DEF:-4.8,GK:-5.1};
 const BALLON_MINUTES=1800,BALLON_NOMINEES=10;
@@ -124,7 +125,7 @@ function voteMemory(G){
 // Everything that made the player's own score, so the game can show it.
 function myVotes(G,S,impact,plain,won,rivals){
  const P=G.p,able=won.tier>=9&&S.st.min>=BALLON_MINUTES&&impact>=ballonNumbers(P.pos),// A rating below 90 costs the player only half as much as it costs the rivals.
-  rows=[...voteRows(P.pos,P.ovr,impact,plain,won).map(([t,v])=>[t,t==='OVR'&&v<0?v/2:v]),...voteMemory(G),['Głosy dziennikarzy',BALLON_EDGE[P.pos]+gauss(.25)]];
+  rows=[...voteRows(P.pos,P.ovr,impact,plain,won).map(([t,v])=>[t,t==='OVR'&&v<0?v/2:v]),...voteMemory(G),['Głosy dziennikarzy',BALLON_EDGE[P.pos]-(G.origin?ORIGIN_EDGE:0)+gauss(.25)]];
  const sorted=rivals.map(c=>c.score).sort((a,b)=>b-a),sum=()=>rows.reduce((n,[,v])=>n+v,0),lacks=[];
  if(P.ovr<BALLON_MIN_OVR)lacks.push(BALLON_MIN_OVR+' OVR');if(won.tier<9)lacks.push('mocniejszej ligi');if(S.st.min<BALLON_MINUTES)lacks.push(BALLON_MINUTES+' minut');if(impact<ballonNumbers(P.pos))lacks.push('lepszych liczb');
  const capped=ballonScore(sum(),P.ovr,sorted[0],able);if(capped<sum()-.02)rows.push(['Bez szans na wygraną',capped-sum()]);

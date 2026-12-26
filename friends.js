@@ -63,7 +63,7 @@ function createFriends(sb){
  }
  const people=list=>(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.id==='string'&&/^[a-z0-9_-]{3,24}$/.test(p.login));
  async function refresh(){
-  saveTree();
+  saveTree();saveSuper();
   if(!playerAccount?.active){if(data.owner){data=empty();redraw();}return;}
   if(busy)return busy;
   const owner=playerAccount.id;if(data.owner!==owner)data={...empty(),owner};
@@ -140,7 +140,7 @@ function createFriends(sb){
   try{const all=JSON.parse(localStorage.getItem(GUEST));return Array.isArray(all)?all.filter(x=>x&&typeof x.career==='string'&&typeof x.key==='string'&&cleanTrade(x.card)):[];}catch{return [];}
  }
  const guestSave=all=>localStorage.setItem(GUEST,JSON.stringify(all));
- const keepable=()=>G?.phase==='retired'&&G.career?cardList().filter(c=>c.kind!=='tree'):[],keptIds=()=>G?.kept||[];
+ const keepable=()=>G?.phase==='retired'&&G.career?cardList().filter(c=>c.kind!=='tree'&&c.kind!=='elite'):[],keptIds=()=>G?.kept||[];
  const mayKeep=()=>keepable().length>keptIds().length&&keptIds().length<KEEP;
  // One card at a time, so a lost connection never loses the whole choice.
  async function keep(list){
@@ -211,9 +211,20 @@ function createFriends(sb){
  }
  const boxTile=(c,i)=>tile(c,i,c.offered?'<small><b>Już w propozycji</b></small>':'');
  const NO_NET_BOX='Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.',EMPTY_BOX='Ekwipunek jest pusty. Gdy skończysz karierę, zabierzesz z niej jedną kartę.';
+ // So does the card of every Super Golden Ball, also from before these cards existed.
+ let superBusy=false;
+ async function saveSuper(){
+  const g=G;if(!g||superBusy)return;superBusy=true;
+  try{for(const y of superYears()){
+   if(g.superKept?.includes(y))continue;const c=eliteCard(y);if(!c)continue;
+   g.superId??=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+   if(await saveCard('super-'+g.superId+'-'+y,c)!=='kept')return;
+   (g.superKept??=[]).push(y);if(G!==g)return;save();
+  }}catch{}finally{superBusy=false;}
+ }
  const SWAP={sent:f=>'Propozycja wysłana. '+f.login+' zobaczy obie karty i zdecyduje.',gift:f=>'Karta poleciała do gracza '+f.login+' jako prezent.',changed:f=>f.login+' ma już dla Ciebie inną propozycję. Spójrz na nią.',gone:()=>'Tej karty nie masz już w ekwipunku.',taken:f=>f.login+' nie ma już tej karty. Wybierz inną.',missing:()=>'Tego gracza nie ma już wśród znajomych.',full:f=>f.login+' ma pełny ekwipunek.'};
  // ----- Album: jedna kieszonka na każdy rodzaj karty -----
- const ALBUM=[['Trofea',['gold','super','world','triple','cl','euro','champion','el','ecl','cup','low']],['Wyczyny',['immortal','perfect','goals','assists','wall','wonder','king','best','xi']],['Wyjątkowe',['legend','record','story','home','saviour','week','tree']],['Sezony',['diamond','goldish','silver','bronze','debut','transfer','iron','veteran','rough']],['Edycje',Object.keys(EDITIONS).map(id=>'e:'+id)]],SLOTS=ALBUM.reduce((n,[,k])=>n+k.length,0);
+ const ALBUM=[['Trofea',['gold','elite','super','world','triple','cl','euro','champion','el','ecl','cup','low']],['Wyczyny',['immortal','perfect','goals','assists','wall','wonder','king','best','xi']],['Wyjątkowe',['legend','record','story','home','saviour','week','tree']],['Sezony',['diamond','goldish','silver','bronze','debut','transfer','iron','veteran','rough']],['Edycje',Object.keys(EDITIONS).map(id=>'e:'+id)]],SLOTS=ALBUM.reduce((n,[,k])=>n+k.length,0);
  const fits=(c,kind)=>kind.startsWith('e:')?c.ed===kind.slice(2):c.kind===kind,stack=kind=>boxList.filter(c=>fits(c,kind)).sort((a,b)=>b.fresh-a.fresh||b.ovr-a.ovr);
  let boxView=null,boxList=[],boxPage=0,boxTurn='';
  function pocket(kind){
@@ -398,7 +409,7 @@ function createFriends(sb){
  }
  setInterval(()=>{if(!document.hidden)refresh();},EVERY);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep,saveTree,saveCard};
+ return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep,saveTree,saveSuper,saveCard};
 }
 if(accountClient?.auth){
  playerFriends=createFriends(accountClient);

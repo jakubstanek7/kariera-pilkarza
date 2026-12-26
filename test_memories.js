@@ -85,6 +85,14 @@ assert.deepEqual(cardWins([{y:2031,t:'Liga Mistrzów'},{y:2030,t:'Liga Mistrzów
  clock('2026-12-29T12:00:00Z');G.cardSeen=0;UI.celeb=[];revealCard();assert.ok(!G.tree&&!UI.celeb.length&&!santaCard());Math.random=old;G.hist=all;Date.now=real;}
 {const keep=G.cab;G.cab=[2026,2027,2028,2029,2030].map(y=>({y,t:'ZŁOTA PIŁKA',i:'🌟'}));const cards=cardList();
  assert.deepEqual(cards.filter(c=>c.kind==='gold').map(c=>[c.pose,c.nth,poseLine(c)]).reverse(),[['count',1,'Pierwszy raz'],['count',2,'2. raz'],['count',3,'3. raz'],['count',4,'4. raz'],['count',5,'5. raz']]);G.cab=keep;}
+// The Super Golden Ball has an extra card for the whole decade; the season keeps its own.
+{const keep=[G.cab,G.hist,G.decades,UI.celeb,G.cardSeen];G.hist=Array.from({length:12},(_,i)=>({...G.hist[0],y:2026+i,m:40,g:20,rt:7.5,ovr:80+i,v:2}));G.decades=[{from:2026,to:2035,xi:[]}];
+ G.cab=[{y:2035,t:'ZŁOTA PIŁKA',i:'🌟'},{y:2030,t:'ZŁOTA PIŁKA',i:'🌟'},{y:2036,t:'ZŁOTA PIŁKA',i:'🌟'}];assert.ok(!cardList().some(c=>c.kind==='elite'));
+ G.cab.push({y:2035,t:'SUPER ZŁOTA PIŁKA',i:'👑'});const cards=cardList(),c=cards.find(c=>c.kind==='elite');
+ assert.equal(cards.length,13);assert.equal(cards.find(c=>c.id==='s2035').kind,'gold');assert.deepEqual([c.id,c.pose,c.foot,c.ovr,c.stats[0][0],c.stats[3][0],c.stats[5][0],c.ed],['dekada2035','elite','2026 – 2036',89,400,'7,5',2,'']);
+ assert.ok(cardBack(c).includes('Najlepszy piłkarz dekady'));assert.ok(!SIGMA_DECK.includes('elite'));
+ G.hist=G.hist.slice(0,10);G.cardSeen=0;UI.celeb=[];revealCard();assert.equal(UI.celeb.filter(x=>x.reveal.kind==='elite').length,1);const n=UI.celeb.length;revealCard();assert.equal(UI.celeb.length,n);
+ [G.cab,G.hist,G.decades,UI.celeb,G.cardSeen]=keep;}
 for(const pos of ['ATT','MID','DEF','GK']){
  // Former and new poses take turns, and none comes back too early.
  const old=POSE_DECK[pos],used=Array.from({length:40},(_,i)=>cardPose('goldish',pos,'Jan Kowalski',i));assert.ok(old.includes(cardPose('goldish',pos,'X',3,0,true)));for(let i=1;i<40;i++)assert.notEqual(old.includes(used[i]),old.includes(used[i-1]));assert.equal(new Set(used.filter(id=>!old.includes(id))).size,20);assert.equal(new Set(used.filter(id=>old.includes(id))).size,Math.min(20,old.length));assert.ok([...old,...SIGMA_DECK].every(id=>POSES[id]));assert.equal(cardPose('goldish',pos,'Jan Kowalski',3),used[3]);

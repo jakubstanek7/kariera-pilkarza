@@ -47,6 +47,9 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  // The secret tree goes to the box by itself, once, and never takes the place of the one chosen card.
  answer=Error('offline');run("G=JSON.parse(JSON.stringify(live));G.tree={y:G.hist[1].y,id:'abc'}");await run('fr.saveTree()');assert.ok(!run('G.tree.kept'));answer='kept';await run('fr.saveTree()');assert.equal(run('G.tree.kept'),1);
  {const [name,args]=calls.at(-1),n=calls.length;assert.equal(name,'friend_keep_card');assert.deepEqual([args.career_id,args.key,args.new_card.kind,args.new_card.p],['choinka-abc','choinka','tree','tree']);await run('fr.saveTree()');assert.equal(calls.length,n);}
+ // Every Super Golden Ball sends its card there too, once, and a failed try is repeated.
+ run("before=G;G=JSON.parse(JSON.stringify(live));G.cab=[...(G.cab||[]),{y:G.hist[1].y,t:'SUPER ZŁOTA PIŁKA',i:'👑'}];G.superId='abc'");answer=Error('offline');await run('fr.saveSuper()');assert.ok(!run('G.superKept'));answer='kept';await run('fr.saveSuper()');assert.equal(run('G.superKept.length'),1);
+ {const [name,args]=calls.at(-1),n=calls.length;assert.equal(name,'friend_keep_card');assert.deepEqual([args.career_id,args.key,args.new_card.kind,args.new_card.p],['super-abc-'+run('G.hist[1].y'),'dekada'+run('G.hist[1].y'),'elite','elite']);assert.ok(JSON.stringify(args.new_card).length<1300);await run('fr.saveSuper()');assert.equal(calls.length,n);run('G=before');}
  assert.ok(run('cardList().some(c=>c.kind==="tree")'));run('retire(G);G.phase="retired"');assert.ok(run('fr.mayKeep()'));
  // A card of a season played on the holiday keeps its hat; the day of taking it changes nothing.
  for(const day of [true,false]){run(`G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined;santaDay=()=>${!day};G.hist.forEach(h=>{if(${day})h.hat=1;else delete h.hat;})`);await run('fr.keep(cardList().slice(0,1))');assert.equal(calls.at(-1)[1].new_card.h,day?1:undefined);}
