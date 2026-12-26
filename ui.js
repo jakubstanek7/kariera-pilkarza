@@ -1721,6 +1721,8 @@ function rivalTimeline(rows){
  ${story?`<p>${story}</p>`:''}${years.length?`<details><summary>Sezony na prowadzeniu · ${lead} : ${behind}</summary><p>Stan na początku każdego wspólnego sezonu w TOP 2.</p>
  ${years.slice().reverse().map(h=>`<p>${sy(h.year)} · ${h.pair[0].points===h.pair[1].points?'Remis':esc(h.pair[0].name)} · ${h.pair[0].points} : ${h.pair[1].points}</p>`).join('')}</details>`:''}</section>`;
 }
+// New players can come until the fifth season.
+const roomInvite=()=>G.year<2030&&G.phase!=='retired'&&playerAccount?.active&&playerFriends?.partyButton(G.wcode,'s')||'';
 function roomRank(){
  const source=G.phase==='retired'
    ?[{...G.career,uid:MP.uid,ret:true,club:G.career.club||clubOf().name},...comparisonPlayers()]
@@ -1728,7 +1730,7 @@ function roomRank(){
  const rows=source.filter(x=>!x.world||x.world===G.wcode)
    .map(x=>({...x,points:careerScore(x)}))
    .sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'pl')||String(a.uid).localeCompare(String(b.uid)));
- const header=`<h2>🏆 Ranking pokoju · ${esc(G.wcode)}</h2>`;
+ const header=`<h2>🏆 Ranking pokoju · ${esc(G.wcode)}</h2>${roomInvite()}`;
  const status=MP.roomStatus==='offline'?'Brak połączenia. Wyniki mogą być nieaktualne.':MP.roomStatus==='loading'?'Pobieram wyniki…':'';
  if(!rows.length)return header+`<div class=card>${status||'Brak aktywnych karier w pokoju.'}</div>`;
  const best=rows[0].points;
@@ -1751,7 +1753,7 @@ function mpScr(){
  const retired=new Set(MP.list.filter(x=>!playingCareer(x)).map(x=>x.uid));
  const me=MP.uid,l=MP.list.filter(x=>x.v>=3&&playingCareer(x)).sort((a,b)=>careerScore(b)-careerScore(a)),peers=(Array.isArray(MP.peers)?MP.peers:Object.values(MP.peers||{})).map(p=>p&&p.state?p.state:p).filter(p=>p&&p.name&&playingCareer(p)&&!retired.has(p.uid));
  return `<h2>Liga znajomych</h2>${playerFriends?.card()||''}${MP.ok?'':`<div class=card><p>Multiplayer jest wyłączony (brak połączenia z serwerem). ${esc(MP.err)}</p><p class=mut>Wyślij znajomym link do gry i wpiszcie ten sam kod świata przy nowej karierze.</p></div>`}
-${G&&G.wcode?`<div class=card><h3>🌍 Świat: ${esc(G.wcode)}</h3><p class=mut>Ten sam świat i ligi dla wszystkich z tym kodem. Gracze są zawodnikami swoich klubów (👤 w kadrach). Gdy ktoś online jest sezon za Tobą, gra czeka.</p>${MP.wl.map(x=>`<p><b>${esc(x.name)}</b> · ${esc(x.club)} · sezon ${esc(sy(x.y))} · OVR ${esc(x.ovr)}</p>`).join('')||'<p class=mut>Jesteś sam w tym świecie.</p>'}<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:22px" data-a=nowait ${UI.nowait?'checked':''}> Nie czekaj na innych</label></div>`:'<div class=card><p class=mut>Gra solo. Wspólny świat włączysz kodem przy tworzeniu nowej kariery.</p></div>'}
+${G&&G.wcode?`<div class=card><h3>🌍 Świat: ${esc(G.wcode)}</h3><p class=mut>Ten sam świat i ligi dla wszystkich z tym kodem. Gracze są zawodnikami swoich klubów (👤 w kadrach). Gdy ktoś online jest sezon za Tobą, gra czeka.</p>${MP.wl.map(x=>`<p><b>${esc(x.name)}</b> · ${esc(x.club)} · sezon ${esc(sy(x.y))} · OVR ${esc(x.ovr)}</p>`).join('')||'<p class=mut>Jesteś sam w tym świecie.</p>'}${roomInvite()}<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:22px" data-a=nowait ${UI.nowait?'checked':''}> Nie czekaj na innych</label></div>`:'<div class=card><p class=mut>Gra solo. Wspólny świat włączysz kodem przy tworzeniu nowej kariery.</p></div>'}
 <div class=card><h3>Na żywo teraz</h3>${peers.length?peers.map(p=>`<p>🟢 <b>${esc(p.name)}</b> · ${esc(p.club||'')} · ocena ${p.ovr|0}</p>`).join(''):'<p class=mut>Nikt inny nie jest teraz online.</p>'}</div>
 <div class=card><h3>Ranking karier</h3>${rankList(l.map(x=>Object.assign({},x,{me:x.uid===me,sub:x.club})),'Brak graczy. Skończ sezon, żeby trafić do rankingu.')}</div>
 <div class=card><h3>Wspólna Złota Piłka</h3><p class=mut>Wyniki sezonu znajomych wchodzą do Twojego plebiscytu (ikonka 👤). Wyższa ocena sezonu wygrywa.</p></div>
@@ -1952,7 +1954,7 @@ function act(a,d,el){
  UI.quit=a==='quit';
  switch(a){
  case'account':playerAccount?.open();return;
- case'friends':playerFriends?.open();return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
+ case'friends':playerFriends?.open();return;case'party':playerFriends?.openParty(d.c);return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
  case'settings':openSettings();return;
  case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
  case'albumlink':openAlbumLink();return;
@@ -2443,7 +2445,9 @@ function lobbyNotice(text){
  UI.toast=text;
  setTimeout(()=>{if(UI.toast===text){UI.toast='';render();}},4000);
 }
+const closeParty=()=>document.querySelector('.partyWindow [data-set=close]')?.click();
 function startPlayer(w,name,code){
+ closeParty();
  const p=UI.cr;
  const town=w.town||null;
  G=newCareer(name,p.pos,p.ex,{region:w.region,customs:w.customs||[],code,town,st:town,sharedStart:!!w.drawn,acad:code||p.story?null:p.acad});
@@ -2483,7 +2487,7 @@ function lobbyScr(){
  <div class="card lobbyStory"><h3>Początek kariery</h3>${isHost?`<div class=seg><button data-a=lobbyStory data-k="" class="${UI.lobby.story?'':'on'}" ${UI.connecting?'disabled':''}>Zwykły start</button><button data-a=lobbyStory data-k=1 class="${UI.lobby.story?'on':''}" ${UI.connecting?'disabled':''}>Losowe historie</button></div>`:`<p><b>${UI.lobby.story?'Losowe historie':'Zwykły start'}</b></p>`}<p class=mut>${UI.lobby.story?'Każdy wylosuje inną historię: ktoś będzie dzieckiem legendy, ktoś gwiazdą internetu, a ktoś wielkim talentem.':'Wszyscy zaczynają tak samo: szesnaście lat i pierwszy klub.'}</p></div>
  <p class=mut>Nowi gracze mogą dołączyć do rozpoczęcia 5. sezonu.</p>
  ${isHost?`<button class=btn data-a=draw ${players.length<2||UI.connecting?'disabled':''}>${players.length<2?'Czekam na drugiego gracza…':'⚽ Rozpocznij grę i losuj klub'}</button>`:''}
- <button class="btn s" data-a=share data-c="${esc(code)}">Wyślij link znajomym</button>
+ ${playerAccount?.active&&playerFriends?.partyButton(code,'g')||''}<button class="btn s" data-a=share data-c="${esc(code)}">Wyślij link znajomym</button>
  <button class="btn s" data-a=leaveLobby>Wróć</button></div>`;
 }
 const numberOf=p=>cleanNumber(p.num)||NUMBER_BY_POS[p.pos]||10;
@@ -2512,7 +2516,7 @@ async function settleNumber(room,w){
 }
 function denyRoom(room,message){
  if(UI.lobby!==room)return;
- clearInterval(room.timer);UI.lobby=null;
+ closeParty();clearInterval(room.timer);UI.lobby=null;
  UI.screen='home';UI.join=null;
  lobbyNotice(message);render();
 }
@@ -2621,7 +2625,7 @@ function shareLink(c){const url=roomUrl(c),txt='Zagraj ze mną w Karierę Piłka
  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{UI.toast='📋 Link skopiowany — wyślij go znajomym';render();setTimeout(()=>{UI.toast='';render();},3500);}).catch(()=>{prompt('Skopiuj link i wyślij znajomym:',url);});}
 function roomCard(){const j=UI.join,r=UI.room;
  if(j)return `<div class="card room"><h3>📨 Zaproszenie</h3><p class=big2>Pokój <b>${esc(j)}</b></p><p>Znajomy zaprasza Cię do wspólnego świata. Stwórz zawodnika i grajcie razem.</p><button class="btn g" data-a=joinnew data-c="${esc(j)}">⚽ Dołącz do pokoju</button><button class="btn s" data-a=closeRoom>Wróć</button></div>`;
- if(r)return `<div class="card room"><h3>🌍 Twój pokój</h3><p class=big2>Kod: <b>${esc(r)}</b></p><p class=mut>${esc(roomUrl(r))}</p><button class="btn g" data-a=share data-c="${esc(r)}">📤 Wyślij link znajomym</button><button class=btn data-a=joinnew data-c="${esc(r)}">⚽ Stwórz swojego zawodnika w pokoju</button><button class="btn s" data-a=closeRoom>Wróć</button></div>`;
+ if(r)return `<div class="card room"><h3>🌍 Twój pokój</h3><p class=big2>Kod: <b>${esc(r)}</b></p><p class=mut>${esc(roomUrl(r))}</p>${playerFriends?.partyButton(r,'g')||''}<button class="btn ${playerFriends?'s':'g'}" data-a=share data-c="${esc(r)}">📤 Wyślij link znajomym</button><button class=btn data-a=joinnew data-c="${esc(r)}">⚽ Stwórz swojego zawodnika w pokoju</button><button class="btn s" data-a=closeRoom>Wróć</button></div>`;
  return `<div class="card room"><h3>👥 Graj ze znajomymi</h3><p>Stwórz pokój i wyślij link. Każdy, kto wejdzie z linku, gra w tym samym świecie.</p><button class="btn g" data-a=room>➕ Stwórz pokój</button></div>`;}
 
 // ===== CZEKANIE: licznik =====

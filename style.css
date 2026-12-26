@@ -1108,3 +1108,4 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .rankTime{margin:8px 0 10px}.weekLast{line-height:1.6}.weekLast b{display:block}.weekPrize{border-color:#19c2ff;background:linear-gradient(135deg,#0d3a66,#0c1929)}
 .ownMoney p:not(.mut){display:flex;justify-content:space-between;gap:10px;margin:6px 0}.ownMoney .ownNet{border-top:1px solid var(--ln);padding-top:8px;font-weight:800}
 .galaResults .voteWhy{margin-top:8px}.galaResults .voteWhy p{display:flex;justify-content:space-between;gap:10px;margin:5px 0}.galaResults>p{margin:8px 0}
+.friend.pal{grid-template-columns:10px 1fr auto;align-items:center}.friend.pal>i{margin-top:0}.friend.pal>.btn{width:auto;margin:0;min-width:92px}

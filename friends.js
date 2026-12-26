@@ -81,6 +81,7 @@ function createFriends(sb){
  function redraw(){
   if(UI.screen==='home'||UI.screen==='game'&&UI.tab==='rank')render();else peek();
   if(modal?.isConnected)paint();
+  paintParty();
   const table=boxView?.isConnected&&boxView.querySelector('.boxTrades');if(table)table.innerHTML=data.trades.map(tradeRow).join('');
  }
  const since=s=>s==null?'jeszcze nie grał w tej wersji':s<3600?'ostatnio '+Math.max(3,Math.round(s/60))+' min temu':s<86400?'ostatnio '+Math.round(s/3600)+' godz. temu':'ostatnio '+(s<172800?'wczoraj':Math.round(s/86400)+' dni temu');
@@ -114,10 +115,45 @@ function createFriends(sb){
  const ADDED={sent:'Zaproszenie wysłane. Pojawi się na liście, gdy znajomy je przyjmie.',accepted:'Gotowe, jesteście znajomymi!',already:'Ten gracz jest już na Twojej liście.',self:'To Twój własny login.',missing:'Nie ma gracza o takim loginie.',limit:'Za dużo prób. Spróbuj za godzinę.',full:'Lista znajomych jest pełna.'};
  // The room of the running career while it still takes players, otherwise a fresh one.
  async function room(){
+  if(UI.screen==='lobby'&&UI.lobby)return UI.lobby.code;
   if(G?.wcode&&UI.screen==='game'&&G.year<2030&&G.phase!=='retired')return G.wcode;
   if(!UI.room)await createRoom();
   return UI.room;
  }
+ // ----- Zaproszenia prosto z pokoju -----
+ const invited=new Map(),INVITE_TIME=30*60000;let party=null;
+ const wasInvited=id=>Date.now()-(invited.get(party.code+'|'+id)||0)<INVITE_TIME;
+ function partyBody(){
+  const list=[...data.friends].sort((a,b)=>online(b)-online(a));
+  return `${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
+   ${data.ready&&!list.length?'<p class=mut>Nie masz jeszcze znajomych na liście. Dodaj kogoś po loginie albo wyślij link do pokoju.</p><button class=btn data-friend=add>Dodaj znajomego</button>':''}
+   ${list.length?`<ul class=friendList>${list.map(f=>{const on=online(f),sent=wasInvited(f.id);return `<li class="friend pal ${on?'on':''}"><i aria-hidden=true></i><div><b>${esc(f.login)}</b><span>${on?'online':f.ago==null?'':since(f.ago)}</span>${sent?'<p>Zaproszenie wysłane</p>':line(f)?`<p>${line(f)}</p>`:''}</div><button class="btn sm ${sent?'s':''}" data-friend=invite data-id="${esc(f.id)}" aria-label="${esc((sent?'Zaproś ponownie: ':'Zaproś: ')+f.login)}">${sent?'Ponów':'Zaproś'}</button></li>`;}).join('')}</ul>`:''}`;
+ }
+ function paintParty(say){
+  if(!party?.el.isConnected)return;
+  party.el.querySelector('.friendBody').innerHTML=partyBody();if(say!=null)party.el.querySelector('[role=status]').textContent=say;
+ }
+ function openParty(code){
+  if(!code||document.querySelector('.partyWindow'))return;
+  if(!playerAccount?.active){playerAccount?.open();return;}
+  closeBar();party={code,el:null};
+  const el=party.el=bodyWindow('accountWindow partyWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Zaproś do pokoju"><h2>Zaproś do pokoju</h2>
+   <p class=mut>Znajomy zobaczy zaproszenie w grze w ciągu minuty. Jest ważne pół godziny.</p><p class=albumNote role=status aria-live=polite></p><div class=friendBody>${partyBody()}</div>
+   <button class="btn s" data-friend=link>Wyślij link do pokoju</button><button class="btn s" data-set=close>Zamknij</button></div>`);
+  let working=false;
+  el.addEventListener('click',async e=>{
+   const b=e.target.closest('[data-friend]');if(!b||working)return;const kind=b.dataset.friend,id=b.dataset.id;
+   if(kind==='link'){shareLink(code);return;}
+   if(kind==='add'){el.querySelector('[data-set=close]').click();open();return;}
+   if(kind!=='invite')return;
+   working=true;b.disabled=true;let say='Nie udało się wysłać zaproszenia. Sprawdź internet i spróbuj ponownie.';
+   try{if(await call('friend_invite',{friend:id,room_code:code})){invited.set(code+'|'+id,Date.now());say=(data.friends.find(f=>f.id===id)?.login||'Znajomy')+' ma Twoje zaproszenie.';}}catch{}
+   working=false;if(party.el===el)paintParty(say);
+  });
+  refresh();
+ }
+ // The button for every place that shows a room. In a running career only while the room still takes players.
+ const partyButton=(code,style='')=>`<button class="btn ${style}" data-a=party data-c="${esc(code)}">👥 Zaproś znajomych</button>`;
  function join(id){
   const i=data.invites.find(x=>x.id===id);if(!i)return;
   const old=[1,2,3].find(n=>{const g=loadN(n);return g?.p&&g.wcode===i.code;});
@@ -374,7 +410,7 @@ function createFriends(sb){
  }
  function peek(){
   const all=news();if(bar&&!all.some(n=>n.key===bar.dataset.key))closeBar();
-  if(bar||UI.screen==='game'&&G?.phase==='playing'||document.querySelector('.friendsWindow,.boxWindow,.tradeWindow'))return;
+  if(bar||UI.screen==='game'&&G?.phase==='playing'||document.querySelector('.friendsWindow,.partyWindow,.boxWindow,.tradeWindow'))return;
   const n=all.find(n=>!seen.has(n.key));if(!n)return;
   seen.add(n.key);bar=document.createElement('div');bar.className='friendBar';bar.dataset.key=n.key;bar.setAttribute('role','status');bar.innerHTML=n.html;document.body.appendChild(bar);
   bar.addEventListener('click',e=>{const kind=e.target.closest('[data-friend]')?.dataset.friend;if(!kind)return;closeBar();if(kind==='show')openBox();else if(n.invite)kind==='join'?join(n.invite):forget(n.invite);});
@@ -388,7 +424,7 @@ function createFriends(sb){
  }
  setInterval(()=>{if(!document.hidden)refresh();},EVERY);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep,saveCard};
+ return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep,saveCard,openParty,partyButton};
 }
 if(accountClient?.auth){
  playerFriends=createFriends(accountClient);

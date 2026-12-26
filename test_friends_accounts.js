@@ -54,6 +54,15 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  // A card of a season played on the holiday keeps its hat; the day of taking it changes nothing.
  for(const day of [true,false]){run(`G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined;santaDay=()=>${!day};G.hist.forEach(h=>{if(${day})h.hat=1;else delete h.hat;})`);await run('fr.keep(cardList().slice(0,1))');assert.equal(calls.at(-1)[1].new_card.h,day?1:undefined);}
  run("G=live;save();UI.screen='home'");
+ // From a created room, the waiting room and a young shared career friends are invited to exactly that room.
+ run(`const windows=[],realWindow=bodyWindow;bodyWindow=(kind,html)=>{const parts={},el={kind,html,isConnected:true,on:{},addEventListener:(n,f)=>el.on[n]=f,setAttribute(){},removeAttribute(){},querySelector:q=>parts[q]??={innerHTML:'',textContent:'',click(){el.isConnected=false;}}};windows.push(el);return el;};
+  const tap=(kind,id)=>windows.at(-1).on.click({target:{closest:q=>q==='[data-friend]'?{dataset:{friend:kind,id}}:null}});`);
+ run("UI.join=null;UI.room='pokoj1'");assert.match(run('roomCard()'),/data-a=party data-c="pokoj1"/);
+ answer=Error('offline');run("fr.openParty('pokoj1')");await run('fr.refresh()');assert.ok(run('windows.at(-1).kind').includes('partyWindow'));{const html=run('windows.at(-1).html');assert.ok(html.includes('ola')&&html.includes('data-friend=invite')&&!html.includes('<img')&&!html.includes('undefined'));}
+ answer=Error('offline');await run("tap('invite','1')");assert.match(run("windows.at(-1).querySelector('[role=status]').textContent"),/Nie udało się/);assert.ok(!run("windows.at(-1).querySelector('.friendBody').innerHTML").includes('Zaproszenie wysłane'));
+ answer=true;await run("tap('invite','1')");assert.equal(JSON.stringify(calls.filter(([n])=>n==='friend_invite').at(-1)[1]),'{"friend":"1","room_code":"pokoj1"}');assert.match(run("windows.at(-1).querySelector('[role=status]').textContent"),/ola ma Twoje zaproszenie/);assert.equal(run("windows.at(-1).querySelector('.friendBody').innerHTML").split('Zaproszenie wysłane').length,2);
+ run("UI.lobby={code:'pokoj2',players:[],me:{uid:'a'},hostUid:'a'}");assert.match(run('lobbyScr()'),/data-a=party data-c="pokoj2"/);run("UI.lobby=null;UI.room=null;const roomGame=G;G={...G,wcode:'pokoj3',year:2029,phase:'hub'}");
+ assert.match(run('roomInvite()'),/data-c="pokoj3"/);run('G.year=2030');assert.equal(run('roomInvite()'),'','closed from the fifth season');run("G.year=2029;G.phase='retired'");assert.equal(run('roomInvite()'),'');run('G=roomGame;bodyWindow=realWindow');
  // An invitation leads to a new player and never touches the running career.
  run("UI.screen='game';UI.tab='game';UI.slot=1;save();recordActivity=()=>{};fr.join('1')");
  assert.equal(run('UI.screen'),'create');assert.equal(run('UI.cr.code'),'ab12');assert.equal(run('UI.slot'),2);assert.equal(run('loadN(1).p.name'),'Jan Kowalski-Nowakowski'.slice(0,24));
