@@ -5579,13 +5579,13 @@ function openMemory(kind,id,only=null){
 // A special card turns round by itself right after the season.
 function cardWindow(c){
  const card=c.reveal;
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':card.kind==='elite'?'Super Złota Piłka!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='elite'?'Najlepszy piłkarz dekady. Ta karta trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':card.kind==='elite'?'Super Złota Piłka!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='elite'?'Najlepszy piłkarz dekady. Na koniec kariery możesz wybrać tę kartę do ekwipunku.':card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Na koniec kariery możesz wybrać ją do ekwipunku.':`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
  const card=seasonCard(i);G.cardSeen=card.y;const flag=CARD_KINDS[card.kind][5],first=flag===2&&!G.hist.slice(0,i).some((h,j)=>h.m&&seasonKind(h,j)===card.kind);if(flag===1||first||RARE_EDITIONS.includes(card.ed))UI.celeb.push({reveal:card});
- if(superYears().includes(card.y)){UI.celeb.push({reveal:eliteCard(card.y)});playerFriends?.saveSuper();}
- if(santaDay()&&!G.tree&&Math.random()<TREE_ODDS){G.tree={y:card.y,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};UI.celeb.push({reveal:treeCard()});playerFriends?.saveTree();}
+ if(superYears().includes(card.y)){UI.celeb.push({reveal:eliteCard(card.y)});}
+ if(santaDay()&&!G.tree&&Math.random()<TREE_ODDS){G.tree={y:card.y,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};UI.celeb.push({reveal:treeCard()});}
 }
 
 // ===== SAGA TRANSFEROWA: trzy decyzje i dzień zamknięcia okna =====
