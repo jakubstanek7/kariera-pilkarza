@@ -641,7 +641,7 @@ function home(){const h=hofGet();return `<header class=hero>
  <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
  <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
- <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${installCard()}${roomCard()}
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${santaCard()}${installCard()}${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):'⚽ '+(c.g||0)} · 🅰️ ${c.a||0} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
@@ -4001,8 +4001,29 @@ function clubKit(club,gk){
  const colors=clubColors(club);
  return {colors,pattern,shorts:/Liverpool|Paris|Chelsea/.test(club)?colors[0]:/Milan\b/.test(club)&&!/Inter/.test(club)?'#ffffff':''};
 }
+function paintShirt(x,shirt,a,b,pattern,wide,cos){
+ x.save();x.scale(wide,1);x.lineWidth=5;x.strokeStyle='#070b16';x.stroke(shirt);x.clip(shirt);
+ x.fillStyle=a;x.fillRect(-40,-60,80,110);x.fillStyle=b;
+ if(pattern==='stripes')for(let i=-2;i<=2;i++)x.fillRect(i*16-4,-60,8,110);
+ if(pattern==='hoops')for(let i=0;i<5;i++)x.fillRect(-40,-44+i*20,80,9);
+ if(pattern==='halves')x.fillRect(0,-60,40,110);
+ if(pattern==='band')x.fillRect(-7,-60,14,110);
+ if(pattern==='sash')x.fill(new Path2D(cos>0?'M-40-46-24-60 40 22 40 46Z':'M40-46 24-60-40 22-40 46Z'));
+ if(pattern==='plain')x.fillRect(-40,34,80,4);
+ const shade=x.createLinearGradient(-36,-40,36,20);
+ shade.addColorStop(0,'#ffffff3d');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.6,'#0000');shade.addColorStop(1,'#00000075');
+ x.fillStyle=shade;x.fillRect(-40,-60,80,110);x.restore();
+}
+// Drawn around the middle of a head
+function santaHat(x){
+ x.lineJoin='round';x.lineWidth=2.6;x.strokeStyle='#070b16';
+ const cone=new Path2D('M-17-10Q-15-41 7-41 29-40 33-13L27-10Q23-25 17-24V-10Z');x.fillStyle='#d9192f';x.fill(cone);x.stroke(cone);
+ x.fillStyle='#ff5a63';x.fill(new Path2D('M-12-18Q-9-35 5-37-4-30-5-18Z'));
+ for(const [u,v,w,h] of [[24,-15,13,13],[-21,-18,42,11]]){x.fillStyle='#fffdf6';x.beginPath();x.roundRect(u,v,w,h,6);x.fill();x.stroke();}
+ x.fillStyle='#c9d6e2';for(const [u,v] of [[-14,-11],[-5,-10],[5,-11],[14,-10],[31,-6]]){x.beginPath();x.arc(u,v,1.4,0,7);x.fill();}
+}
 // turn: 0 shows the back, 1 the face. The body is a simple 3D skeleton, so it really rotates.
-function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,sad=0,arms=null,kneel=0}={}){
+function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,cupAt=null,cupSize=0,sad=0,arms=null,kneel=0,face='',fingers=null,over=null,hat=0,cap=0}={}){
  const {look,kit:{colors:[a,b],pattern},number,surname,gk}=who,[skin,skinShade]=SKINS[look.skin],edge='#070b16';
  const angle=turn*Math.PI,cos=Math.cos(angle),sin=Math.sin(angle),mix=(p,q,k)=>p+(q-p)*k;
  const at=([X,Y,Z])=>[X*cos+Z*sin,Y,Z*cos-X*sin];
@@ -4044,24 +4065,22 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
    limb([s,[mix(s[0],e[0],.62),mix(s[1],e[1],.62)]],21,sleeve,dark(sleeve,.62));
    if(look.captain&&side<0)line([[mix(s[0],e[0],.5)-8,mix(s[1],e[1],.5)],[mix(s[0],e[0],.5)+8,mix(s[1],e[1],.5)]],6,'#ffd23f');
    if(look.tape)oval(mix(h[0],e[0],.16),mix(h[1],e[1],.16),7.5,5,'#f5f5f0');
-   const big=gk?11:8.5;oval(h[0],h[1],big+2,big+2,edge);oval(h[0],h[1],big,big,gk?'#7dffb4':skin);
+   const big=gk?11:8.5,count=fingers?.[side>0?1:0];
+   if(count!=null){
+    // Raised fingers, easy to count: [how many, which way] or just how many
+    const [n,way]=Array.isArray(count)?count:[count],tips=[[],[[0,-23]],[[-6,-22],[6,-22]],[[-9,-20],[0,-24],[9,-20]],[[-11,-17],[-4,-23],[4,-23],[11,-17]]][Math.min(4,n)].concat(n>4?[[h[0]<0?19:-19,-3]]:[]);
+    x.save();x.translate(h[0],h[1]);x.rotate(way??Math.atan2(h[0]-e[0],e[1]-h[1]));
+    for(const [w,c] of [[10.5,edge],[6.6,gk?'#7dffb4':skin]]){for(const [u,v] of tips)line([[u*.35,v*.3],[u,v]],w,c);oval(0,0,w>7?11.5:9.6,w>7?11.5:9.6,c);}
+    x.restore();return;
+   }
+   oval(h[0],h[1],big+2,big+2,edge);oval(h[0],h[1],big,big,gk?'#7dffb4':skin);
   }};
  };
  const parts=[arm(-1),arm(1)];
- if(cup){const c=at([0,mix(-4,-134,lift),mix(-34,-14,lift)]);parts.push({z:c[2],draw(){const size=mix(52,78,lift);x.drawImage(cup,c[0]-size*.47,c[1]-size*.55,size*.94,size);}});}
+ if(cup){const c=at(cupAt||[0,mix(-4,-134,lift),mix(-34,-14,lift)]);parts.push({z:c[2],draw(){const size=cupSize||mix(52,78,lift);x.drawImage(cup,c[0]-size*.47,c[1]-size*.55,size*.94,size);}});}
  parts.sort((p,q)=>p.z-q.z);parts.filter(p=>p.z<0).forEach(p=>p.draw());
  // Shirt
- x.save();x.scale(wide,1);x.lineWidth=5;x.strokeStyle=edge;x.stroke(shirt);x.clip(shirt);
- x.fillStyle=a;x.fillRect(-40,-60,80,110);x.fillStyle=b;
- if(pattern==='stripes')for(let i=-2;i<=2;i++)x.fillRect(i*16-4,-60,8,110);
- if(pattern==='hoops')for(let i=0;i<5;i++)x.fillRect(-40,-44+i*20,80,9);
- if(pattern==='halves')x.fillRect(0,-60,40,110);
- if(pattern==='band')x.fillRect(-7,-60,14,110);
- if(pattern==='sash')x.fill(new Path2D(cos>0?'M-40-46-24-60 40 22 40 46Z':'M40-46 24-60-40 22-40 46Z'));
- if(pattern==='plain')x.fillRect(-40,34,80,4);
- const shade=x.createLinearGradient(-36,-40,36,20);
- shade.addColorStop(0,'#ffffff3d');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.6,'#0000');shade.addColorStop(1,'#00000075');
- x.fillStyle=shade;x.fillRect(-40,-60,80,110);x.restore();
+ paintShirt(x,shirt,a,b,pattern,wide,cos);
  x.textAlign='center';x.textBaseline='middle';
  const ink=isLight(a)?'#10182b':'#ffffff',halo=isLight(a)?'#ffffffcc':'#0b1020cc';
  const print=(text,size,u,v,max)=>{x.font=`900 ${size}px system-ui,sans-serif`;x.lineWidth=size>20?5:3;x.strokeStyle=halo;x.strokeText(text,u,v,max);x.fillStyle=ink;x.fillText(text,u,v,max);};
@@ -4072,7 +4091,7 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
  // Head
  x.save();x.translate(0,-73+6*sad);
  const seen=(1-cos)/2,half=13.2*Math.min(1,seen*1.25),fx=-(14.5-half*.9)*sin,natural=HAIR[look.color],hair=look.tint||natural,bald=look.hair==='bald';
- const style=look.hair==='bleachtop'?'fade':look.hair,volume=!bald&&style!=='buzz';
+ const style=look.hair==='bleachtop'||(hat||cap)&&['palm','punk','mohawk'].includes(look.hair)?'fade':look.hair,volume=!bald&&style!=='buzz';
  const spike=(u,v,w,h,lean,color)=>{x.fillStyle=color;x.beginPath();x.moveTo(u-w,v);x.lineTo(u+lean,v-h);x.lineTo(u+w,v);x.fill();},pent=(u,v,r)=>{x.beginPath();for(let i=0;i<5;i++)x.lineTo(u+r*Math.sin(i*1.2566),v-r*Math.cos(i*1.2566));x.closePath();x.fill();};
  const curls=(r,size,from,to,n)=>{for(const [grow,paint] of [[1.8,()=>edge],[0,i=>['#ff4b5c','#ff9a3c','#ffe14d','#45d97a','#3fb6ff','#a566ff'][i%6]]])for(let i=0;i<n;i++){const w=from+(to-from)*i/(n-1);oval(Math.cos(w)*r,Math.sin(w)*r*1.05-3,size+grow,size+grow,paint(i));}};
  if(style==='clown')curls(21,10,Math.PI*.9,Math.PI*2.1,9);
@@ -4112,7 +4131,11 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
   oval(-5.5,-1,2.7,2.2,'#fff');oval(5.5,-1,2.7,2.2,'#fff');oval(-5.3,-1,1.4,1.7,'#20140f');oval(5.3,-1,1.4,1.7,'#20140f');
   line([[-8.5,-5],[-5.5,-6.4],[-3,-5]],1.8,beard);line([[3,-5],[5.5,-6.4],[8.5,-5]],1.8,beard);
   line([[0,0],[1.3,3],[-.6,3.6]],1.3,skinShade);
-  if(sad>.5)line([[-4.5,11.5],[0,7.5],[4.5,11.5]],2.2,'#7c2f2b');
+  if(face==='calm'){oval(-5.5,-1,3.2,2.8,skin);oval(5.5,-1,3.2,2.8,skin);line([[-8.3,-1.4],[-5.5,1.2],[-2.8,-1.4]],1.6,'#20140f');line([[2.8,-1.4],[5.5,1.2],[8.3,-1.4]],1.6,'#20140f');}
+  if(face==='wink'){oval(5.5,-1,3.2,2.8,skin);line([[2.8,-.4],[5.5,-2.6],[8.3,-.4]],1.7,'#20140f');}
+  if(face==='shout'){oval(0,10,6,7,'#3d1012');oval(0,14.2,3.8,2.6,'#e2606a');x.fillStyle='#fff';x.beginPath();x.roundRect(-4,4,8,2.6,1);x.fill();line([[-9,-7.5],[-3,-4]],2.4,beard);line([[9,-7.5],[3,-4]],2.4,beard);}
+  else if(face==='firm')line([[-4,9.6],[0,9],[4.4,9.2]],2,'#7c2f2b');
+  else if(sad>.5)line([[-4.5,11.5],[0,7.5],[4.5,11.5]],2.2,'#7c2f2b');
   else{x.fillStyle='#7c2f2b';x.fill(new Path2D('M-5.2 8Q0 9.4 5.2 8Q3.5 13 0 13Q-3.5 13-5.2 8Z'));x.fillStyle='#fff';x.fill(new Path2D('M-4.3 8.4Q0 9.6 4.3 8.4L3.5 10H-3.5Z'));}
   x.restore();
  }
@@ -4124,8 +4147,10 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
  if(style==='mullet'&&cos>.35){x.fillStyle=hair;x.beginPath();x.roundRect(-16,-6,32,32,7);x.fill();}
  if(style==='long'&&cos>0){x.globalAlpha=cos;x.fillStyle=hair;x.beginPath();x.roundRect(-16,-12,32,34,11);x.fill();x.globalAlpha=1;}
  if(style==='bun'&&bun[2]>=0){oval(bun[0],-8,8.5,8.5,edge);oval(bun[0],-8,7,7,hair);}
- if(look.band&&!bald)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
+ if(look.band&&!bald&&!hat)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
+ if(hat)santaHat(x);
  x.restore();
+ over?.(x);
  parts.filter(p=>p.z>=0).forEach(p=>p.draw());
  x.restore();
 }
@@ -4799,14 +4824,16 @@ const CARD_KINDS={
  cl:['Król Europy',['#2338a0','#060a2c'],'#d5deea','#ffffff','stars',1],euro:['Mistrz Europy',['#1763b8','#071a3d'],'#ffd766','#ffffff','stars',1],
  story:['Cel życia',['#7a3f8f','#1d0b2b'],'#ffd9f2','#fff4fc','rays',1],home:['Powrót do korzeni',['#c9622f','#3c1a10'],'#ffd79a','#fff6e8','rays',1],record:['Rekord transferowy',['#0f6a50','#04201a'],'#7dffb8','#effff7','lines',1],
  champion:['Mistrz kraju',['#b3152f','#2a050d'],'#ffd7a0','#ffffff','facets',1],king:['Król sezonu',['#6a35a8','#1a0b33'],'#e5b8ff','#ffffff','lines',1],
+ tree:['Choinka',['#0f5a3c','#021410'],'#ffd766','#fffbe8','snow',1],
  debut:['Debiut',['#f1faf3','#8fbfa2'],'#1c6b47','#0f2b1e','net',0],diamond:['Klasa światowa',['#1a5566','#050f16'],'#7be3ff','#f0fcff','facets',0],
  goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0]
 };
 const cabOf=y=>(G.cab||[]).filter(c=>c.y===y);
 const ovrKind=n=>n>=88?'diamond':n>=75?'goldish':n>=60?'silver':'bronze';
+const BIG_WIN={gold:/^ZŁOTA PIŁKA$/,world:/^Mistrzostwa Świata/,triple:/^Potrójna korona/,cl:/^Liga Mistrzów$/,euro:/^(Euro\b|Mistrzostwa Europy)/};
 function seasonKind(h,i){
  const names=cabOf(h.y).map(c=>c.t),has=r=>names.some(t=>r.test(t));
- for(const [kind,test] of [['gold',/^ZŁOTA PIŁKA$/],['world',/^Mistrzostwa Świata/],['triple',/^Potrójna korona/],['cl',/^Liga Mistrzów$/],['euro',/^(Euro\b|Mistrzostwa Europy)/]])if(has(test))return kind;
+ for(const kind in BIG_WIN)if(has(BIG_WIN[kind]))return kind;
  if(G.origin?.won===h.y)return 'story';
  if(G.homecoming?.y===h.y&&G.homecoming.club===h.club)return 'home';
  if(has(/^Najdroższy/))return 'record';
@@ -4819,7 +4846,9 @@ const lookIn=(y,club,pos=G.p.pos)=>person(G.p.name,{you:true,year:y,pos,club,num
 const comma=v=>Number(v||0).toFixed(1).replace('.',',');
 function seasonCard(i){
  const h=G.hist[i],kind=seasonKind(h,i),pos=G.p.pos,won=cabOf(h.y);
- return {id:'s'+h.y,y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
+ // Which one of its kind: the fifth Golden Ball is shown with five fingers.
+ const nth=BIG_WIN[kind]?(G.cab||[]).filter(c=>c.y<=h.y&&BIG_WIN[kind].test(c.t)).length:0;
+ return {id:'s'+h.y,nth,pose:cardPose(kind,pos,G.p.name,i,nth),y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
   stats:[[h.m,'mecze'],...ownNumbers(pos,h).slice(0,2),[comma(h.rt),'ocena'],[h.pos+'.','w lidze'],[won.length,'nagrody']],
   back:{title:h.club,line:h.lg+' · '+h.pos+'. miejsce',won:cardWins(won),text:seasonCover(i).lede}};
 }
@@ -4839,11 +4868,130 @@ function cardClubs(){
 function legendCard(){
  const c=G.career;if(!c)return null;
  const club=clubLegacies(G)[0]?.club||clubOf().name;
- return {id:'legenda',y:9999,kind:'legend',name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
+ return {id:'legenda',y:9999,kind:'legend',nth:c.balls||0,pose:cardPose('legend',c.pos,c.name,0,c.balls),name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
   stats:[[c.m,'mecze'],...ownNumbers(c.pos,c).slice(0,2),[c.titles,'trofea'],[c.caps,'w kadrze'],[c.balls,'Złote Piłki']],
   back:{title:'Cała kariera',line:c.seasons+' sezonów · '+careerScore(c)+' pkt',won:cardWins(G.cab||[]),clubs:cardClubs(),text:''}};
 }
-const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().map(seasonCard)].filter(Boolean);
+// ----- Święta: jeden dzień, w którym wszystkie karty noszą czapki -----
+// Polish time, so everybody has the hats on at the same moment. The night before counts as well.
+const SANTA_DAYS=['2026-12-26','2026-12-27'],TREE_ODDS=1/400;
+let santaAt=0,santaOn=false;
+function santaDay(){
+ const now=Date.now();if(Math.abs(now-santaAt)>30000){santaAt=now;santaOn=SANTA_DAYS.includes(new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}));}
+ return santaOn;
+}
+const santaCard=()=>santaDay()?'<section class="card santaDay"><svg viewBox="-26 -46 66 46" width="66" height="46" aria-hidden="true"><path d="M-17-10Q-15-41 7-41 29-40 33-13L27-10Q23-25 17-24V-10Z" fill="#d9192f"/><rect x="24" y="-15" width="13" height="13" rx="6" fill="#fffdf6"/><rect x="-21" y="-18" width="42" height="11" rx="5.5" fill="#fffdf6"/></svg><div><b>Świąteczny dzień kart</b><p>Dziś wszystkie karty noszą czapki. Karta, którą zabierzesz dziś z kariery, zostanie w czapce na zawsze.</p></div></section>':'';
+// The rarest card of all. Nobody is told how to find it.
+function treeCard(){
+ const i=G?.tree?G.hist.findIndex(h=>h.y===G.tree.y):-1;if(i<0)return null;
+ const c=seasonCard(i);return {...c,id:'choinka',kind:'tree',pose:'tree',nth:0,hat:false,back:{...c.back,text:'Mało kto wierzy, że ta karta istnieje. Pojawiła się w Święta 2026 i nikt nie wie, kiedy wróci.'}};
+}
+// ----- Pozy: każda karta zatrzymuje inną chwilę -----
+// Arms are listed as on the picture: the right one first. Without a pose of its own the card just cheers.
+const POSE_ARMS={siu:[[54,-10,10],[74,22,16]],sky:[[54,-68,-4],[42,-112,-6]],fold:[[46,2,-12],[-13,-9,-30]],foldLow:[[45,6,-12],[-15,4,-28]],rub:[[43,-2,-18],[-20,-22,-30]],point:[[42,-20,-20],[2,-51,-32]],salute:[[60,-56,-4],[29,-86,-14]],temple:[[60,-52,-4],[31,-82,-8]],flex:[[64,-38,0],[56,-78,-4]],roar:[[58,-8,-4],[45,-40,-24]],
+ zen:[[56,2,-6],[66,-22,-22]],selfie:[[62,-52,-8],[82,-88,-14]],badge:[[45,-6,-12],[12,-25,-30]],scarf:[[54,-74,-4],[58,-114,-6]],shirt:[[46,-16,-16],[31,-32,-30]],hug:[[44,0,-10],[15,14,-30]],ball:[[46,0,-10],[20,16,-30]],onhead:[[54,-60,-4],[31,-98,-12]],catch:[[46,-2,-12],[20,-10,-32]],stop:[[56,-46,-6],[66,-92,-18]]};
+const POSES={
+ lift:['Puchar w górę',{face:'shout',lift:1,cup:1,s:1.26,u:214,v:240,medal:1}],
+ count:['Pokazuje, który to raz',{face:'shout',count:1,s:1.5,v:222,u:208}],
+ cupHat:['Puchar na głowie',{arms:['onhead','onhead'],face:'shout',cap:1,s:1.3,v:262,medal:1}],
+ cupHug:['Nie oddam!',{arms:['hug','hug'],face:'calm',cup:1,cupAt:[0,-12,-20],cupSize:74,s:1.7,v:220,medal:0}],
+ bed:['Śpi z pucharem',{arms:['hug','hug'],face:'calm',cup:1,cupAt:[-4,-20,-20],cupSize:70,s:1.62,v:196,rot:-.1,bed:1}],
+ triple:['Trzy w jeden sezon',{arms:['sky','onhead'],fingers:[3,null],face:'shout',cap:1,s:1.28,v:262,u:206,medal:1}],
+ crown:['Król',{arms:['fold','foldLow'],face:'firm',crown:1,s:1.62,v:228}],
+ scarf:['Nowy szalik',{arms:['scarf','scarf'],scarf:1,s:1.4,v:234,u:218}],
+ shirt:['Patrzcie na koszulkę',{arms:['shirt','shirt'],held:1,face:'firm',s:1.6,v:214}],
+ badge:['Całe serce',{arms:['sky','badge'],fingers:[1,null],face:'calm',s:1.42,v:238,u:206}],
+ siu:['Siuuu!',{arms:['siu','siu'],face:'shout',s:1.5,v:238,say:'SIUUU!'}],
+ sky:['Palce do nieba',{arms:['sky','sky'],fingers:[1,1],s:1.32,v:240}],
+ cross:['Skrzyżowane ręce',{arms:['fold','foldLow'],face:'firm',s:1.72,v:224}],
+ ear:['Nic nie słyszę',{arms:['ear','hip'],s:1.52,v:240,turn:.95,say:'CO?!'}],
+ hush:['Cicho sza',{arms:['point','hip'],fingers:[[1,-.08],null],face:'firm',s:1.56,v:244,say:'CIII…'}],
+ heart:['Serce',{arms:['heart','heart'],heart:1,s:1.4,v:240}],
+ slide:['Ślizg na kolanach',{arms:['high','high'],kneel:1,face:'shout',s:1.28,v:210,u:218,rot:-.13,grass:1}],
+ plane:['Samolot',{arms:['wide','wide'],face:'shout',s:1.24,v:204,u:218,rot:.2}],
+ bow:['Łucznik',{arms:['bowOut','bowIn'],face:'wink',bow:1,s:1.45,v:210,u:196}],
+ cold:['Zimny jak lód',{arms:['rub','rub'],s:1.6,v:246,say:'BRRR',ice:1}],
+ salute:['Melduję się',{arms:['salute','down'],fingers:[[2,-1.25],null],face:'firm',s:1.62,v:224}],
+ temple:['Gra głową',{arms:['temple','hip'],fingers:[[1,-1.2],null],face:'wink',s:1.65,v:216}],
+ selfie:['Selfie z trybunami',{arms:['selfie','hip'],phone:1,face:'wink',s:1.5,v:222,u:196,rot:-.05}],
+ cradle:['Kołyska',{arms:['cradle','cradle'],baby:1,face:'calm',s:1.7,v:214,rot:.07}],
+ name:['Zapamiętaj to nazwisko',{arms:['thumb','thumb'],turn:.1,s:1.62,v:222}],
+ zen:['Spokój',{arms:['zen','zen'],face:'calm',s:1.48,v:240,say:'OMMM'}],
+ flex:['Nie do przejścia',{arms:['flex','flex'],face:'shout',s:1.55,v:222}],
+ roar:['Ryk',{arms:['roar','roar'],face:'shout',s:1.54,v:242,say:'AAAA!'}],
+ catch:['Piłka jest moja',{arms:['catch','catch'],ball:1,face:'firm',s:1.72,v:212}],
+ stop:['Ściana',{arms:['stop','stop'],fingers:[5,5],face:'shout',s:1.42,v:226,u:216}],
+ dive:['Parada',{arms:['up','up'],dive:1,face:'shout',s:1.12,v:196,u:196,rot:1.12}],
+ tree:['Podobno nie istnieje',{arms:['wide','wide'],s:1.34,v:256,u:204}]
+};
+const POSE_DECK={ATT:['siu','sky','cross','slide','ear','cold','hush','plane','bow','heart','shirt','temple','selfie','name','zen','salute','cradle'],MID:['cross','slide','temple','sky','heart','cold','siu','salute','ear','bow','selfie','name','zen','shirt','cradle','plane'],
+ DEF:['flex','cross','roar','salute','slide','hush','badge','temple','siu','name','zen','heart','sky','selfie'],GK:['catch','dive','roar','stop','cross','flex','hush','zen','sky','name']};
+// Everybody has an own order, and no pose comes back before the whole deck has been used.
+function cardPose(kind,pos,name,at,nth=0){
+ if(kind==='legend')return nth?'count':'crown';
+ if(kind==='tree'||kind==='triple')return kind;
+ if(kind==='gold'||nth>1)return nth?'count':'lift';
+ if(kind==='king')return 'crown';
+ const list={world:['bed','lift','cupHat'],cl:['cupHat','lift','cupHug'],euro:['lift','cupHat','cupHug'],champion:['cupHat','lift','cupHug'],debut:['scarf'],home:['badge'],record:['shirt'],story:['sky','badge','slide']}[kind]||POSE_DECK[pos]||POSE_DECK.ATT;
+ const r=seeded('pozy|'+name+'|'+list.length),deck=list.map(id=>[r(),id]).sort((a,b)=>a[0]-b[0]);
+ return deck[Math.abs(at)%deck.length][1];
+}
+const CARD_CUP={gold:'gold',world:'world',triple:'cup',cl:'cup',euro:'cup',champion:'cup',legend:'gold'};
+// What the line under the name of the card says about the picture.
+const poseLine=c=>c.pose==='count'?c.kind==='legend'?c.nth+(c.nth===1?' Złota Piłka':counted(c.nth,'Złote Piłki').replace(/^/,' ')):c.nth>1?c.nth+'. raz':'Pierwszy raz':POSES[c.pose]?.[0]||'';
+function paintPose(x,c){
+ const o=POSES[c.pose]?.[1]||{cheer:1,s:1.5},s=o.s,who=o.held?{...c.who,kit:{colors:['#f4f6f8','#dfe5ea'],pattern:'plain',shorts:c.who.kit.shorts}}:c.who,hat=c.hat||santaDay()&&c.kind!=='tree',[a,b]=c.who.kit.colors,TAU=Math.PI*2;
+ const cup=CARD_CUP[c.kind]&&(o.cup||o.cap||o.count)?heldCup(CARD_CUP[c.kind]):null,top=-94,both=o.count&&c.nth>5;
+ const arms=o.count?(both?['stop','stop']:['stop','ball']).map(id=>POSE_ARMS[id]):o.arms?.map(id=>POSE_ARMS[id]||ARMS[id]);
+ const fingers=o.count?(both?[5,Math.min(5,c.nth-5)]:[Math.max(1,c.nth),null]):o.fingers;
+ // Hats and crowns sit on whatever is on top of the head
+ const onHead=(kind,lift=0)=>{x.save();x.translate(0,top+lift);if(kind==='hat'){x.translate(0,20);santaHat(x);}else if(kind==='crown')drawCrown(x);x.restore();};
+ const over=q=>{
+  if(o.medal){q.lineCap='butt';for(const [w,color] of [[8,'#070b16'],[5,'#d7263d']]){q.lineWidth=w;q.strokeStyle=color;q.stroke(new Path2D('M-15-50 0-18 15-50'));}drawBall(q,0,-13,8.5,true);}
+  if(o.held){q.save();q.translate(0,10);q.scale(1.02,1.02);const shirt=new Path2D('M-15-54Q0-46 15-54L36-43 50-22 38-12 31-22 31 44H-31V-22L-38-12-50-22-36-43Z');paintShirt(q,shirt,a,b,c.who.kit.pattern,1,1);
+   const ink=isLight(a)?'#10182b':'#fff';q.textAlign='center';q.textBaseline='middle';for(const [text,size,v,max] of [[c.who.surname,11,-30,54],[String(c.who.number),46,4,56]]){q.font=`900 ${size}px system-ui,sans-serif`;q.lineWidth=size>20?5:3;q.strokeStyle=isLight(a)?'#ffffffcc':'#0b1020cc';q.strokeText(text,0,v,max);q.fillStyle=ink;q.fillText(text,0,v,max);}q.restore();}
+  if(o.baby)drawBall(q,0,-6,19,false);
+  if(o.ball)drawBall(q,0,-12,23,false);
+  if(both)q.drawImage(cup,-29,top-52,58,62);
+  if(o.cap&&cup){q.save();q.translate(0,top+11);q.rotate(.1);q.scale(1,-1);q.drawImage(cup,-37,-7,74,79);q.restore();}
+  if((o.crown||c.kind==='legend'&&!both)&&!hat)onHead('crown',3);
+  if(hat&&(both||o.cap))onHead('hat',both?-54:-70);
+  if(o.scarf){const w=62,g=q.createLinearGradient(0,-130,0,-104);g.addColorStop(0,a);g.addColorStop(1,a);q.save();q.translate(0,-117);q.lineWidth=5;q.strokeStyle='#070b16';for(const d of [-1,1]){q.fillStyle=b;q.beginPath();q.roundRect(d>0?w-6:-w-10,-8,16,40,3);q.stroke();q.fill();q.fillStyle=a;q.fillRect(d>0?w-6:-w-10,8,16,7);}
+   q.beginPath();q.moveTo(-w-4,-12);q.quadraticCurveTo(0,2,w+4,-12);q.lineTo(w+4,12);q.quadraticCurveTo(0,26,-w-4,12);q.closePath();q.stroke();q.fillStyle=g;q.fill();q.fillStyle=isLight(a)?'#10182b':'#fff';q.textAlign='center';q.textBaseline='middle';fitText(q,c.club.toUpperCase(),0,7,15,2*w-34,'900 $px system-ui,sans-serif');q.restore();}
+  if(o.phone){q.save();q.translate(82,-104);q.rotate(.12);q.fillStyle='#070b16';q.beginPath();q.roundRect(-11,-18,22,36,4);q.fill();q.fillStyle='#8fe3ff';q.fillRect(-8,-14,16,27);q.fillStyle='#fff';q.fillRect(-5,-11,4,9);q.restore();}
+  if(o.bow){q.strokeStyle='#ffe08a';q.fillStyle='#ffe08a';q.lineWidth=3.5;q.beginPath();q.moveTo(-26,-54);q.lineTo(112,-54);q.stroke();q.beginPath();q.moveTo(126,-54);q.lineTo(108,-62);q.lineTo(108,-46);q.fill();q.lineWidth=4.5;q.strokeStyle='#8a5a2b';q.beginPath();q.arc(58,-54,54,-1.05,1.05);q.stroke();q.lineWidth=1.5;q.strokeStyle='#fff';q.beginPath();q.moveTo(85,-101);q.lineTo(26,-54);q.lineTo(85,-7);q.stroke();}
+ };
+ // Big letters behind the player
+ if(o.say){x.save();x.translate(226,58);x.rotate(-.07);x.globalAlpha=.75;x.textAlign='center';x.textBaseline='middle';x.fillStyle=CARD_KINDS[c.kind][2];fitText(x,o.say,0,0,70,212,'900 $px "Arial Black",system-ui,sans-serif');x.restore();}
+ if(o.bed){x.save();x.translate(212,96);x.rotate(-.1);x.fillStyle='#fdfefe';x.strokeStyle='#0a0d14';x.lineWidth=5;x.beginPath();x.roundRect(-102,-58,196,124,34);x.stroke();x.fill();x.strokeStyle='#cfdbe6';x.lineWidth=3;x.stroke(new Path2D('M-82-34Q-60-18-70 14M84-36Q62-12 74 20'));x.restore();}
+ if(o.dive){x.save();x.strokeStyle='#ffffff';x.globalAlpha=.35;x.lineWidth=2;for(let i=0;i<14;i++){x.beginPath();x.moveTo(100+i*22,0);x.lineTo(110+i*20,320);x.moveTo(96,i*24);x.lineTo(360,i*24+6);x.stroke();}x.restore();}
+ if(o.grass){x.fillStyle='#2f9a5c';x.fillRect(0,262,360,70);x.fillStyle='#ffffff30';x.fillRect(0,262,360,5);}
+ x.save();x.translate(o.u??212,(o.v??196)+(both?28:0));x.rotate(o.rot||0);x.scale(s,s);if(both)x.scale(.87,.87);
+ if(o.heart){x.save();x.translate(0,-134);x.scale(1.25,1.25);x.fillStyle='#ff3b5c';x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(0,14);x.bezierCurveTo(-30,-6,-14,-26,0,-10);x.bezierCurveTo(14,-26,30,-6,0,14);x.fill();x.stroke();x.restore();}
+ drawFigure(x,who,{turn:o.turn??1,arms,fingers,face:o.face||'',cheer:o.cheer||0,lift:o.lift||0,kneel:o.kneel||0,over,hat:hat&&!both&&!o.cap,cap:o.cap||both,
+  cup:o.cup||o.count&&!both?cup:null,cupAt:o.count?[13,0,-19]:o.cupAt,cupSize:o.count?58:o.cupSize||0});
+ if(o.dive)drawBall(x,-14,-130,17,false);
+ if(c.kind==='tree')paintTree(x,c);
+ x.restore();
+ if(o.bed){const g=x.createLinearGradient(0,226,0,320);g.addColorStop(0,isLight(a)&&!isLight(b)?b:a);g.addColorStop(1,isLight(a)&&!isLight(b)?b:a);x.save();x.translate(200,262);x.rotate(-.1);x.fillStyle=g;x.strokeStyle='#0a0d14';x.lineWidth=5;x.beginPath();x.roundRect(-150,-22,310,150,18);x.stroke();x.fill();x.fillStyle='#fff';x.fillRect(-150,-14,310,20);x.fillStyle=isLight(a)&&!isLight(b)?a:b;x.globalAlpha=.5;for(let i=0;i<8;i++)x.fillRect(-140+i*40,14,14,120);x.restore();
+  x.fillStyle='#ffd766';x.strokeStyle='#0a0d14';x.lineWidth=5;x.lineJoin='round';x.textAlign='center';[[272,84,22],[295,60,30],[324,38,38]].forEach(([u,v,z])=>{x.font=`900 ${z}px system-ui,sans-serif`;x.strokeText('Z',u,v);x.fillText('Z',u,v);});}
+ if(o.grass){x.fillStyle='#59c47f';const r=seeded('trawa'+c.name);for(let i=0;i<26;i++){x.beginPath();x.arc(100+r()*240,286-r()*34*(i%2),1.5+r()*3,0,TAU);x.fill();}}
+ if(o.ice){x.strokeStyle='#dff6ff';x.lineWidth=2.4;x.lineCap='round';for(const [u,v,z] of [[128,170,13],[318,92,17],[326,214,11],[112,236,9]])for(let i=0;i<3;i++){const w=i*Math.PI/3+.3;x.beginPath();x.moveTo(u-Math.cos(w)*z,v-Math.sin(w)*z);x.lineTo(u+Math.cos(w)*z,v+Math.sin(w)*z);x.stroke();}}
+}
+// The player inside a Christmas tree: only the face and the hands stick out.
+function paintTree(x,c){
+ const r=seeded('bombki|'+c.name),TAU=Math.PI*2;x.lineJoin='round';
+ const tier=(top,low,w,n)=>{const p=new Path2D();p.moveTo(0,top);p.quadraticCurveTo(w*.35,(top+low)/2+10,w,low);for(let i=0;i<n;i++){const u=w-(i+1)*2*w/n;p.quadraticCurveTo(u+w/n,low+15,u,low);}p.quadraticCurveTo(-w*.35,(top+low)/2+10,0,top);p.closePath();return p;};
+ const face=new Path2D();face.ellipse(0,-73,17,20,0,0,TAU);const all=new Path2D('M-400-400H400V400H-400Z');all.addPath(face);x.save();x.clip(all,'evenodd');
+ [[-30,64,88,8],[-88,22,72,7],[-146,-38,54,6]].forEach(([top,low,w,n],i)=>{const p=tier(top,low,w,n),g=x.createLinearGradient(0,top,0,low+10);g.addColorStop(0,['#1c8a50','#23995a','#2cab66'][i]);g.addColorStop(1,['#0b4a2c','#0e5a35','#126b40'][i]);x.strokeStyle='#04140d';x.lineWidth=5;x.stroke(p);x.fillStyle=g;x.fill(p);
+  x.save();x.clip(p);x.strokeStyle='#ffffffcc';x.lineWidth=5;x.beginPath();x.moveTo(-w,low+3);x.quadraticCurveTo(0,low+12,w,low+3);x.globalAlpha=.55;x.stroke();x.restore();});
+ x.lineWidth=2.4;x.strokeStyle='#ffe28a';for(const [v,w] of [[-44,40],[14,62],[52,78]]){x.beginPath();x.moveTo(-w,v-8);x.quadraticCurveTo(0,v+16,w,v-14);x.stroke();}
+ const lights=['#ff4b5c','#ffd23f','#4fd0ff','#ff7ad1','#b6ff5c'];for(let i=0;i<34;i++){const v=-126+i*5.4,room=v<-38?(v+146)*.42:v<22?(v+88)*.55:(v+30)*.8,u=(r()*2-1)*room;if(Math.hypot(u,(v+73)*.85)<25)continue;const color=lights[i%5];x.fillStyle=color;x.shadowColor=color;x.shadowBlur=9;x.beginPath();x.arc(u,v,i%4?2.6:5.6,0,TAU);x.fill();}
+ x.shadowBlur=0;x.restore();x.strokeStyle='#04140d';x.lineWidth=2.5;x.stroke(face);
+ drawBall(x,-30,8,10,true);drawBall(x,30,-4,10,false);drawBall(x,6,34,11,true);
+ x.save();x.translate(0,-150);x.shadowColor='#ffe98a';x.shadowBlur=26;x.fillStyle='#ffe15a';x.strokeStyle='#8a5a06';x.lineWidth=2.5;x.beginPath();for(let i=0;i<10;i++){const w=i/10*TAU-TAU/4,q=i%2?9:21;x.lineTo(Math.cos(w)*q,Math.sin(w)*q);}x.closePath();x.fill();x.shadowBlur=0;x.stroke();x.restore();
+}
+const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().map(seasonCard)].filter(Boolean);
 const CARD_SHAPE='M44 14H316Q328 14 334 24L350 54Q352 58 352 64V418Q352 432 340 438L190 497Q180 501 170 497L20 438Q8 432 8 418V64Q8 58 10 54L26 24Q32 14 44 14Z';
 const COUNTED={mecze:['mecz','meczów'],gole:['gol','goli'],asysty:['asysta','asyst'],obrony:['obrona','obron'],nagrody:['nagroda','nagród'],trofea:['trofeum','trofeów'],'czyste konta':['czyste konto','czystych kont'],'Złote Piłki':['Złota Piłka','Złotych Piłek']};
 const counted=(n,few)=>{const f=COUNTED[few];n=+n;return !f||n%10>1&&n%10<5&&(n%100<10||n%100>20)?few:n===1?f[0]:f[1];};
@@ -4860,10 +5008,10 @@ function paintCard(x,c){
  if(pattern==='stars')for(let i=0;i<26;i++){const u=rnd()*360,v=rnd()*400,s=4+rnd()*15;x.globalAlpha=.12+rnd()*.25;x.beginPath();for(let j=0;j<10;j++){const w=j/10*TAU-TAU/4,q=j%2?s*.42:s;x.lineTo(u+Math.cos(w)*q,v+Math.sin(w)*q);}x.fill();}
  if(pattern==='lines'){x.lineWidth=9;x.globalAlpha=.13;for(let i=-20;i<26;i+=2){x.beginPath();x.moveTo(i*24,0);x.lineTo(i*24+260,504);x.stroke();}}
  if(pattern==='net'){x.lineWidth=1.6;x.globalAlpha=.3;for(let i=0;i<22;i++){x.beginPath();x.moveTo(i*24-60,0);x.lineTo(i*24-20,340);x.moveTo(0,i*20);x.lineTo(360,i*20+8);x.stroke();}}
+ if(pattern==='snow'||c.hat||santaDay()){x.fillStyle=isLight(top)?'#ffffff':'#eaf6ff';for(let i=0;i<46;i++){x.globalAlpha=.25+rnd()*.55;x.beginPath();x.arc(rnd()*360,rnd()*318,1.2+rnd()*3,0,TAU);x.fill();}}
  x.globalAlpha=1;const glow=x.createRadialGradient(212,170,10,212,170,190);glow.addColorStop(0,'#ffffff70');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,360,360);
  // The player, cut off by the name plate
- x.save();x.beginPath();x.rect(0,0,360,318);x.clip();const cup={gold:goldBall,world:worldCup,triple:silverCup,cl:silverCup,euro:silverCup,champion:silverCup}[c.kind]?.();
- x.translate(cup?214:212,cup?238:196);x.scale(cup?1.32:1.5,cup?1.32:1.5);drawFigure(x,c.who,cup?{turn:1,lift:1,cup}:{turn:1,cheer:c.kind==='legend'||CARD_KINDS[c.kind][5]?1:0});x.restore();
+ x.save();x.beginPath();x.rect(0,0,360,318);x.clip();paintPose(x,c);x.restore();
  const fade=x.createLinearGradient(0,262,0,322);fade.addColorStop(0,low+'00');fade.addColorStop(1,low);x.fillStyle=fade;x.fillRect(0,262,360,60);x.fillStyle=low;x.fillRect(0,320,360,190);
  x.restore();
  const plate=isLight(low)?ink:isLight(ink)?ink:'#fffaf0';
@@ -4872,7 +5020,7 @@ function paintCard(x,c){
  x.fillStyle=accent;x.fillRect(40,127,44,2.5);x.drawImage(drawCrest(c.club||'?'),35,138,54,54);
  x.fillStyle=plate;fitText(x,c.name.toUpperCase(),180,350,31,300,'900 $px system-ui,sans-serif');x.fillStyle=isLight(low)?accent:isLight(accent)?accent:'#ffe2a8';x.fillRect(70,361,220,2);
  c.stats.slice(0,6).forEach(([v,name],i)=>{const u=76+i%3*104,row=390+(i/3|0)*32;x.fillStyle=plate;x.textAlign='right';fitText(x,String(v),u-5,row,23,46,'900 $px system-ui,sans-serif');x.textAlign='left';x.globalAlpha=.85;fitText(x,SHORT_LABEL[name]||counted(v,name),u+1,row-1,15,54,'600 $px system-ui,sans-serif');x.globalAlpha=1;});
- x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';x.fillText(label,180,452);x.font='600 13px system-ui,sans-serif';x.fillStyle=plate;x.fillText(c.foot,180,471);
+ x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';fitText(x,label+' · '+c.foot,180,452,16,244,'800 $px system-ui,sans-serif');x.fillStyle=plate;fitText(x,poseLine(c),180,471,13,146,'600 $px system-ui,sans-serif');
  x.lineJoin='round';x.strokeStyle='#0a0d14';x.lineWidth=9;x.stroke(shape);x.strokeStyle=rim;x.lineWidth=5.5;x.stroke(shape);
 }
 // One finished picture, kept in memory. Small for the shelf, large for the viewer.
@@ -4883,7 +5031,7 @@ function memoryImage(key,W,H,k,paint,type){
  cv.width=W*k;cv.height=H*k;x.scale(k,k);paint(x);const url=cv.toDataURL(type,.88);PHOTOS.set(id,url);return url;
 }
 const lookKey=w=>[w.number,w.look.hair,w.look.color,w.club].join();
-const cardKey=c=>['karta',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
+const cardKey=c=>['karta',c.pose,c.nth,c.hat||santaDay()?'czapka':'',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
 const cardImage=(c,k=.5)=>memoryImage(cardKey(c),360,504,k,x=>paintCard(x,c),'image/webp');
 // ---- Okładki ----
 const COVER_WORDS={
@@ -4956,7 +5104,7 @@ function watchMemories(){
 }
 function drawMemory(){
  const img=QUEUE[0],key=img?.dataset.wait,make=WAITING.get(key);
- if(img?.isConnected&&make){img.src=make();WAITING.delete(key);img.removeAttribute('data-wait');}
+ if(img?.isConnected&&make){img.src=make();img.removeAttribute('data-wait');}
  QUEUE.shift();if(QUEUE.length)setTimeout(drawMemory,16);
 }
 const memoryButton=(kind,c)=>`<button class="mem ${kind}" data-a=memory data-k=${kind} data-id="${esc(c.id)}"><img ${memoryPicture(kind,c)} alt="${esc(MEMORY[kind].name+': '+MEMORY[kind].one(c))}"></button>`;
@@ -5003,11 +5151,12 @@ function openMemory(kind,id,only=null){
 // A special card turns round by itself right after the season.
 function cardWindow(c){
  const card=c.reveal;
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[card.kind][1][0]};--b:${CARD_KINDS[card.kind][1][1]}"><b>?</b></div></div></div><h2>${CARD_KINDS[card.kind][0]}!</h2><p>Karta specjalna za sezon ${esc(card.foot)}.</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[card.kind][1][0]};--b:${CARD_KINDS[card.kind][1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='tree'?'Karta, w którą nikt nie wierzył. Trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':`Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
  const card=seasonCard(i);G.cardSeen=card.y;if(CARD_KINDS[card.kind][5])UI.celeb.push({reveal:card});
+ if(santaDay()&&!G.tree&&Math.random()<TREE_ODDS){G.tree={y:card.y,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};UI.celeb.push({reveal:treeCard()});playerFriends?.saveTree();}
 }
 
 // ===== SAGA TRANSFEROWA: trzy decyzje i dzień zamknięcia okna =====

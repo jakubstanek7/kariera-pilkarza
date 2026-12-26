@@ -1062,15 +1062,29 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 /* Znajomi i ekwipunek */
 .keptRow{display:grid;grid-template-columns:repeat(2,minmax(0,130px));gap:12px;margin:10px 0}.keptRow img{width:100%;display:block}.deckGrid .mem:disabled{opacity:.55}
 .boxTrades{display:grid;gap:10px}.boxTrades:empty{display:none}
-.boxCard h3{margin:4px 0}.swapWith{display:grid;gap:8px}.swapWith .btn{margin:0;overflow-wrap:anywhere}.swapWith small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
+.boxCard h3{margin:4px 0}.swapWith{display:grid;gap:8px;width:100%}.swapWith .btn{margin:0;overflow-wrap:anywhere}.swapWith small{display:block;margin-top:2px;font-size:13px;font-weight:600;opacity:.85}
 .friendsLink strong em{display:grid;place-items:center;min-width:26px;height:26px;border-radius:13px;background:#ffd35c;color:#2a2000;font-style:normal}.friendsLink.wait{border-color:#ffd35c}
 .friendBody{display:grid;gap:10px}.friendBody .invite,.friendBar .invite{margin:0}.friendBody .invite .row,.friendBar .row{margin-top:10px}.friendBody .invite p{margin:4px 0 0}
 .friendList{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .friend{display:grid;grid-template-columns:10px 1fr;gap:4px 10px;padding:12px;border:1px solid var(--ln);border-radius:14px;background:#0a1826}.friend>div{min-width:0;overflow-wrap:anywhere}
 .friend>i{width:10px;height:10px;margin-top:7px;border-radius:50%;background:#54657a}.friend.on>i{background:#4be08c;box-shadow:0 0 0 4px #4be08c33}.friend span{margin-left:8px;color:var(--mu);font-size:14px}.friend.on span{color:#7df0ae}.friend p{margin:3px 0 0;font-size:14px;line-height:1.4}
 .friendDo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.friendDo .btn{width:100%;margin:0}.friendDo .btn:last-child:nth-child(odd){grid-column:1/-1}
-.tradeAsk{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center}.tradeAsk img{display:block;width:92px}.tradeAsk .row{display:grid;gap:8px}.tradeAsk .btn{width:100%;margin:0}.tradeAsk>div{min-width:0;overflow-wrap:anywhere}
-.tradeWindow,.deckWindow{align-items:flex-start;overflow-y:auto}.tradeTheirs{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;font-weight:700}.tradeTheirs img{display:block;width:110px}
+.swapOffer{overflow-wrap:anywhere}.friendBody .swapOffer .row{display:grid;gap:8px;margin-top:0}.swapOffer .btn{width:100%;margin:0}.swapOffer.mine{background:#12283a;border-color:#3a5a74}
+.swapTable{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;justify-items:center;margin:10px 0}.swapTable>i{font-style:normal;font-size:28px;color:#ffd766}
+.swapSide{width:100%;max-width:150px;padding:6px;border:2px solid transparent;border-radius:14px;background:none;color:inherit;font:inherit;cursor:pointer}.swapSide img,.swapSide svg{display:block;width:100%;aspect-ratio:5/7}.swapSide b{display:block;margin-top:4px;font-size:15px}
+.swapSide path,.cardSlot path{fill:none;stroke:currentColor;stroke-width:7;stroke-dasharray:22 16;opacity:.45}.swapSide path+path{stroke-width:14;stroke-dasharray:none;stroke-linecap:round;opacity:.8}.tradeBody .swapSide[aria-pressed=true]{border-color:#ffd766;background:#ffd76618}
+.tradeBody,.tradeBody .tradeDo{display:grid;gap:10px}.tradeBody .tradeDo{position:static;padding:0;background:none}.tradeBody .tradeDo:empty{display:none}.tradeBody h3{margin:6px 0 0}
+/* Album kart: segregator z kieszonkami */
+.binder{padding:10px;border-radius:18px;background:linear-gradient(90deg,#3a0f16,#6d1f2b 7%,#571823 60%,#45121b);box-shadow:inset 0 0 0 2px #b98a3c,0 12px 26px #0008;color:#f7ead0}.binder>p{margin:10px 2px 2px;text-align:center;font-size:14px}
+.binderTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 6px}.binderTabs button{min-height:50px;min-width:0;padding:6px 2px;border:0;border-radius:11px 11px 0 0;background:#8c3a45;color:#ffeede;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.binder .binderTabs small{display:block;color:inherit;font-size:13px;font-weight:600;opacity:.85}.binderTabs [aria-selected=true]{background:#efe5cc;color:#2a2417}
+.binderPage{position:relative;padding:14px 12px 16px 26px;border-radius:12px;color:#2a2417;background:radial-gradient(circle,#4d1520 4.5px,#0000 5px) 2px 0/16px 33.3% repeat-y,linear-gradient(90deg,#cdbd95,#efe5cc 9%);transform-origin:left center;touch-action:pan-y}
+.binderPage header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.binderPage h3{margin:0;color:#2a2417;font-size:20px;font-weight:900;letter-spacing:-.01em;text-transform:none}.binderPage header span{font-weight:700;color:#6b5528;white-space:nowrap}
+.cardSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.cardSlot{position:relative;margin:0;display:flex;flex-direction:column;align-self:stretch;min-width:0;padding:5px 5px 6px;border:0;border-radius:9px;background:linear-gradient(125deg,#ffffffb8,#ffffff4d 45%,#ffffff8c);box-shadow:inset 0 0 0 1.5px #b9a67699,0 2px 4px #0003;color:#2a2417;font:inherit;text-align:center}
+.cardSlot img,.cardSlot svg{display:block;width:100%;aspect-ratio:5/7}.cardSlot>span{display:grid;place-items:center;min-height:32px;margin-top:3px;font-size:12.5px;letter-spacing:-.02em;line-height:1.2;font-weight:700;overflow-wrap:anywhere}.cardSlot.lack{background:#d9cca966;color:#6e5f3c}.cardSlot.lack>span{font-weight:600}
+.cardSlot.many img{filter:drop-shadow(3px -2px 0 #fff) drop-shadow(1px 0 0 #7a6a44)}.cardSlot em{position:absolute;top:2px;right:2px;min-width:30px;padding:2px 6px;border-radius:12px;background:#2a2417;color:#ffe08a;font:800 13px/1.5 system-ui,sans-serif}.cardSlot>b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);padding:2px 8px;border-radius:6px;background:#d7263d;color:#fff;font-size:13px;white-space:nowrap}
+.binderPage.next{animation:pageNext .42s ease-out both}.binderPage.prev{animation:pagePrev .42s ease-out both}@keyframes pageNext{from{transform:perspective(900px) rotateY(38deg);opacity:.3}}@keyframes pagePrev{from{transform:perspective(900px) rotateY(-70deg);opacity:.3}}@media(prefers-reduced-motion:reduce){.binderPage{animation:none!important}}
+.santaDay{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border-color:#d9192f;background:linear-gradient(120deg,#5a0f1c,#152332 85%)}.santaDay p{margin:4px 0 0}
+.tradeWindow,.deckWindow{align-items:flex-start;overflow-y:auto}
 .deckGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.deckGrid .mem{min-width:0;padding:4px;border:2px solid transparent;border-radius:12px;color:var(--tx);font:inherit}.deckGrid .mem img{width:100%}.deckGrid .mem small{display:block;margin-top:4px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}.deckGrid .mem small b{color:#ffd766}
 .deckGrid .mem[aria-pressed=true]{border-color:#ffd766;background:#ffd76626}.tradeDo{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,#10281b 18%)}.deckWindow .cardReveal{gap:8px;overflow:hidden}
 .friendsWindow form{grid-template-columns:1fr auto;align-items:end;gap:8px}.friendsWindow form .btn{width:auto;margin:0}.friendsWindow input{min-width:0}.friendSent{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mu)}.friendSent .btn{width:auto;margin:0}
@@ -4426,7 +4440,7 @@ function home(){const h=hofGet();return `<header class=hero>
  <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
  <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
- <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${installCard()}${roomCard()}
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${santaCard()}${installCard()}${roomCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
  ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):'⚽ '+(c.g||0)} · 🅰️ ${c.a||0} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
@@ -7786,8 +7800,29 @@ function clubKit(club,gk){
  const colors=clubColors(club);
  return {colors,pattern,shorts:/Liverpool|Paris|Chelsea/.test(club)?colors[0]:/Milan\b/.test(club)&&!/Inter/.test(club)?'#ffffff':''};
 }
+function paintShirt(x,shirt,a,b,pattern,wide,cos){
+ x.save();x.scale(wide,1);x.lineWidth=5;x.strokeStyle='#070b16';x.stroke(shirt);x.clip(shirt);
+ x.fillStyle=a;x.fillRect(-40,-60,80,110);x.fillStyle=b;
+ if(pattern==='stripes')for(let i=-2;i<=2;i++)x.fillRect(i*16-4,-60,8,110);
+ if(pattern==='hoops')for(let i=0;i<5;i++)x.fillRect(-40,-44+i*20,80,9);
+ if(pattern==='halves')x.fillRect(0,-60,40,110);
+ if(pattern==='band')x.fillRect(-7,-60,14,110);
+ if(pattern==='sash')x.fill(new Path2D(cos>0?'M-40-46-24-60 40 22 40 46Z':'M40-46 24-60-40 22-40 46Z'));
+ if(pattern==='plain')x.fillRect(-40,34,80,4);
+ const shade=x.createLinearGradient(-36,-40,36,20);
+ shade.addColorStop(0,'#ffffff3d');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.6,'#0000');shade.addColorStop(1,'#00000075');
+ x.fillStyle=shade;x.fillRect(-40,-60,80,110);x.restore();
+}
+// Drawn around the middle of a head
+function santaHat(x){
+ x.lineJoin='round';x.lineWidth=2.6;x.strokeStyle='#070b16';
+ const cone=new Path2D('M-17-10Q-15-41 7-41 29-40 33-13L27-10Q23-25 17-24V-10Z');x.fillStyle='#d9192f';x.fill(cone);x.stroke(cone);
+ x.fillStyle='#ff5a63';x.fill(new Path2D('M-12-18Q-9-35 5-37-4-30-5-18Z'));
+ for(const [u,v,w,h] of [[24,-15,13,13],[-21,-18,42,11]]){x.fillStyle='#fffdf6';x.beginPath();x.roundRect(u,v,w,h,6);x.fill();x.stroke();}
+ x.fillStyle='#c9d6e2';for(const [u,v] of [[-14,-11],[-5,-10],[5,-11],[14,-10],[31,-6]]){x.beginPath();x.arc(u,v,1.4,0,7);x.fill();}
+}
 // turn: 0 shows the back, 1 the face. The body is a simple 3D skeleton, so it really rotates.
-function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,sad=0,arms=null,kneel=0}={}){
+function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,cupAt=null,cupSize=0,sad=0,arms=null,kneel=0,face='',fingers=null,over=null,hat=0,cap=0}={}){
  const {look,kit:{colors:[a,b],pattern},number,surname,gk}=who,[skin,skinShade]=SKINS[look.skin],edge='#070b16';
  const angle=turn*Math.PI,cos=Math.cos(angle),sin=Math.sin(angle),mix=(p,q,k)=>p+(q-p)*k;
  const at=([X,Y,Z])=>[X*cos+Z*sin,Y,Z*cos-X*sin];
@@ -7829,24 +7864,22 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
    limb([s,[mix(s[0],e[0],.62),mix(s[1],e[1],.62)]],21,sleeve,dark(sleeve,.62));
    if(look.captain&&side<0)line([[mix(s[0],e[0],.5)-8,mix(s[1],e[1],.5)],[mix(s[0],e[0],.5)+8,mix(s[1],e[1],.5)]],6,'#ffd23f');
    if(look.tape)oval(mix(h[0],e[0],.16),mix(h[1],e[1],.16),7.5,5,'#f5f5f0');
-   const big=gk?11:8.5;oval(h[0],h[1],big+2,big+2,edge);oval(h[0],h[1],big,big,gk?'#7dffb4':skin);
+   const big=gk?11:8.5,count=fingers?.[side>0?1:0];
+   if(count!=null){
+    // Raised fingers, easy to count: [how many, which way] or just how many
+    const [n,way]=Array.isArray(count)?count:[count],tips=[[],[[0,-23]],[[-6,-22],[6,-22]],[[-9,-20],[0,-24],[9,-20]],[[-11,-17],[-4,-23],[4,-23],[11,-17]]][Math.min(4,n)].concat(n>4?[[h[0]<0?19:-19,-3]]:[]);
+    x.save();x.translate(h[0],h[1]);x.rotate(way??Math.atan2(h[0]-e[0],e[1]-h[1]));
+    for(const [w,c] of [[10.5,edge],[6.6,gk?'#7dffb4':skin]]){for(const [u,v] of tips)line([[u*.35,v*.3],[u,v]],w,c);oval(0,0,w>7?11.5:9.6,w>7?11.5:9.6,c);}
+    x.restore();return;
+   }
+   oval(h[0],h[1],big+2,big+2,edge);oval(h[0],h[1],big,big,gk?'#7dffb4':skin);
   }};
  };
  const parts=[arm(-1),arm(1)];
- if(cup){const c=at([0,mix(-4,-134,lift),mix(-34,-14,lift)]);parts.push({z:c[2],draw(){const size=mix(52,78,lift);x.drawImage(cup,c[0]-size*.47,c[1]-size*.55,size*.94,size);}});}
+ if(cup){const c=at(cupAt||[0,mix(-4,-134,lift),mix(-34,-14,lift)]);parts.push({z:c[2],draw(){const size=cupSize||mix(52,78,lift);x.drawImage(cup,c[0]-size*.47,c[1]-size*.55,size*.94,size);}});}
  parts.sort((p,q)=>p.z-q.z);parts.filter(p=>p.z<0).forEach(p=>p.draw());
  // Shirt
- x.save();x.scale(wide,1);x.lineWidth=5;x.strokeStyle=edge;x.stroke(shirt);x.clip(shirt);
- x.fillStyle=a;x.fillRect(-40,-60,80,110);x.fillStyle=b;
- if(pattern==='stripes')for(let i=-2;i<=2;i++)x.fillRect(i*16-4,-60,8,110);
- if(pattern==='hoops')for(let i=0;i<5;i++)x.fillRect(-40,-44+i*20,80,9);
- if(pattern==='halves')x.fillRect(0,-60,40,110);
- if(pattern==='band')x.fillRect(-7,-60,14,110);
- if(pattern==='sash')x.fill(new Path2D(cos>0?'M-40-46-24-60 40 22 40 46Z':'M40-46 24-60-40 22-40 46Z'));
- if(pattern==='plain')x.fillRect(-40,34,80,4);
- const shade=x.createLinearGradient(-36,-40,36,20);
- shade.addColorStop(0,'#ffffff3d');shade.addColorStop(.35,'#ffffff00');shade.addColorStop(.6,'#0000');shade.addColorStop(1,'#00000075');
- x.fillStyle=shade;x.fillRect(-40,-60,80,110);x.restore();
+ paintShirt(x,shirt,a,b,pattern,wide,cos);
  x.textAlign='center';x.textBaseline='middle';
  const ink=isLight(a)?'#10182b':'#ffffff',halo=isLight(a)?'#ffffffcc':'#0b1020cc';
  const print=(text,size,u,v,max)=>{x.font=`900 ${size}px system-ui,sans-serif`;x.lineWidth=size>20?5:3;x.strokeStyle=halo;x.strokeText(text,u,v,max);x.fillStyle=ink;x.fillText(text,u,v,max);};
@@ -7857,7 +7890,7 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
  // Head
  x.save();x.translate(0,-73+6*sad);
  const seen=(1-cos)/2,half=13.2*Math.min(1,seen*1.25),fx=-(14.5-half*.9)*sin,natural=HAIR[look.color],hair=look.tint||natural,bald=look.hair==='bald';
- const style=look.hair==='bleachtop'?'fade':look.hair,volume=!bald&&style!=='buzz';
+ const style=look.hair==='bleachtop'||(hat||cap)&&['palm','punk','mohawk'].includes(look.hair)?'fade':look.hair,volume=!bald&&style!=='buzz';
  const spike=(u,v,w,h,lean,color)=>{x.fillStyle=color;x.beginPath();x.moveTo(u-w,v);x.lineTo(u+lean,v-h);x.lineTo(u+w,v);x.fill();},pent=(u,v,r)=>{x.beginPath();for(let i=0;i<5;i++)x.lineTo(u+r*Math.sin(i*1.2566),v-r*Math.cos(i*1.2566));x.closePath();x.fill();};
  const curls=(r,size,from,to,n)=>{for(const [grow,paint] of [[1.8,()=>edge],[0,i=>['#ff4b5c','#ff9a3c','#ffe14d','#45d97a','#3fb6ff','#a566ff'][i%6]]])for(let i=0;i<n;i++){const w=from+(to-from)*i/(n-1);oval(Math.cos(w)*r,Math.sin(w)*r*1.05-3,size+grow,size+grow,paint(i));}};
  if(style==='clown')curls(21,10,Math.PI*.9,Math.PI*2.1,9);
@@ -7897,7 +7930,11 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
   oval(-5.5,-1,2.7,2.2,'#fff');oval(5.5,-1,2.7,2.2,'#fff');oval(-5.3,-1,1.4,1.7,'#20140f');oval(5.3,-1,1.4,1.7,'#20140f');
   line([[-8.5,-5],[-5.5,-6.4],[-3,-5]],1.8,beard);line([[3,-5],[5.5,-6.4],[8.5,-5]],1.8,beard);
   line([[0,0],[1.3,3],[-.6,3.6]],1.3,skinShade);
-  if(sad>.5)line([[-4.5,11.5],[0,7.5],[4.5,11.5]],2.2,'#7c2f2b');
+  if(face==='calm'){oval(-5.5,-1,3.2,2.8,skin);oval(5.5,-1,3.2,2.8,skin);line([[-8.3,-1.4],[-5.5,1.2],[-2.8,-1.4]],1.6,'#20140f');line([[2.8,-1.4],[5.5,1.2],[8.3,-1.4]],1.6,'#20140f');}
+  if(face==='wink'){oval(5.5,-1,3.2,2.8,skin);line([[2.8,-.4],[5.5,-2.6],[8.3,-.4]],1.7,'#20140f');}
+  if(face==='shout'){oval(0,10,6,7,'#3d1012');oval(0,14.2,3.8,2.6,'#e2606a');x.fillStyle='#fff';x.beginPath();x.roundRect(-4,4,8,2.6,1);x.fill();line([[-9,-7.5],[-3,-4]],2.4,beard);line([[9,-7.5],[3,-4]],2.4,beard);}
+  else if(face==='firm')line([[-4,9.6],[0,9],[4.4,9.2]],2,'#7c2f2b');
+  else if(sad>.5)line([[-4.5,11.5],[0,7.5],[4.5,11.5]],2.2,'#7c2f2b');
   else{x.fillStyle='#7c2f2b';x.fill(new Path2D('M-5.2 8Q0 9.4 5.2 8Q3.5 13 0 13Q-3.5 13-5.2 8Z'));x.fillStyle='#fff';x.fill(new Path2D('M-4.3 8.4Q0 9.6 4.3 8.4L3.5 10H-3.5Z'));}
   x.restore();
  }
@@ -7909,8 +7946,10 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,s
  if(style==='mullet'&&cos>.35){x.fillStyle=hair;x.beginPath();x.roundRect(-16,-6,32,32,7);x.fill();}
  if(style==='long'&&cos>0){x.globalAlpha=cos;x.fillStyle=hair;x.beginPath();x.roundRect(-16,-12,32,34,11);x.fill();x.globalAlpha=1;}
  if(style==='bun'&&bun[2]>=0){oval(bun[0],-8,8.5,8.5,edge);oval(bun[0],-8,7,7,hair);}
- if(look.band&&!bald)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
+ if(look.band&&!bald&&!hat)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
+ if(hat)santaHat(x);
  x.restore();
+ over?.(x);
  parts.filter(p=>p.z>=0).forEach(p=>p.draw());
  x.restore();
 }
@@ -8584,14 +8623,16 @@ const CARD_KINDS={
  cl:['Król Europy',['#2338a0','#060a2c'],'#d5deea','#ffffff','stars',1],euro:['Mistrz Europy',['#1763b8','#071a3d'],'#ffd766','#ffffff','stars',1],
  story:['Cel życia',['#7a3f8f','#1d0b2b'],'#ffd9f2','#fff4fc','rays',1],home:['Powrót do korzeni',['#c9622f','#3c1a10'],'#ffd79a','#fff6e8','rays',1],record:['Rekord transferowy',['#0f6a50','#04201a'],'#7dffb8','#effff7','lines',1],
  champion:['Mistrz kraju',['#b3152f','#2a050d'],'#ffd7a0','#ffffff','facets',1],king:['Król sezonu',['#6a35a8','#1a0b33'],'#e5b8ff','#ffffff','lines',1],
+ tree:['Choinka',['#0f5a3c','#021410'],'#ffd766','#fffbe8','snow',1],
  debut:['Debiut',['#f1faf3','#8fbfa2'],'#1c6b47','#0f2b1e','net',0],diamond:['Klasa światowa',['#1a5566','#050f16'],'#7be3ff','#f0fcff','facets',0],
  goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0]
 };
 const cabOf=y=>(G.cab||[]).filter(c=>c.y===y);
 const ovrKind=n=>n>=88?'diamond':n>=75?'goldish':n>=60?'silver':'bronze';
+const BIG_WIN={gold:/^ZŁOTA PIŁKA$/,world:/^Mistrzostwa Świata/,triple:/^Potrójna korona/,cl:/^Liga Mistrzów$/,euro:/^(Euro\b|Mistrzostwa Europy)/};
 function seasonKind(h,i){
  const names=cabOf(h.y).map(c=>c.t),has=r=>names.some(t=>r.test(t));
- for(const [kind,test] of [['gold',/^ZŁOTA PIŁKA$/],['world',/^Mistrzostwa Świata/],['triple',/^Potrójna korona/],['cl',/^Liga Mistrzów$/],['euro',/^(Euro\b|Mistrzostwa Europy)/]])if(has(test))return kind;
+ for(const kind in BIG_WIN)if(has(BIG_WIN[kind]))return kind;
  if(G.origin?.won===h.y)return 'story';
  if(G.homecoming?.y===h.y&&G.homecoming.club===h.club)return 'home';
  if(has(/^Najdroższy/))return 'record';
@@ -8604,7 +8645,9 @@ const lookIn=(y,club,pos=G.p.pos)=>person(G.p.name,{you:true,year:y,pos,club,num
 const comma=v=>Number(v||0).toFixed(1).replace('.',',');
 function seasonCard(i){
  const h=G.hist[i],kind=seasonKind(h,i),pos=G.p.pos,won=cabOf(h.y);
- return {id:'s'+h.y,y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
+ // Which one of its kind: the fifth Golden Ball is shown with five fingers.
+ const nth=BIG_WIN[kind]?(G.cab||[]).filter(c=>c.y<=h.y&&BIG_WIN[kind].test(c.t)).length:0;
+ return {id:'s'+h.y,nth,pose:cardPose(kind,pos,G.p.name,i,nth),y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
   stats:[[h.m,'mecze'],...ownNumbers(pos,h).slice(0,2),[comma(h.rt),'ocena'],[h.pos+'.','w lidze'],[won.length,'nagrody']],
   back:{title:h.club,line:h.lg+' · '+h.pos+'. miejsce',won:cardWins(won),text:seasonCover(i).lede}};
 }
@@ -8624,11 +8667,130 @@ function cardClubs(){
 function legendCard(){
  const c=G.career;if(!c)return null;
  const club=clubLegacies(G)[0]?.club||clubOf().name;
- return {id:'legenda',y:9999,kind:'legend',name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
+ return {id:'legenda',y:9999,kind:'legend',nth:c.balls||0,pose:cardPose('legend',c.pos,c.name,0,c.balls),name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
   stats:[[c.m,'mecze'],...ownNumbers(c.pos,c).slice(0,2),[c.titles,'trofea'],[c.caps,'w kadrze'],[c.balls,'Złote Piłki']],
   back:{title:'Cała kariera',line:c.seasons+' sezonów · '+careerScore(c)+' pkt',won:cardWins(G.cab||[]),clubs:cardClubs(),text:''}};
 }
-const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().map(seasonCard)].filter(Boolean);
+// ----- Święta: jeden dzień, w którym wszystkie karty noszą czapki -----
+// Polish time, so everybody has the hats on at the same moment. The night before counts as well.
+const SANTA_DAYS=['2026-12-26','2026-12-27'],TREE_ODDS=1/400;
+let santaAt=0,santaOn=false;
+function santaDay(){
+ const now=Date.now();if(Math.abs(now-santaAt)>30000){santaAt=now;santaOn=SANTA_DAYS.includes(new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}));}
+ return santaOn;
+}
+const santaCard=()=>santaDay()?'<section class="card santaDay"><svg viewBox="-26 -46 66 46" width="66" height="46" aria-hidden="true"><path d="M-17-10Q-15-41 7-41 29-40 33-13L27-10Q23-25 17-24V-10Z" fill="#d9192f"/><rect x="24" y="-15" width="13" height="13" rx="6" fill="#fffdf6"/><rect x="-21" y="-18" width="42" height="11" rx="5.5" fill="#fffdf6"/></svg><div><b>Świąteczny dzień kart</b><p>Dziś wszystkie karty noszą czapki. Karta, którą zabierzesz dziś z kariery, zostanie w czapce na zawsze.</p></div></section>':'';
+// The rarest card of all. Nobody is told how to find it.
+function treeCard(){
+ const i=G?.tree?G.hist.findIndex(h=>h.y===G.tree.y):-1;if(i<0)return null;
+ const c=seasonCard(i);return {...c,id:'choinka',kind:'tree',pose:'tree',nth:0,hat:false,back:{...c.back,text:'Mało kto wierzy, że ta karta istnieje. Pojawiła się w Święta 2026 i nikt nie wie, kiedy wróci.'}};
+}
+// ----- Pozy: każda karta zatrzymuje inną chwilę -----
+// Arms are listed as on the picture: the right one first. Without a pose of its own the card just cheers.
+const POSE_ARMS={siu:[[54,-10,10],[74,22,16]],sky:[[54,-68,-4],[42,-112,-6]],fold:[[46,2,-12],[-13,-9,-30]],foldLow:[[45,6,-12],[-15,4,-28]],rub:[[43,-2,-18],[-20,-22,-30]],point:[[42,-20,-20],[2,-51,-32]],salute:[[60,-56,-4],[29,-86,-14]],temple:[[60,-52,-4],[31,-82,-8]],flex:[[64,-38,0],[56,-78,-4]],roar:[[58,-8,-4],[45,-40,-24]],
+ zen:[[56,2,-6],[66,-22,-22]],selfie:[[62,-52,-8],[82,-88,-14]],badge:[[45,-6,-12],[12,-25,-30]],scarf:[[54,-74,-4],[58,-114,-6]],shirt:[[46,-16,-16],[31,-32,-30]],hug:[[44,0,-10],[15,14,-30]],ball:[[46,0,-10],[20,16,-30]],onhead:[[54,-60,-4],[31,-98,-12]],catch:[[46,-2,-12],[20,-10,-32]],stop:[[56,-46,-6],[66,-92,-18]]};
+const POSES={
+ lift:['Puchar w górę',{face:'shout',lift:1,cup:1,s:1.26,u:214,v:240,medal:1}],
+ count:['Pokazuje, który to raz',{face:'shout',count:1,s:1.5,v:222,u:208}],
+ cupHat:['Puchar na głowie',{arms:['onhead','onhead'],face:'shout',cap:1,s:1.3,v:262,medal:1}],
+ cupHug:['Nie oddam!',{arms:['hug','hug'],face:'calm',cup:1,cupAt:[0,-12,-20],cupSize:74,s:1.7,v:220,medal:0}],
+ bed:['Śpi z pucharem',{arms:['hug','hug'],face:'calm',cup:1,cupAt:[-4,-20,-20],cupSize:70,s:1.62,v:196,rot:-.1,bed:1}],
+ triple:['Trzy w jeden sezon',{arms:['sky','onhead'],fingers:[3,null],face:'shout',cap:1,s:1.28,v:262,u:206,medal:1}],
+ crown:['Król',{arms:['fold','foldLow'],face:'firm',crown:1,s:1.62,v:228}],
+ scarf:['Nowy szalik',{arms:['scarf','scarf'],scarf:1,s:1.4,v:234,u:218}],
+ shirt:['Patrzcie na koszulkę',{arms:['shirt','shirt'],held:1,face:'firm',s:1.6,v:214}],
+ badge:['Całe serce',{arms:['sky','badge'],fingers:[1,null],face:'calm',s:1.42,v:238,u:206}],
+ siu:['Siuuu!',{arms:['siu','siu'],face:'shout',s:1.5,v:238,say:'SIUUU!'}],
+ sky:['Palce do nieba',{arms:['sky','sky'],fingers:[1,1],s:1.32,v:240}],
+ cross:['Skrzyżowane ręce',{arms:['fold','foldLow'],face:'firm',s:1.72,v:224}],
+ ear:['Nic nie słyszę',{arms:['ear','hip'],s:1.52,v:240,turn:.95,say:'CO?!'}],
+ hush:['Cicho sza',{arms:['point','hip'],fingers:[[1,-.08],null],face:'firm',s:1.56,v:244,say:'CIII…'}],
+ heart:['Serce',{arms:['heart','heart'],heart:1,s:1.4,v:240}],
+ slide:['Ślizg na kolanach',{arms:['high','high'],kneel:1,face:'shout',s:1.28,v:210,u:218,rot:-.13,grass:1}],
+ plane:['Samolot',{arms:['wide','wide'],face:'shout',s:1.24,v:204,u:218,rot:.2}],
+ bow:['Łucznik',{arms:['bowOut','bowIn'],face:'wink',bow:1,s:1.45,v:210,u:196}],
+ cold:['Zimny jak lód',{arms:['rub','rub'],s:1.6,v:246,say:'BRRR',ice:1}],
+ salute:['Melduję się',{arms:['salute','down'],fingers:[[2,-1.25],null],face:'firm',s:1.62,v:224}],
+ temple:['Gra głową',{arms:['temple','hip'],fingers:[[1,-1.2],null],face:'wink',s:1.65,v:216}],
+ selfie:['Selfie z trybunami',{arms:['selfie','hip'],phone:1,face:'wink',s:1.5,v:222,u:196,rot:-.05}],
+ cradle:['Kołyska',{arms:['cradle','cradle'],baby:1,face:'calm',s:1.7,v:214,rot:.07}],
+ name:['Zapamiętaj to nazwisko',{arms:['thumb','thumb'],turn:.1,s:1.62,v:222}],
+ zen:['Spokój',{arms:['zen','zen'],face:'calm',s:1.48,v:240,say:'OMMM'}],
+ flex:['Nie do przejścia',{arms:['flex','flex'],face:'shout',s:1.55,v:222}],
+ roar:['Ryk',{arms:['roar','roar'],face:'shout',s:1.54,v:242,say:'AAAA!'}],
+ catch:['Piłka jest moja',{arms:['catch','catch'],ball:1,face:'firm',s:1.72,v:212}],
+ stop:['Ściana',{arms:['stop','stop'],fingers:[5,5],face:'shout',s:1.42,v:226,u:216}],
+ dive:['Parada',{arms:['up','up'],dive:1,face:'shout',s:1.12,v:196,u:196,rot:1.12}],
+ tree:['Podobno nie istnieje',{arms:['wide','wide'],s:1.34,v:256,u:204}]
+};
+const POSE_DECK={ATT:['siu','sky','cross','slide','ear','cold','hush','plane','bow','heart','shirt','temple','selfie','name','zen','salute','cradle'],MID:['cross','slide','temple','sky','heart','cold','siu','salute','ear','bow','selfie','name','zen','shirt','cradle','plane'],
+ DEF:['flex','cross','roar','salute','slide','hush','badge','temple','siu','name','zen','heart','sky','selfie'],GK:['catch','dive','roar','stop','cross','flex','hush','zen','sky','name']};
+// Everybody has an own order, and no pose comes back before the whole deck has been used.
+function cardPose(kind,pos,name,at,nth=0){
+ if(kind==='legend')return nth?'count':'crown';
+ if(kind==='tree'||kind==='triple')return kind;
+ if(kind==='gold'||nth>1)return nth?'count':'lift';
+ if(kind==='king')return 'crown';
+ const list={world:['bed','lift','cupHat'],cl:['cupHat','lift','cupHug'],euro:['lift','cupHat','cupHug'],champion:['cupHat','lift','cupHug'],debut:['scarf'],home:['badge'],record:['shirt'],story:['sky','badge','slide']}[kind]||POSE_DECK[pos]||POSE_DECK.ATT;
+ const r=seeded('pozy|'+name+'|'+list.length),deck=list.map(id=>[r(),id]).sort((a,b)=>a[0]-b[0]);
+ return deck[Math.abs(at)%deck.length][1];
+}
+const CARD_CUP={gold:'gold',world:'world',triple:'cup',cl:'cup',euro:'cup',champion:'cup',legend:'gold'};
+// What the line under the name of the card says about the picture.
+const poseLine=c=>c.pose==='count'?c.kind==='legend'?c.nth+(c.nth===1?' Złota Piłka':counted(c.nth,'Złote Piłki').replace(/^/,' ')):c.nth>1?c.nth+'. raz':'Pierwszy raz':POSES[c.pose]?.[0]||'';
+function paintPose(x,c){
+ const o=POSES[c.pose]?.[1]||{cheer:1,s:1.5},s=o.s,who=o.held?{...c.who,kit:{colors:['#f4f6f8','#dfe5ea'],pattern:'plain',shorts:c.who.kit.shorts}}:c.who,hat=c.hat||santaDay()&&c.kind!=='tree',[a,b]=c.who.kit.colors,TAU=Math.PI*2;
+ const cup=CARD_CUP[c.kind]&&(o.cup||o.cap||o.count)?heldCup(CARD_CUP[c.kind]):null,top=-94,both=o.count&&c.nth>5;
+ const arms=o.count?(both?['stop','stop']:['stop','ball']).map(id=>POSE_ARMS[id]):o.arms?.map(id=>POSE_ARMS[id]||ARMS[id]);
+ const fingers=o.count?(both?[5,Math.min(5,c.nth-5)]:[Math.max(1,c.nth),null]):o.fingers;
+ // Hats and crowns sit on whatever is on top of the head
+ const onHead=(kind,lift=0)=>{x.save();x.translate(0,top+lift);if(kind==='hat'){x.translate(0,20);santaHat(x);}else if(kind==='crown')drawCrown(x);x.restore();};
+ const over=q=>{
+  if(o.medal){q.lineCap='butt';for(const [w,color] of [[8,'#070b16'],[5,'#d7263d']]){q.lineWidth=w;q.strokeStyle=color;q.stroke(new Path2D('M-15-50 0-18 15-50'));}drawBall(q,0,-13,8.5,true);}
+  if(o.held){q.save();q.translate(0,10);q.scale(1.02,1.02);const shirt=new Path2D('M-15-54Q0-46 15-54L36-43 50-22 38-12 31-22 31 44H-31V-22L-38-12-50-22-36-43Z');paintShirt(q,shirt,a,b,c.who.kit.pattern,1,1);
+   const ink=isLight(a)?'#10182b':'#fff';q.textAlign='center';q.textBaseline='middle';for(const [text,size,v,max] of [[c.who.surname,11,-30,54],[String(c.who.number),46,4,56]]){q.font=`900 ${size}px system-ui,sans-serif`;q.lineWidth=size>20?5:3;q.strokeStyle=isLight(a)?'#ffffffcc':'#0b1020cc';q.strokeText(text,0,v,max);q.fillStyle=ink;q.fillText(text,0,v,max);}q.restore();}
+  if(o.baby)drawBall(q,0,-6,19,false);
+  if(o.ball)drawBall(q,0,-12,23,false);
+  if(both)q.drawImage(cup,-29,top-52,58,62);
+  if(o.cap&&cup){q.save();q.translate(0,top+11);q.rotate(.1);q.scale(1,-1);q.drawImage(cup,-37,-7,74,79);q.restore();}
+  if((o.crown||c.kind==='legend'&&!both)&&!hat)onHead('crown',3);
+  if(hat&&(both||o.cap))onHead('hat',both?-54:-70);
+  if(o.scarf){const w=62,g=q.createLinearGradient(0,-130,0,-104);g.addColorStop(0,a);g.addColorStop(1,a);q.save();q.translate(0,-117);q.lineWidth=5;q.strokeStyle='#070b16';for(const d of [-1,1]){q.fillStyle=b;q.beginPath();q.roundRect(d>0?w-6:-w-10,-8,16,40,3);q.stroke();q.fill();q.fillStyle=a;q.fillRect(d>0?w-6:-w-10,8,16,7);}
+   q.beginPath();q.moveTo(-w-4,-12);q.quadraticCurveTo(0,2,w+4,-12);q.lineTo(w+4,12);q.quadraticCurveTo(0,26,-w-4,12);q.closePath();q.stroke();q.fillStyle=g;q.fill();q.fillStyle=isLight(a)?'#10182b':'#fff';q.textAlign='center';q.textBaseline='middle';fitText(q,c.club.toUpperCase(),0,7,15,2*w-34,'900 $px system-ui,sans-serif');q.restore();}
+  if(o.phone){q.save();q.translate(82,-104);q.rotate(.12);q.fillStyle='#070b16';q.beginPath();q.roundRect(-11,-18,22,36,4);q.fill();q.fillStyle='#8fe3ff';q.fillRect(-8,-14,16,27);q.fillStyle='#fff';q.fillRect(-5,-11,4,9);q.restore();}
+  if(o.bow){q.strokeStyle='#ffe08a';q.fillStyle='#ffe08a';q.lineWidth=3.5;q.beginPath();q.moveTo(-26,-54);q.lineTo(112,-54);q.stroke();q.beginPath();q.moveTo(126,-54);q.lineTo(108,-62);q.lineTo(108,-46);q.fill();q.lineWidth=4.5;q.strokeStyle='#8a5a2b';q.beginPath();q.arc(58,-54,54,-1.05,1.05);q.stroke();q.lineWidth=1.5;q.strokeStyle='#fff';q.beginPath();q.moveTo(85,-101);q.lineTo(26,-54);q.lineTo(85,-7);q.stroke();}
+ };
+ // Big letters behind the player
+ if(o.say){x.save();x.translate(226,58);x.rotate(-.07);x.globalAlpha=.75;x.textAlign='center';x.textBaseline='middle';x.fillStyle=CARD_KINDS[c.kind][2];fitText(x,o.say,0,0,70,212,'900 $px "Arial Black",system-ui,sans-serif');x.restore();}
+ if(o.bed){x.save();x.translate(212,96);x.rotate(-.1);x.fillStyle='#fdfefe';x.strokeStyle='#0a0d14';x.lineWidth=5;x.beginPath();x.roundRect(-102,-58,196,124,34);x.stroke();x.fill();x.strokeStyle='#cfdbe6';x.lineWidth=3;x.stroke(new Path2D('M-82-34Q-60-18-70 14M84-36Q62-12 74 20'));x.restore();}
+ if(o.dive){x.save();x.strokeStyle='#ffffff';x.globalAlpha=.35;x.lineWidth=2;for(let i=0;i<14;i++){x.beginPath();x.moveTo(100+i*22,0);x.lineTo(110+i*20,320);x.moveTo(96,i*24);x.lineTo(360,i*24+6);x.stroke();}x.restore();}
+ if(o.grass){x.fillStyle='#2f9a5c';x.fillRect(0,262,360,70);x.fillStyle='#ffffff30';x.fillRect(0,262,360,5);}
+ x.save();x.translate(o.u??212,(o.v??196)+(both?28:0));x.rotate(o.rot||0);x.scale(s,s);if(both)x.scale(.87,.87);
+ if(o.heart){x.save();x.translate(0,-134);x.scale(1.25,1.25);x.fillStyle='#ff3b5c';x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(0,14);x.bezierCurveTo(-30,-6,-14,-26,0,-10);x.bezierCurveTo(14,-26,30,-6,0,14);x.fill();x.stroke();x.restore();}
+ drawFigure(x,who,{turn:o.turn??1,arms,fingers,face:o.face||'',cheer:o.cheer||0,lift:o.lift||0,kneel:o.kneel||0,over,hat:hat&&!both&&!o.cap,cap:o.cap||both,
+  cup:o.cup||o.count&&!both?cup:null,cupAt:o.count?[13,0,-19]:o.cupAt,cupSize:o.count?58:o.cupSize||0});
+ if(o.dive)drawBall(x,-14,-130,17,false);
+ if(c.kind==='tree')paintTree(x,c);
+ x.restore();
+ if(o.bed){const g=x.createLinearGradient(0,226,0,320);g.addColorStop(0,isLight(a)&&!isLight(b)?b:a);g.addColorStop(1,isLight(a)&&!isLight(b)?b:a);x.save();x.translate(200,262);x.rotate(-.1);x.fillStyle=g;x.strokeStyle='#0a0d14';x.lineWidth=5;x.beginPath();x.roundRect(-150,-22,310,150,18);x.stroke();x.fill();x.fillStyle='#fff';x.fillRect(-150,-14,310,20);x.fillStyle=isLight(a)&&!isLight(b)?a:b;x.globalAlpha=.5;for(let i=0;i<8;i++)x.fillRect(-140+i*40,14,14,120);x.restore();
+  x.fillStyle='#ffd766';x.strokeStyle='#0a0d14';x.lineWidth=5;x.lineJoin='round';x.textAlign='center';[[272,84,22],[295,60,30],[324,38,38]].forEach(([u,v,z])=>{x.font=`900 ${z}px system-ui,sans-serif`;x.strokeText('Z',u,v);x.fillText('Z',u,v);});}
+ if(o.grass){x.fillStyle='#59c47f';const r=seeded('trawa'+c.name);for(let i=0;i<26;i++){x.beginPath();x.arc(100+r()*240,286-r()*34*(i%2),1.5+r()*3,0,TAU);x.fill();}}
+ if(o.ice){x.strokeStyle='#dff6ff';x.lineWidth=2.4;x.lineCap='round';for(const [u,v,z] of [[128,170,13],[318,92,17],[326,214,11],[112,236,9]])for(let i=0;i<3;i++){const w=i*Math.PI/3+.3;x.beginPath();x.moveTo(u-Math.cos(w)*z,v-Math.sin(w)*z);x.lineTo(u+Math.cos(w)*z,v+Math.sin(w)*z);x.stroke();}}
+}
+// The player inside a Christmas tree: only the face and the hands stick out.
+function paintTree(x,c){
+ const r=seeded('bombki|'+c.name),TAU=Math.PI*2;x.lineJoin='round';
+ const tier=(top,low,w,n)=>{const p=new Path2D();p.moveTo(0,top);p.quadraticCurveTo(w*.35,(top+low)/2+10,w,low);for(let i=0;i<n;i++){const u=w-(i+1)*2*w/n;p.quadraticCurveTo(u+w/n,low+15,u,low);}p.quadraticCurveTo(-w*.35,(top+low)/2+10,0,top);p.closePath();return p;};
+ const face=new Path2D();face.ellipse(0,-73,17,20,0,0,TAU);const all=new Path2D('M-400-400H400V400H-400Z');all.addPath(face);x.save();x.clip(all,'evenodd');
+ [[-30,64,88,8],[-88,22,72,7],[-146,-38,54,6]].forEach(([top,low,w,n],i)=>{const p=tier(top,low,w,n),g=x.createLinearGradient(0,top,0,low+10);g.addColorStop(0,['#1c8a50','#23995a','#2cab66'][i]);g.addColorStop(1,['#0b4a2c','#0e5a35','#126b40'][i]);x.strokeStyle='#04140d';x.lineWidth=5;x.stroke(p);x.fillStyle=g;x.fill(p);
+  x.save();x.clip(p);x.strokeStyle='#ffffffcc';x.lineWidth=5;x.beginPath();x.moveTo(-w,low+3);x.quadraticCurveTo(0,low+12,w,low+3);x.globalAlpha=.55;x.stroke();x.restore();});
+ x.lineWidth=2.4;x.strokeStyle='#ffe28a';for(const [v,w] of [[-44,40],[14,62],[52,78]]){x.beginPath();x.moveTo(-w,v-8);x.quadraticCurveTo(0,v+16,w,v-14);x.stroke();}
+ const lights=['#ff4b5c','#ffd23f','#4fd0ff','#ff7ad1','#b6ff5c'];for(let i=0;i<34;i++){const v=-126+i*5.4,room=v<-38?(v+146)*.42:v<22?(v+88)*.55:(v+30)*.8,u=(r()*2-1)*room;if(Math.hypot(u,(v+73)*.85)<25)continue;const color=lights[i%5];x.fillStyle=color;x.shadowColor=color;x.shadowBlur=9;x.beginPath();x.arc(u,v,i%4?2.6:5.6,0,TAU);x.fill();}
+ x.shadowBlur=0;x.restore();x.strokeStyle='#04140d';x.lineWidth=2.5;x.stroke(face);
+ drawBall(x,-30,8,10,true);drawBall(x,30,-4,10,false);drawBall(x,6,34,11,true);
+ x.save();x.translate(0,-150);x.shadowColor='#ffe98a';x.shadowBlur=26;x.fillStyle='#ffe15a';x.strokeStyle='#8a5a06';x.lineWidth=2.5;x.beginPath();for(let i=0;i<10;i++){const w=i/10*TAU-TAU/4,q=i%2?9:21;x.lineTo(Math.cos(w)*q,Math.sin(w)*q);}x.closePath();x.fill();x.shadowBlur=0;x.stroke();x.restore();
+}
+const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().map(seasonCard)].filter(Boolean);
 const CARD_SHAPE='M44 14H316Q328 14 334 24L350 54Q352 58 352 64V418Q352 432 340 438L190 497Q180 501 170 497L20 438Q8 432 8 418V64Q8 58 10 54L26 24Q32 14 44 14Z';
 const COUNTED={mecze:['mecz','meczów'],gole:['gol','goli'],asysty:['asysta','asyst'],obrony:['obrona','obron'],nagrody:['nagroda','nagród'],trofea:['trofeum','trofeów'],'czyste konta':['czyste konto','czystych kont'],'Złote Piłki':['Złota Piłka','Złotych Piłek']};
 const counted=(n,few)=>{const f=COUNTED[few];n=+n;return !f||n%10>1&&n%10<5&&(n%100<10||n%100>20)?few:n===1?f[0]:f[1];};
@@ -8645,10 +8807,10 @@ function paintCard(x,c){
  if(pattern==='stars')for(let i=0;i<26;i++){const u=rnd()*360,v=rnd()*400,s=4+rnd()*15;x.globalAlpha=.12+rnd()*.25;x.beginPath();for(let j=0;j<10;j++){const w=j/10*TAU-TAU/4,q=j%2?s*.42:s;x.lineTo(u+Math.cos(w)*q,v+Math.sin(w)*q);}x.fill();}
  if(pattern==='lines'){x.lineWidth=9;x.globalAlpha=.13;for(let i=-20;i<26;i+=2){x.beginPath();x.moveTo(i*24,0);x.lineTo(i*24+260,504);x.stroke();}}
  if(pattern==='net'){x.lineWidth=1.6;x.globalAlpha=.3;for(let i=0;i<22;i++){x.beginPath();x.moveTo(i*24-60,0);x.lineTo(i*24-20,340);x.moveTo(0,i*20);x.lineTo(360,i*20+8);x.stroke();}}
+ if(pattern==='snow'||c.hat||santaDay()){x.fillStyle=isLight(top)?'#ffffff':'#eaf6ff';for(let i=0;i<46;i++){x.globalAlpha=.25+rnd()*.55;x.beginPath();x.arc(rnd()*360,rnd()*318,1.2+rnd()*3,0,TAU);x.fill();}}
  x.globalAlpha=1;const glow=x.createRadialGradient(212,170,10,212,170,190);glow.addColorStop(0,'#ffffff70');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,360,360);
  // The player, cut off by the name plate
- x.save();x.beginPath();x.rect(0,0,360,318);x.clip();const cup={gold:goldBall,world:worldCup,triple:silverCup,cl:silverCup,euro:silverCup,champion:silverCup}[c.kind]?.();
- x.translate(cup?214:212,cup?238:196);x.scale(cup?1.32:1.5,cup?1.32:1.5);drawFigure(x,c.who,cup?{turn:1,lift:1,cup}:{turn:1,cheer:c.kind==='legend'||CARD_KINDS[c.kind][5]?1:0});x.restore();
+ x.save();x.beginPath();x.rect(0,0,360,318);x.clip();paintPose(x,c);x.restore();
  const fade=x.createLinearGradient(0,262,0,322);fade.addColorStop(0,low+'00');fade.addColorStop(1,low);x.fillStyle=fade;x.fillRect(0,262,360,60);x.fillStyle=low;x.fillRect(0,320,360,190);
  x.restore();
  const plate=isLight(low)?ink:isLight(ink)?ink:'#fffaf0';
@@ -8657,7 +8819,7 @@ function paintCard(x,c){
  x.fillStyle=accent;x.fillRect(40,127,44,2.5);x.drawImage(drawCrest(c.club||'?'),35,138,54,54);
  x.fillStyle=plate;fitText(x,c.name.toUpperCase(),180,350,31,300,'900 $px system-ui,sans-serif');x.fillStyle=isLight(low)?accent:isLight(accent)?accent:'#ffe2a8';x.fillRect(70,361,220,2);
  c.stats.slice(0,6).forEach(([v,name],i)=>{const u=76+i%3*104,row=390+(i/3|0)*32;x.fillStyle=plate;x.textAlign='right';fitText(x,String(v),u-5,row,23,46,'900 $px system-ui,sans-serif');x.textAlign='left';x.globalAlpha=.85;fitText(x,SHORT_LABEL[name]||counted(v,name),u+1,row-1,15,54,'600 $px system-ui,sans-serif');x.globalAlpha=1;});
- x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';x.fillText(label,180,452);x.font='600 13px system-ui,sans-serif';x.fillStyle=plate;x.fillText(c.foot,180,471);
+ x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';fitText(x,label+' · '+c.foot,180,452,16,244,'800 $px system-ui,sans-serif');x.fillStyle=plate;fitText(x,poseLine(c),180,471,13,146,'600 $px system-ui,sans-serif');
  x.lineJoin='round';x.strokeStyle='#0a0d14';x.lineWidth=9;x.stroke(shape);x.strokeStyle=rim;x.lineWidth=5.5;x.stroke(shape);
 }
 // One finished picture, kept in memory. Small for the shelf, large for the viewer.
@@ -8668,7 +8830,7 @@ function memoryImage(key,W,H,k,paint,type){
  cv.width=W*k;cv.height=H*k;x.scale(k,k);paint(x);const url=cv.toDataURL(type,.88);PHOTOS.set(id,url);return url;
 }
 const lookKey=w=>[w.number,w.look.hair,w.look.color,w.club].join();
-const cardKey=c=>['karta',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
+const cardKey=c=>['karta',c.pose,c.nth,c.hat||santaDay()?'czapka':'',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
 const cardImage=(c,k=.5)=>memoryImage(cardKey(c),360,504,k,x=>paintCard(x,c),'image/webp');
 // ---- Okładki ----
 const COVER_WORDS={
@@ -8741,7 +8903,7 @@ function watchMemories(){
 }
 function drawMemory(){
  const img=QUEUE[0],key=img?.dataset.wait,make=WAITING.get(key);
- if(img?.isConnected&&make){img.src=make();WAITING.delete(key);img.removeAttribute('data-wait');}
+ if(img?.isConnected&&make){img.src=make();img.removeAttribute('data-wait');}
  QUEUE.shift();if(QUEUE.length)setTimeout(drawMemory,16);
 }
 const memoryButton=(kind,c)=>`<button class="mem ${kind}" data-a=memory data-k=${kind} data-id="${esc(c.id)}"><img ${memoryPicture(kind,c)} alt="${esc(MEMORY[kind].name+': '+MEMORY[kind].one(c))}"></button>`;
@@ -8788,11 +8950,12 @@ function openMemory(kind,id,only=null){
 // A special card turns round by itself right after the season.
 function cardWindow(c){
  const card=c.reveal;
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[card.kind][1][0]};--b:${CARD_KINDS[card.kind][1][1]}"><b>?</b></div></div></div><h2>${CARD_KINDS[card.kind][0]}!</h2><p>Karta specjalna za sezon ${esc(card.foot)}.</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[card.kind][1][0]};--b:${CARD_KINDS[card.kind][1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='tree'?'Karta, w którą nikt nie wierzył. Trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':`Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
  const card=seasonCard(i);G.cardSeen=card.y;if(CARD_KINDS[card.kind][5])UI.celeb.push({reveal:card});
+ if(santaDay()&&!G.tree&&Math.random()<TREE_ODDS){G.tree={y:card.y,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};UI.celeb.push({reveal:treeCard()});playerFriends?.saveTree();}
 }
 
 // ===== SAGA TRANSFEROWA: trzy decyzje i dzień zamknięcia okna =====
@@ -10152,7 +10315,7 @@ if(accountClient?.auth){
 // Friends of logged-in players. The server shows activity only after both sides agreed.
 // Whatever comes from another player is checked here before it is drawn.
 function createFriends(sb){
- const ONLINE=150,EVERY=60000,empty=()=>({owner:null,friends:[],asks:[],sent:[],invites:[],trades:[],deck:{all:0,fresh:0},ready:false,error:false});
+ const ONLINE=150,EVERY=60000,empty=()=>({owner:null,friends:[],asks:[],sent:[],invites:[],trades:[],deck:{all:0,fresh:0,last:0,gift:''},ready:false,error:false});
  let data=empty(),busy=null,modal=null,ask=null;const seen=new Set();
  const text=(v,n)=>typeof v==='string'?v.slice(0,n):'',num=(v,top)=>Math.min(top,Math.max(0,Math.round(Number(v)||0)));
  const online=f=>f.ago!=null&&f.ago<ONLINE,onlineCount=()=>data.friends.filter(online).length;
@@ -10162,7 +10325,7 @@ function createFriends(sb){
  }
  // A card as it travels: enough to draw it again on another device.
  // The server takes cards up to 1536 bytes and writes a space after every comma and colon.
- const TOP_BACK=1050,weigh=o=>{const s=JSON.stringify(o);return new TextEncoder().encode(s).length+s.split(/[,:]/).length;};
+ const TOP_BACK=1000,weigh=o=>{const s=JSON.stringify(o);return new TextEncoder().encode(s).length+s.split(/[,:]/).length;};
  // The back: trophies with their seasons and the clubs. The least important lines go first when it gets too long.
  function packedBack(b){
   if(!b)return null;
@@ -10172,7 +10335,7 @@ function createFriends(sb){
   if(out.w.length<all)out.m=all-out.w.length;
   return out;
  }
- const packed=c=>({...(c.back?{b:packedBack(c.back)}:{}),kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
+ const packed=c=>({...(c.back?{b:packedBack(c.back)}:{}),...(c.pose?{p:c.pose,q:c.nth||0}:{}),...(c.hat?{h:1}:{}),kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
  const year=v=>Number.isInteger(v)&&v>=2000&&v<2200;
  function cleanBack(b){
   if(!b||typeof b!=='object'||!Array.isArray(b.w))return null;
@@ -10181,7 +10344,7 @@ function createFriends(sb){
  }
  function cleanCard(c){
   if(!c||typeof c!=='object'||!Object.hasOwn(CARD_KINDS,c.kind)||!Array.isArray(c.stats))return null;
-  return {b:cleanBack(c.b),kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
+  return {b:cleanBack(c.b),...(typeof c.p==='string'&&Object.hasOwn(POSES,c.p)?{p:c.p,q:num(c.q,99)}:{}),h:c.h===1,kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
    cut:typeof c.cut==='string'&&Object.hasOwn(CUTS,c.cut)?c.cut:null,stats:c.stats.slice(0,6).filter(Array.isArray).map(([v,label])=>[typeof v==='number'?num(v,99999):text(v,7),text(label,14)])};
  }
  // Cards on the table and in the deck also say whose they are.
@@ -10194,7 +10357,11 @@ function createFriends(sb){
   const y=parseInt(c.foot),win=KIND_WIN[c.kind];
   return {title,line:c.kind==='legend'?c.club:'',won:win&&year(y)?[{t:win,y:[y]}]:[],text:'Ta karta jest starsza i nie ma pełnej listy trofeów.'};
  }
- const drawn=(id,c,n=c.n,pos=c.pos)=>({id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:backOf(c),who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})});
+ // Cards from before the poses get one that never changes either.
+ function drawn(id,c,n=c.n,pos=c.pos){
+  const nth=c.p?c.q:c.kind==='legend'?num(c.stats.find(([,label])=>label==='Złote Piłki')?.[0],99):0;
+  return {id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:backOf(c),nth,hat:c.h,pose:c.p||cardPose(c.kind,pos,n,parseInt(c.foot)||0,nth),who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})};
+ }
  // What friends see: the player, the club and the newest card.
  function myStatus(){
   if(!G?.p)return null;
@@ -10210,6 +10377,7 @@ function createFriends(sb){
  }
  const people=list=>(Array.isArray(list)?list:[]).filter(p=>p&&typeof p.id==='string'&&/^[a-z0-9_-]{3,24}$/.test(p.login));
  async function refresh(){
+  saveTree();
   if(!playerAccount?.active){if(data.owner){data=empty();redraw();}return;}
   if(busy)return busy;
   const owner=playerAccount.id;if(data.owner!==owner)data={...empty(),owner};
@@ -10218,7 +10386,8 @@ function createFriends(sb){
     const raw=await call('friends_sync',{my_status:myStatus()});if(playerAccount.id!==owner)return;
     data={owner,ready:true,error:false,friends:people(raw.friends).map(f=>({id:f.id,login:f.login,ago:f.ago==null?null:num(f.ago,1e9),status:cleanStatus(f.status)})),
      asks:people(raw.asks),sent:people(raw.sent),invites:people(raw.invites).filter(i=>/^[a-z0-9ąćęłńóśźż_-]{1,24}$/.test(i.code)),
-     trades:people(raw.trades).map(t=>({id:t.id,login:t.login,mine:!!t.mine,card_id:t.card_id,card:cleanTrade(t.card)})).filter(t=>t.card&&Number.isSafeInteger(t.card_id)),deck:{all:num(raw.deck?.all,999),fresh:num(raw.deck?.fresh,999)}};
+     trades:people(raw.trades).map(t=>({id:t.id,login:t.login,mine:!!t.mine,card_id:t.card_id,card:cleanTrade(t.card),want_id:t.want_id,want:cleanTrade(t.want)})).filter(t=>t.card&&t.want&&Number.isSafeInteger(t.card_id)&&Number.isSafeInteger(t.want_id)),
+     deck:{all:num(raw.deck?.all,999),fresh:num(raw.deck?.fresh,999),last:num(raw.deck?.last,9e15),gift:/^[a-z0-9_-]{3,24}$/.test(text(raw.deck?.gift,24))?raw.deck.gift:''}};
    }catch{if(data.owner===owner)data.error=true;}
    finally{busy=null;}
    redraw();
@@ -10237,12 +10406,15 @@ function createFriends(sb){
  function row(f){
   const on=online(f);
   return `<li class="friend ${on?'on':''}"><i aria-hidden=true></i><div><b>${esc(f.login)}</b><span>${on?'online':f.ago==null?'':since(f.ago)}</span>${line(f)?`<p>${line(f)}</p>`:''}</div>
-   <div class=friendDo><button class="btn sm" data-friend=invite data-id="${esc(f.id)}">Zaproś do pokoju</button><button class="btn s sm" data-friend=trade data-id="${esc(f.id)}">Wymień kartę</button>${f.status?.card?`<button class="btn s sm" data-friend=card data-id="${esc(f.id)}">Karta</button>`:''}<button class="btn s sm" data-friend=${ask===f.id?'gone':'remove'} data-id="${esc(f.id)}">${ask===f.id?'Na pewno usunąć?':'Usuń'}</button></div></li>`;
+   <div class=friendDo><button class="btn sm" data-friend=invite data-id="${esc(f.id)}">Zaproś do pokoju</button><button class="btn s sm" data-friend=trade data-id="${esc(f.id)}">Wymień lub podaruj</button>${f.status?.card?`<button class="btn s sm" data-friend=card data-id="${esc(f.id)}">Karta</button>`:''}<button class="btn s sm" data-friend=${ask===f.id?'gone':'remove'} data-id="${esc(f.id)}">${ask===f.id?'Na pewno usunąć?':'Usuń'}</button></div></li>`;
  }
  const inviteRow=i=>`<div class=invite><b>${esc(i.login)} zaprasza Cię do pokoju</b><p class=mut>Stworzysz nowego zawodnika i zagracie w jednym świecie.</p><div class=row><button class=btn data-friend=join data-id="${esc(i.id)}">Dołącz</button><button class="btn s" data-friend=later data-id="${esc(i.id)}">Nie teraz</button></div></div>`;
- // A card laid down by a friend waits for mine. My own can be taken back.
- const tradeRow=t=>t.mine?`<div class=friendSent><span>${esc(t.login)} ma Twoją kartę i wybiera swoją</span><button class="btn s sm" data-friend=untrade data-id="${esc(t.id)}">Cofnij</button></div>`
-  :`<div class="invite tradeAsk"><img src="${cardImage(drawn('oferta'+t.card_id,t.card))}" alt="Karta: ${esc(t.card.n)}, ${t.card.ovr} OVR"><div><b>${esc(t.login)} chce wymienić się kartą</b><p class=mut>Oddaj jedną swoją, a ta będzie Twoja.</p><div class=row><button class=btn data-friend=trade data-id="${esc(t.id)}">Wybierz swoją</button><button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Odrzuć</button></div></div></div>`;
+ // An offer always shows both cards, seen from my side.
+ const offerCard=(t,part)=>drawn('oferta'+t[part+'_id'],t[part]);
+ const offerSide=(t,part,label)=>{const c=offerCard(t,part);return `<button class=swapSide data-look=${part} data-id="${esc(t.id)}" aria-label="${esc(label+': '+c.name+', '+c.ovr+' OVR. Powiększ')}"><img src="${cardImage(c)}" alt=""><b>${label}</b></button>`;};
+ const tradeRow=t=>`<div class="invite swapOffer ${t.mine?'mine':''}"><b>${t.mine?'Czekasz na odpowiedź: '+esc(t.login):esc(t.login)+' proponuje wymianę'}</b>
+  <div class=swapTable>${offerSide(t,t.mine?'card':'want','Oddajesz')}<i aria-hidden=true>⇄</i>${offerSide(t,t.mine?'want':'card','Dostajesz')}</div>
+  <div class=row>${t.mine?`<button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Cofnij propozycję</button>`:`<button class=btn data-friend=accept data-id="${esc(t.id)}">Zgadzam się</button><button class="btn s" data-friend=trade data-id="${esc(t.id)}">Zaproponuj inaczej</button><button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Nie, dzięki</button>`}</div></div>`;
  function body(){
   const none=data.ready&&!data.friends.length&&!data.asks.length&&!data.sent.length;
   return `${data.invites.map(inviteRow).join('')}
@@ -10282,13 +10454,14 @@ function createFriends(sb){
   try{const all=JSON.parse(localStorage.getItem(GUEST));return Array.isArray(all)?all.filter(x=>x&&typeof x.career==='string'&&typeof x.key==='string'&&cleanTrade(x.card)):[];}catch{return [];}
  }
  const guestSave=all=>localStorage.setItem(GUEST,JSON.stringify(all));
- const keepable=()=>G?.phase==='retired'&&G.career?cardList():[],keptIds=()=>G?.kept||[];
+ const keepable=()=>G?.phase==='retired'&&G.career?cardList().filter(c=>c.kind!=='tree'):[],keptIds=()=>G?.kept||[];
  const mayKeep=()=>keepable().length>keptIds().length&&keptIds().length<KEEP;
  // One card at a time, so a lost connection never loses the whole choice.
  async function keep(list){
   const g=G,id=career();
   for(const c of list){
-   const card={n:c.name,pos:c.pos,...packed(c)};let answer='kept';
+   // A card taken during the holiday keeps its hat for good.
+   const card={n:c.name,pos:c.pos,...packed(c),...(santaDay()?{h:1}:{})};let answer='kept';
    if(playerAccount?.active)answer=await call('friend_keep_card',{career_id:id,key:c.id,new_card:card});
    else{const all=guestBox();if(!all.some(x=>x.career===id&&x.key===c.id)){if(all.filter(x=>x.career===id).length>=KEEP)answer='limit';else guestSave([{career:id,key:c.id,card},...all]);}}
    if(answer!=='kept')return answer;
@@ -10297,16 +10470,27 @@ function createFriends(sb){
   }
   return 'kept';
  }
+ // The tree goes to the box by itself, next to the one card of the career.
+ let treeBusy=false;
+ async function saveTree(){
+  const g=G,t=g?.tree,c=t&&!t.kept&&!treeBusy?treeCard():null;if(!c)return;
+  const id='choinka-'+t.id,card={n:c.name,pos:c.pos,...packed(c)};treeBusy=true;
+  try{
+   if(playerAccount?.active){if(await call('friend_keep_card',{career_id:id,key:c.id,new_card:card})!=='kept')return;}
+   else{const all=guestBox();if(!all.some(x=>x.career===id))guestSave([{career:id,key:c.id,card},...all]);}
+   t.kept=1;if(G===g)save();
+  }catch{}finally{treeBusy=false;}
+ }
  function keepCard(){
   const all=keepable();if(!all.length)return '';
   const mine=all.filter(c=>keptIds().includes(c.id));
   return `<section class="card keepCards"><h3>Karta do ekwipunku</h3>${mine.length?`<div class=keptRow>${mine.map(c=>`<img src="${cardImage(c)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">`).join('')}</div>`:''}
-   <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.':'Czeka w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
+   <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.'+(santaDay()?' Zabrana dzisiaj zostanie w czapce Mikołaja na zawsze.':''):'Czeka w albumie w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
  }
  function openKeep(leaving=false){
   const list=keepable(),had=keptIds(),room=KEEP-had.length,picked=new Set();let working=false;
   const el=bodyWindow('accountWindow tradeWindow keepWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Karta do ekwipunku"><h2>Karta do ekwipunku</h2>
-   <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.</p>
+   <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.${santaDay()?' Dzisiejsza karta zostanie w czapce Mikołaja na zawsze.':''}</p>
    <div class=deckGrid>${list.map((c,i)=>had.includes(c.id)?tile(c,i,'<small><b>W ekwipunku</b></small>').replace('<button','<button disabled'):tile(c,i)).join('')}</div>
    <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-keep=save disabled>Wybierz kartę</button>${leaving?'<button class="btn s" data-keep=leave>Nie zabieram, nowa kariera</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-keep=save]');
   watchMemories();
@@ -10331,36 +10515,64 @@ function createFriends(sb){
  async function boxCards(seen){
   if(!playerAccount?.active)return guestBox().map(x=>{const c=cleanTrade(x.card);return {...drawn('gosc'+x.career+x.key,c),own:true,from:'',fresh:false};});
   const raw=await call('friend_deck',{seen});if(seen)data.deck.fresh=0;
-  return (Array.isArray(raw)?raw:[]).filter(r=>r&&Number.isSafeInteger(r.id)&&/^[a-z0-9_-]{3,24}$/.test(r.login)).map(r=>{const c=cleanTrade(r.card);return c&&{...drawn('ekw'+r.id,c),card:r.id,from:r.login,own:!!r.own,fresh:!!r.fresh,offered:!!r.offered};}).filter(Boolean);
+  return (Array.isArray(raw)?raw:[]).filter(r=>r&&Number.isSafeInteger(r.id)&&/^[a-z0-9_-]{3,24}$/.test(r.login)).map(r=>{const c=cleanTrade(r.card);return c&&{...drawn('ekw'+r.id,c),card:r.id,from:r.login,own:!!r.own,gift:!!r.gift,fresh:!!r.fresh,offered:!!r.offered};}).filter(Boolean);
  }
- const boxTile=(c,i)=>tile(c,i,`<small>${c.fresh?'<b>NOWA</b> ':''}${c.offered?'<b>Czeka na wymianę</b>':c.own?'Twoja kariera':'od '+esc(c.from)}</small>`);
+ const boxTile=(c,i)=>tile(c,i,c.offered?'<small><b>Już w propozycji</b></small>':'');
  const NO_NET_BOX='Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.',EMPTY_BOX='Ekwipunek jest pusty. Gdy skończysz karierę, zabierzesz z niej jedną kartę.';
- const SWAP={sent:f=>'Karta czeka u gracza '+f.login+'. Gdy odda swoją, zamienicie się.',changed:()=>'Oferta w międzyczasie się zmieniła. Spójrz na nią jeszcze raz.',gone:()=>'Tej karty nie masz już w ekwipunku.',missing:()=>'Tego gracza nie ma już wśród znajomych.'};
- let boxView=null,boxList=[];
+ const SWAP={sent:f=>'Propozycja wysłana. '+f.login+' zobaczy obie karty i zdecyduje.',gift:f=>'Karta poleciała do gracza '+f.login+' jako prezent.',changed:f=>f.login+' ma już dla Ciebie inną propozycję. Spójrz na nią.',gone:()=>'Tej karty nie masz już w ekwipunku.',taken:f=>f.login+' nie ma już tej karty. Wybierz inną.',missing:()=>'Tego gracza nie ma już wśród znajomych.',full:f=>f.login+' ma pełny ekwipunek.'};
+ // ----- Album: jedna kieszonka na każdy rodzaj karty -----
+ const ALBUM=[['Trofea',['gold','world','triple','cl','euro','champion']],['Wyjątkowe',['legend','king','record','story','home','tree']],['Sezony',['diamond','goldish','silver','bronze','debut']]],SLOTS=ALBUM.reduce((n,[,k])=>n+k.length,0);
+ const stack=kind=>boxList.filter(c=>c.kind===kind).sort((a,b)=>b.fresh-a.fresh||b.ovr-a.ovr);
+ let boxView=null,boxList=[],boxPage=0,boxTurn='';
+ function pocket(kind){
+  const all=stack(kind),c=all[0],name=CARD_KINDS[kind][0];
+  if(!c)return `<div class="cardSlot lack"><svg viewBox="0 0 360 504" aria-hidden=true><path d="${CARD_SHAPE}"/></svg><span>${kind==='tree'?'???':name}</span></div>`;
+  const tag=all.some(x=>x.fresh)?'Nowa':all.some(x=>x.offered)?'W propozycji':'';
+  return `<button class="cardSlot mem card ${all.length>1?'many':''}" data-kind=${kind}><img ${memoryPicture('card',c)} alt="${esc(name+': '+c.name+', '+c.ovr+' OVR'+(all.length>1?', kart: '+all.length:''))}">${all.length>1?`<em aria-hidden=true>×${all.length}</em>`:''}${tag?`<b>${tag}</b>`:''}<span>${name}</span></button>`;
+ }
+ function albumBook(){
+  const [name,kinds]=ALBUM[boxPage],has=list=>list.filter(k=>boxList.some(c=>c.kind===k)).length,have=has(kinds),all=has(ALBUM.flatMap(([,k])=>k));
+  return `<div class=binder><div class=binderTabs role=tablist aria-label="Strony albumu">${ALBUM.map(([n,k],i)=>`<button role=tab aria-selected=${i===boxPage} data-page=${i}>${n}<small>${has(k)}/${k.length}</small></button>`).join('')}</div>
+   <section class="binderPage ${boxTurn}"><header><h3>${name}</h3><span>${have===kinds.length?'Komplet!':have+' z '+kinds.length}</span></header><div class=cardSlots>${kinds.map(pocket).join('')}</div></section>
+   <p>Zebrane rodzaje: <b>${all} z ${SLOTS}</b> · wszystkich kart: <b>${boxList.length}</b></p></div>`;
+ }
  function boxBody(note=''){
   const on=playerAccount?.active,guest=on?guestBox().length:0,fresh=boxList.find(c=>c.fresh);
-  return `${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[fresh.kind][1][0]};--b:${CARD_KINDS[fresh.kind][1][1]}"><b>?</b></div></div></div><p>Nowa karta od: <b>${esc(fresh.from)}</b></p></div>`:''}
+  return `${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[fresh.kind][1][0]};--b:${CARD_KINDS[fresh.kind][1][1]}"><b>${fresh.gift?'🎁':'?'}</b></div></div></div><p>${fresh.gift?'Prezent od':'Z wymiany od'}: <b>${esc(fresh.from)}</b></p></div>`:''}
    <p class=albumNote role=status aria-live=polite>${esc(note)}</p>
    <div class=boxTrades>${data.trades.map(tradeRow).join('')}</div>
    ${guest?`<div class=invite><b>Karty zapisane bez konta: ${guest}</b><p class=mut>Przenieś je na konto, żeby móc się nimi wymieniać.</p><button class=btn data-friend=import>Przenieś na konto</button></div>`:''}
-   ${boxList.length?`<p class=mut>Kart: ${boxList.length}. Dotknij karty, żeby ją obejrzeć${on?' albo wymienić':''}.</p><div class=deckGrid>${boxList.map(boxTile).join('')}</div>`:`<p class=mut>${EMPTY_BOX}</p>`}
+   ${albumBook()}
+   <p class=mut>${boxList.length?'Dotknij karty, żeby ją obejrzeć'+(on?', wymienić albo podarować':'')+'.':EMPTY_BOX}</p>
    ${on?'':'<button class=btn data-friend=login>Zaloguj się, żeby wymieniać karty</button>'}`;
  }
- function paintBox(note){if(!boxView?.isConnected)return;const el=boxView.querySelector('.friendBody');el.innerHTML=boxBody(note??el.querySelector('[role=status]')?.textContent);watchMemories();}
+ function paintBox(note){if(!boxView?.isConnected)return;const el=boxView.querySelector('.friendBody');el.innerHTML=boxBody(note??el.querySelector('[role=status]')?.textContent);boxTurn='';watchMemories();}
+ function turnPage(i){
+  if(i===boxPage||!ALBUM[i])return;boxTurn=i>boxPage?'next':'prev';boxPage=i;
+  const el=boxView.querySelector('.binder');el.outerHTML=albumBook();boxTurn='';boxView.querySelector('.binderTabs [aria-selected=true]').focus({preventScroll:true});watchMemories();
+ }
+ const look=(id,part)=>{const t=data.trades.find(t=>t.id===id);if(t)openMemory('card','',offerCard(t,part));};
  async function openBox(note=''){
-  boxView?.remove();boxList=[];
+  boxView?.querySelector('[data-set=close]')?.click();boxList=[];closeBar();
   const el=boxView=bodyWindow('accountWindow deckWindow boxWindow','<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Ekwipunek"><h2>Ekwipunek</h2><div class=friendBody><p class=mut>Wczytuję karty…</p></div><button class="btn s" data-set=close>Zamknij</button></div>');
   let working=false;
-  const reload=async note=>{boxList=await boxCards(true);if(busy)await busy;await refresh();if(boxView===el)paintBox(note);};
+  const reload=async note=>{boxList=await boxCards(true);const fresh=boxList.find(c=>c.fresh);{const has=ALBUM.map(([,k])=>k.some(kind=>fresh?fresh.kind===kind:boxList.some(c=>c.kind===kind)));if(!has[boxPage])boxPage=Math.max(0,has.indexOf(true));}if(busy)await busy;await refresh();if(boxView===el)paintBox(note);};
   const run=async f=>{if(working)return;working=true;el.setAttribute('aria-busy','true');try{await f();}catch{boxView===el&&(boxList.length?paintBox(NO_NET_BOX):el.querySelector('.friendBody').innerHTML=`<p class=mi role=status>${NO_NET_BOX}</p>`);}finally{working=false;el.removeAttribute('aria-busy');}};
   el.addEventListener('click',e=>{
-   const p=e.target.closest('[data-pick]'),b=e.target.closest('[data-friend]');
-   if(p){const c=boxList[+p.dataset.pick];if(c)openBoxCard(c);return;}
+   const p=e.target.closest('[data-kind]'),b=e.target.closest('[data-friend]'),page=e.target.closest('[data-page]'),l=e.target.closest('[data-look]');
+   if(p){openBoxCard(stack(p.dataset.kind));return;}
+   if(page){turnPage(+page.dataset.page);return;}
+   if(l){look(l.dataset.id,l.dataset.look);return;}
    if(!b)return;const id=b.dataset.id,kind=b.dataset.friend;
    if(kind==='login'){el.querySelector('[data-set=close]').click();playerAccount?.open();return;}
    if(kind==='trade'){const f=data.friends.find(x=>x.id===id);if(f)openTrade(f);return;}
    run(async()=>{
     if(kind==='untrade'){await call('friend_trade_cancel',{friend:id});await reload('');}
+    if(kind==='accept'){
+     const t=data.trades.find(t=>t.id===id&&!t.mine);if(!t)return;
+     const answer=await call('friend_accept',{friend:id,my_card:t.want_id,their_card:t.card_id});
+     await reload(answer==='done'?'':answer==='missing'?SWAP.missing():'Ta propozycja jest już nieaktualna.');el.scrollTop=0;
+    }
     if(kind==='import'){
      let left=guestBox();
      for(const x of left){const a=await call('friend_keep_card',{career_id:x.career,key:x.key,new_card:x.card});if(a==='full')break;left=left.filter(y=>y!==x);guestSave(left);}
@@ -10368,55 +10580,68 @@ function createFriends(sb){
     }
    });
   });
+  // The pages also turn with a finger.
+  let from=null;el.addEventListener('pointerdown',e=>{from=e.target.closest('.binderPage')?[e.clientX,e.clientY]:null;});
+  el.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(from&&Math.abs(t.clientX-from[0])>60&&Math.abs(t.clientY-from[1])<50){e.preventDefault();turnPage(boxPage+(t.clientX<from[0]?1:-1));}from=null;});
   await run(()=>reload(note));
  }
- async function swap(f,mine,theirs){
-  const answer=await call('friend_trade',{friend:f.id,my_card:mine.card,their_card:theirs?.card_id??null});
-  return answer==='done'?'':(SWAP[answer]||SWAP.changed)(f);
- }
- // One card up close. A friend who already laid a card down swaps at once.
- function openBoxCard(c){
-  const on=playerAccount?.active,el=bodyWindow('accountWindow memoryView boxCard',`<div class="bx memoryBox card" role=dialog aria-modal=true aria-label="Karta">${flipCard(c)}
-   <p class=mut>Dotknij karty, żeby ją odwrócić.</p><p class=mut>${c.own?'Karta z Twojej kariery':'Karta od: '+esc(c.from)}</p>${on?data.friends.length?`<h3>Wymień się tą kartą</h3><div class=swapWith>${data.friends.map(f=>{const t=data.trades.find(t=>t.id===f.id&&!t.mine);return `<button class="btn ${t?'':'s'}" data-swap="${esc(f.id)}">${esc(f.login)}<small>${t?'da Ci: '+esc(t.card.n)+', '+t.card.ovr+' OVR':'wybierze kartę dla Ciebie'}</small></button>`;}).join('')}</div>`:'<button class=btn data-swap=add>Dodaj znajomego, żeby się wymienić</button>':''}
-   <p class=albumNote role=status aria-live=polite></p><button class="btn s" data-set=close>Zamknij</button></div>`);
-  let working=false;
-  el.addEventListener('click',async e=>{
-   e.target.closest('.cardFlip')?.classList.toggle('on');
-   const b=e.target.closest('[data-swap]');if(!b||working)return;
-   const close=()=>el.querySelector('[data-set=close]').click();
-   if(b.dataset.swap==='add'){close();boxView?.querySelector('[data-set=close]').click();open();return;}
-   const f=data.friends.find(x=>x.id===b.dataset.swap);if(!f)return;
-   working=true;el.querySelectorAll('[data-swap]').forEach(x=>x.disabled=true);
-   try{const note=await swap(f,c,data.trades.find(t=>t.id===f.id&&!t.mine));close();openBox(note);}
-   catch{el.querySelector('[role=status]').textContent=NO_NET_BOX;el.querySelectorAll('[data-swap]').forEach(x=>x.disabled=false);}
-   finally{working=false;}
+ // One pocket up close: every card of that kind, and the friends it can go to.
+ function openBoxCard(list){
+  if(!list.length)return;
+  const on=playerAccount?.active;let i=0;
+  const body=()=>{const c=list[i];return `<div class="bx memoryBox card" role=dialog aria-modal=true aria-label="Karta">${flipCard(c)}
+   ${list.length>1?`<div class=memNav><button class="btn s" data-set=prev aria-label="Poprzednia" ${i?'':'disabled'}>‹</button><span>${i+1} z ${list.length}</span><button class="btn s" data-set=next aria-label="Następna" ${i<list.length-1?'':'disabled'}>›</button></div>`:''}
+   <p class=mut>${c.own?'Karta z Twojej kariery.':'Od gracza '+esc(c.from)+'.'} Dotknij, żeby odwrócić.</p>${on?data.friends.length?`<h3>Wymień albo podaruj</h3><div class=swapWith>${data.friends.map(f=>`<button class="btn s" data-swap="${esc(f.id)}">${esc(f.login)}</button>`).join('')}</div>`:'<button class=btn data-swap=add>Dodaj znajomego, żeby się wymienić</button>':''}
+   <button class="btn s" data-set=close>Zamknij</button></div>`;};
+  const el=bodyWindow('accountWindow memoryView boxCard',body());
+  el.addEventListener('click',e=>{
+   const id=e.target.closest('[data-set]')?.dataset.set,b=e.target.closest('[data-swap]');
+   if(id==='flip')el.querySelector('.cardFlip').classList.toggle('on');
+   if(id==='prev'||id==='next'){i=clamp(i+(id==='next'?1:-1),0,list.length-1);el.innerHTML=body();el.querySelector(`[data-set=${id}]:not(:disabled)`)?.focus({preventScroll:true});}
+   if(!b)return;el.querySelector('[data-set=close]').click();
+   if(b.dataset.swap==='add'){boxView?.querySelector('[data-set=close]')?.click();open();return;}
+   const f=data.friends.find(x=>x.id===b.dataset.swap);if(f)openTrade(f,list[i].card);
   });
  }
- // Starting from a friend: which of my cards do I give?
- async function openTrade(f){
-  const theirs=data.trades.find(t=>t.id===f.id&&!t.mine);let list=[],picked=null,working=true;
-  const el=bodyWindow('accountWindow tradeWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Wymiana kart"><h2>Wymiana z: ${esc(f.login)}</h2>
-   ${theirs?`<div class=tradeTheirs><img src="${cardImage(drawn('oferta'+theirs.card_id,theirs.card))}" alt="Karta: ${esc(theirs.card.n)}, ${theirs.card.ovr} OVR"><p>Tę kartę dostaniesz.</p></div>`:''}
-   <div class=tradePick><p class=mut>Wczytuję karty…</p></div>
-   <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-trade=send disabled>Wybierz kartę</button><button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-trade=send]'),pick=el.querySelector('.tradePick');
+ // The table: my card on the left, the friend's on the right. Without a card on the right it is a present.
+ async function openTrade(f,start=null){
+  const offer=data.trades.find(t=>t.id===f.id&&!t.mine),lists={give:[],get:[]},picked={give:null,get:null};let side='give',working=true,sure=false,ready=false,say='';
+  const el=bodyWindow('accountWindow tradeWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Wymiana kart"><h2>Wymiana z: ${esc(f.login)}</h2><div class=tradeBody><p class=mut>Wczytuję karty…</p></div><button class="btn s" data-set=close>Zamknij</button></div>`),main=el.querySelector('.tradeBody');
+  const slot=(id,label)=>{const c=picked[id];return `<button class="swapSide ${c?'':'empty'}" data-side=${id} aria-pressed=${side===id} aria-label="${esc(label+': '+(c?c.name+', '+c.ovr+' OVR':'jeszcze nic'))}">${c?`<img src="${cardImage(c)}" alt="">`:`<svg viewBox="0 0 360 504" aria-hidden=true><path d="${CARD_SHAPE}"/><path d="M180 200V300M130 250H230"/></svg>`}<b>${label}</b></button>`;};
+  const paint=()=>{
+   const list=lists[side],mine=side==='give';
+   main.innerHTML=`<div class=swapTable>${slot('give','Oddajesz')}<i aria-hidden=true>⇄</i>${slot('get','Dostajesz')}</div>
+    <p class=albumNote role=status aria-live=polite>${esc(say)}</p>
+    <div class=tradeDo>${picked.give&&picked.get?'<button class=btn data-trade=send>Wyślij propozycję</button>':picked.give?`<button class="btn ${sure?'':'s'}" data-trade=gift>${sure?'Tak, oddaję za darmo':'Podaruj tę kartę'}</button>`:''}</div>
+    <h3>${mine?'Twoje karty':'Karty gracza '+esc(f.login)}</h3><p class=mut>${!list.length?mine?EMPTY_BOX:esc(f.login)+' nie ma jeszcze kart. Możesz podarować swoją.':mine?'Którą oddajesz?':'Którą chcesz w zamian?'}</p>
+    <div class=deckGrid>${list.map((c,i)=>boxTile(c,i).replace('aria-pressed=false','aria-pressed='+(c===picked[side]))).join('')}</div>`;
+   watchMemories();
+  };
   el.addEventListener('click',async e=>{
-   const b=e.target.closest('[data-pick]');if(working)return;
-   if(b){picked=+b.dataset.pick;el.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b));send.disabled=false;send.textContent=theirs?'Wymień':'Wyślij tę kartę';return;}
-   if(!e.target.closest('[data-trade=send]')||picked==null)return;
-   working=true;send.disabled=true;
-   try{const note=await swap(f,list[picked],theirs);el.querySelector('[data-set=close]').click();document.querySelector('.friendsWindow [data-set=close]')?.click();openBox(note);}
-   catch{el.querySelector('[role=status]').textContent=NO_NET_BOX;send.disabled=false;}
-   finally{working=false;}
+   if(working||!ready)return;
+   const card=e.target.closest('[data-pick]'),place=e.target.closest('[data-side]'),b=e.target.closest('[data-trade]');
+   if(card){const c=lists[side][+card.dataset.pick];picked[side]=picked[side]===c?null:c;sure=false;say='';if(side==='give'&&picked.give&&!picked.get)side='get';paint();if(picked.give&&picked.get)el.scrollTop=0;return;}
+   if(place){side=place.dataset.side;sure=false;paint();return;}
+   if(!b)return;
+   const gift=b.dataset.trade==='gift';if(gift&&!sure){sure=true;paint();return;}
+   working=true;b.disabled=true;let answer='net';
+   try{answer=await call(...(gift?['friend_gift',{friend:f.id,my_card:picked.give.card}]:['friend_offer',{friend:f.id,my_card:picked.give.card,their_card:picked.get.card,seen:offer?.card_id??null}]));}catch{}
+   working=false;
+   if(answer==='net'||answer==='full'){say=answer==='net'?NO_NET_BOX:SWAP.full(f);sure=false;paint();return;}
+   el.querySelector('[data-set=close]').click();document.querySelector('.friendsWindow [data-set=close]')?.click();openBox((SWAP[answer==='done'?'gift':answer]||SWAP.gone)(f));
   });
   try{
-   list=await boxCards(false);
-   pick.innerHTML=list.length?`<p>${theirs?'Którą oddajesz w zamian?':'Którą oddajesz? Zamienicie się, gdy '+esc(f.login)+' wybierze swoją.'}</p><div class=deckGrid>${list.map(boxTile).join('')}</div>`:`<p>${EMPTY_BOX}</p>`;send.hidden=!list.length;watchMemories();
-  }catch{pick.innerHTML=`<p class=mi>${NO_NET_BOX}</p>`;send.hidden=true;}
+   const [mine,theirs]=await Promise.all([boxCards(false),call('friend_cards',{friend:f.id})]);
+   lists.give=mine;lists.get=(Array.isArray(theirs)?theirs:[]).filter(r=>r&&Number.isSafeInteger(r.id)).map(r=>{const c=cleanTrade(r.card);return c&&{...drawn('ekw'+r.id,c),card:r.id};}).filter(Boolean);
+   // Answering an offer starts from the cards that are already on the table.
+   picked.give=mine.find(c=>c.card===(start??offer?.want_id))||null;picked.get=start==null&&offer?lists.get.find(c=>c.card===offer.card_id)||null:null;
+   if(picked.give)side='get';ready=true;paint();
+  }catch{main.innerHTML=`<p class=mi role=status>${NO_NET_BOX}</p>`;}
   working=false;
  }
  function box(){
   const on=playerAccount?.active,asks=on?data.trades.filter(t=>!t.mine):[],wait=asks.length+(on?data.deck.fresh:0),n=on?data.deck.all:guestBox().length;
-  const small=asks[0]?asks[0].login+' chce wymienić się kartą':wait?'Masz nową kartę':n?'Kart: '+n+(on?' · wymieniaj się ze znajomymi':''):'Karty z zakończonych karier';
+  const small=asks[0]?asks[0].login+' proponuje wymianę':wait?data.deck.gift?data.deck.gift+' ma dla Ciebie prezent':'Masz nową kartę':n?'Album kart: '+n+(on?' · wymieniaj się ze znajomymi':''):'Album kart z zakończonych karier';
   return `<button class="albumLink playerLogin friendsLink boxLink ${wait?'wait':''}" data-a=box><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8.5" y="3" width="11" height="15" rx="2"/><path d="M5.6 6.4 4.3 6.8A1.6 1.6 0 0 0 3.2 8.7l2.7 10.4a1.6 1.6 0 0 0 2 1.1l6.4-1.7M14 7.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg>
   <span><b>Ekwipunek</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:'Otwórz'}</strong></button>`;
  }
@@ -10457,14 +10682,20 @@ function createFriends(sb){
   });
   refresh();
  }
- // A new invitation slides in over any screen, but never over a match.
+ // News slides in over any screen, but never over a match: invitations to a room, offers and presents.
  let bar=null;const closeBar=()=>{bar?.remove();bar=null;};
+ function news(){
+  const later='<button class="btn s" data-friend=later>Później</button>',show='<button class=btn data-friend=show>Zobacz</button>';
+  return [...data.invites.map(i=>({key:i.id+'|'+i.code,html:inviteRow(i),invite:i.id})),
+   ...data.trades.filter(t=>!t.mine).map(t=>({key:'w|'+t.id+t.card_id+'|'+t.want_id,html:`<div class=invite><b>${esc(t.login)} proponuje wymianę kart</b><p class=mut>${esc(t.card.n)}, ${t.card.ovr} OVR za Twoją kartę: ${esc(t.want.n)}, ${t.want.ovr} OVR.</p><div class=row>${show}${later}</div></div>`})),
+   ...(data.deck.gift?[{key:'p|'+data.deck.last,html:`<div class=invite><b>🎁 ${esc(data.deck.gift)} ma dla Ciebie prezent</b><p class=mut>Nowa karta czeka w ekwipunku.</p><div class=row>${show}${later}</div></div>`}]:[])];
+ }
  function peek(){
-  if(bar&&!data.invites.some(i=>i.id===bar.dataset.id))closeBar();
-  if(bar||UI.screen==='game'&&G?.phase==='playing'||document.querySelector('.friendsWindow'))return;
-  const i=data.invites.find(x=>!seen.has(x.id+'|'+x.code));if(!i)return;
-  seen.add(i.id+'|'+i.code);bar=document.createElement('div');bar.className='friendBar';bar.dataset.id=i.id;bar.setAttribute('role','status');bar.innerHTML=inviteRow(i);document.body.appendChild(bar);
-  bar.addEventListener('click',e=>{const kind=e.target.closest('[data-friend]')?.dataset.friend;if(kind==='join'){const id=i.id;closeBar();join(id);}else if(kind==='later')forget(i.id);});
+  const all=news();if(bar&&!all.some(n=>n.key===bar.dataset.key))closeBar();
+  if(bar||UI.screen==='game'&&G?.phase==='playing'||document.querySelector('.friendsWindow,.boxWindow,.tradeWindow'))return;
+  const n=all.find(n=>!seen.has(n.key));if(!n)return;
+  seen.add(n.key);bar=document.createElement('div');bar.className='friendBar';bar.dataset.key=n.key;bar.setAttribute('role','status');bar.innerHTML=n.html;document.body.appendChild(bar);
+  bar.addEventListener('click',e=>{const kind=e.target.closest('[data-friend]')?.dataset.friend;if(!kind)return;closeBar();if(kind==='show')openBox();else if(n.invite)kind==='join'?join(n.invite):forget(n.invite);});
  }
  function card(){
   const on=playerAccount?.active;if(on&&data.owner!==playerAccount.id&&!busy||!on&&data.owner)setTimeout(refresh);
@@ -10475,7 +10706,7 @@ function createFriends(sb){
  }
  setInterval(()=>{if(!document.hidden)refresh();},EVERY);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep};
+ return {card,open,peek,refresh,box,openBox,keepCard,openKeep,mayKeep,saveTree};
 }
 if(accountClient?.auth){
  playerFriends=createFriends(accountClient);

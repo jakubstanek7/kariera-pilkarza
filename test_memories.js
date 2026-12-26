@@ -74,6 +74,23 @@ assert.deepEqual(cardWins([{y:2031,t:'Liga Mistrzów'},{y:2030,t:'Liga Mistrzów
  for(const s of shots){assert.equal(s.people.length,9);assert.equal(new Set([...s.people.map(x=>x.name),G.p.name]).size,10);}
  assert.equal(shots[1].club,'Polska');UI.celeb=[];const sum={club:clubOf().name,y:G.S.year};seasonScenes(sum);assert.equal(UI.celeb.filter(c=>c.scene?.type==='cup').length,2);assert.ok(cupSeen('Euro 2032'));
  UI.celeb=[];seasonScenes(sum);assert.equal(UI.celeb.length,0);G.S.eu.won=G.S.nt.won=false;G.cupShots=[];assert.equal(takeCupShots().length,0);G=keep;UI.celeb=[];}
+// ===== POSES, THE HOLIDAY AND THE TREE =====
+{const real=Date.now,clock=t=>{Date.now=()=>Date.parse(t);santaAt=0;return santaDay();};
+ // Polish midnight decides, wherever the player is.
+ assert.deepEqual(['2026-12-25T22:59:00Z','2026-12-25T23:01:00Z','2026-12-26T12:00:00Z','2026-12-27T22:59:00Z','2026-12-27T23:01:00Z','2027-12-26T12:00:00Z'].map(clock),[false,true,true,true,false,false]);
+ clock('2026-12-26T12:00:00Z');const old=Math.random;UI.celeb=[];Math.random=()=>.5;G.cardSeen=0;const all=G.hist;G.hist=all.slice(0,4);revealCard();assert.ok(!G.tree&&!UI.celeb.length&&santaCard());
+ Math.random=()=>.001;G.cardSeen=0;revealCard();assert.equal(G.tree.y,2029);assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('Co to jest?!'));assert.ok(cardList().some(c=>c.kind==='tree'&&c.ovr===80)&&cardBack(treeCard()).includes('Mało kto wierzy'));
+ const id=G.tree.id;G.cardSeen=0;revealCard();assert.equal(G.tree.id,id,'one tree in a career');delete G.tree;
+ // On any other day there is no tree, however lucky the player is.
+ clock('2026-12-29T12:00:00Z');G.cardSeen=0;UI.celeb=[];revealCard();assert.ok(!G.tree&&!UI.celeb.length&&!santaCard());Math.random=old;G.hist=all;Date.now=real;}
+{const keep=G.cab;G.cab=[2026,2027,2028,2029,2030].map(y=>({y,t:'ZŁOTA PIŁKA',i:'🌟'}));const cards=cardList();
+ assert.deepEqual(cards.filter(c=>c.kind==='gold').map(c=>[c.pose,c.nth,poseLine(c)]).reverse(),[['count',1,'Pierwszy raz'],['count',2,'2. raz'],['count',3,'3. raz'],['count',4,'4. raz'],['count',5,'5. raz']]);G.cab=keep;}
+for(const pos of ['ATT','MID','DEF','GK']){
+ const deck=POSE_DECK[pos],used=deck.map((x,i)=>cardPose('goldish',pos,'Jan Kowalski',i));assert.equal(new Set(used).size,deck.length);assert.ok(deck.every(id=>POSES[id]));assert.equal(cardPose('goldish',pos,'Jan Kowalski',3),used[3]);
+ for(const kind in CARD_KINDS)for(const n of [0,1,2])for(let i=0;i<4;i++)assert.ok(POSES[cardPose(kind,pos,'X',i,n)]);
+}
+for(const [id,[name,o]] of Object.entries(POSES))assert.ok(name&&(o.arms||[]).every(a=>POSE_ARMS[a]||ARMS[a]),id);
+santaDay=()=>false;
 // Every special card shows up once.
 UI.celeb=[];G.hist=G.hist.slice(0,5);revealCard();revealCard();assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('cardReveal'));
 UI.celeb=[];G.hist=G.hist.slice(0,4);revealCard();assert.equal(UI.celeb.length,0);
