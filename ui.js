@@ -268,7 +268,7 @@ window.addEventListener('online',()=>syncCareers());
 const sy=y=>`${y}/${String(y+1).slice(2)}`;
 const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b>${d?`<small class="${d>0?'pl':'mi'}">${d>0?'+':''}${d}</small>`:''}</div>`;
 const clubOf=()=>G.clubs[G.cid];
-function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(withNick(P.name,P.nick))}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${shirtNumber(P)} · ${roleOf(P,C)}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span></div></div></div>`;}
+function card(){const P=G.p,C=clubOf(),L=LGBY[C.lg];return `<div class="card pc mini"><div class=ovr><b>${P.ovr}</b><small>OCENA</small></div><div class=pcx><div class=nm>${esc(withNick(P.name,P.nick))}</div><div class=ln1>${flag(L.c)} <b>${esc(C.name)}</b></div><div class=ln2>${L.n} · ${POS[P.pos].n} · ${P.age} lat</div><div class=chips><span>🎽 ${shirtNumber(P)} · ${promisedRole(G,C.id,P.age,roleOf(P,C))}</span><span>💎 ${fmtV(valOf(P))}</span><span>💰 ${fmtE(P.money)}</span><span>📣 ${(P.fans||0).toLocaleString('pl-PL')} fanów</span></div></div></div>`;}
 const walletE=n=>n.toLocaleString('pl-PL')+' €';
 const CHIPS=[100,1e3,1e4,1e5,1e6,1e7,1e8];
 // Five chips that fit the player's wallet.
@@ -629,7 +629,7 @@ function matchNumbers(st){
 }
 function stats(){const c=G.p.cs;return `<div class=card><h3>Kariera</h3><div class=grid><div><b>${G.hist.length}</b><small>sezonów</small></div><div><b>${c.m}</b><small>mecze</small></div>${matchNumbers(c)}</div><div class=grid style="margin-top:8px"><div><b>${G.p.balls}</b><small>Złote Piłki</small></div><div><b>${G.p.titles}</b><small>trofea</small></div><div><b>${G.p.caps}</b><small>mecze w kadrze</small></div><div><b>${G.p.peak}</b><small>max ocena</small></div></div></div>`;}
 function celebrate(t,sub,icon,gold,extra){UI.celeb.push(Object.assign({t,sub,icon,gold},extra||{}));}
-function overlay(){if(!UI.celeb.length)return danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():capsuleTime()?capsuleWindow():'';if(UI.celeb[0].reveal)return cardWindow(UI.celeb[0]);if(UI.celeb[0].pack)return packWindow(UI.celeb[0]);if(UI.celeb[0].night)return nightWindow(UI.celeb[0]);if(UI.celeb[0].race)return raceWindow(UI.celeb[0]);if(UI.celeb[0].scandal)return scandalWindow(UI.celeb[0]);if(UI.celeb[0].press)return pressWindow(UI.celeb[0]);if(UI.celeb[0].pressEnd)return pressEndWindow(UI.celeb[0]);if(UI.celeb[0].origin)return originWindow(UI.celeb[0]);if(UI.celeb[0].interview)return interviewWindow(UI.celeb[0]);if(UI.celeb[0].scene)return sceneWindow(UI.celeb[0]);if(UI.celeb[0].nick)return nickWindow(UI.celeb[0]);if(UI.celeb[0].fall)return fallWindow(UI.celeb[0]);const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
+function overlay(){if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bids?talentWindow():danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():capsuleTime()?capsuleWindow():'';if(UI.celeb[0].reveal)return cardWindow(UI.celeb[0]);if(UI.celeb[0].pack)return packWindow(UI.celeb[0]);if(UI.celeb[0].night)return nightWindow(UI.celeb[0]);if(UI.celeb[0].race)return raceWindow(UI.celeb[0]);if(UI.celeb[0].scandal)return scandalWindow(UI.celeb[0]);if(UI.celeb[0].press)return pressWindow(UI.celeb[0]);if(UI.celeb[0].pressEnd)return pressEndWindow(UI.celeb[0]);if(UI.celeb[0].origin)return originWindow(UI.celeb[0]);if(UI.celeb[0].interview)return interviewWindow(UI.celeb[0]);if(UI.celeb[0].scene)return sceneWindow(UI.celeb[0]);if(UI.celeb[0].nick)return nickWindow(UI.celeb[0]);if(UI.celeb[0].fall)return fallWindow(UI.celeb[0]);const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
  return `<div class="ov${still}">${cf}<div class=bx><div class=big>${c.icon}</div><h2>${c.t}</h2><p>${c.sub||''}</p><button class=btn data-a=cel>Super!</button></div></div>`;}
 // ===== EKRANY =====
 function home(){const h=hofGet();return `<header class=hero>
@@ -1302,9 +1302,9 @@ function evScr(){
  e.o.map((o,i)=>`<button class="btn ${e.prime&&i===1?'g':'s'}" data-a=evo data-i=${i}>${label(o[0])}</button>`).join('')}</div>`;
 }
 function eliteInfo(P){
- const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + 1,1 za asystę',DEF:'gole + asysty + 1,95 za każde czyste konto'};
+ const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + 0,85 za asystę',DEF:'gole + asysty + 1,95 za każde czyste konto'};
  return `<details class=mut><summary>Jak przekroczyć 90 OVR?</summary>
- <p>Same umiejętności prowadzą do około 90 OVR. Wyżej wejdziesz dzięki upgrade’om za super sezony.</p>
+ <p>Same umiejętności prowadzą do około 90 OVR. Wyżej wejdziesz dzięki upgrade’om za super sezony. Do 92 wystarczą dobre sezony, a na każdy kolejny punkt trzeba sezonu życia.</p>
  <p>Super sezon to wysoka średnia ocen, dużo goli, asyst lub czystych kont i trofea w mocnej lidze. Słaby sezon może odebrać upgrade.</p>
  <p>🌟 O Złotej Piłce decydują liczby z sezonu (${formula[P.pos]}), średnia ocen i trofea: Liga Mistrzów, mistrzostwo kraju, złoto z kadrą. Słabe miejsce w lidze odbiera głosy. Rywale są oceniani tak samo.</p>
  <p>Żeby wygrać, potrzebujesz co najmniej ${BALLON_MIN_OVR} OVR, ligi na poziomie 9 lub wyższym, ${BALLON_MINUTES} minut i ${String(BALLON_TYPE[P.pos][0]).replace('.',',')} punktów za liczby.</p></details>`;
@@ -1530,7 +1530,7 @@ function paperStory(p,h){
  if(Object.hasOwn(CUTS,h.cut||''))return {kicker:'Moda',priority:4.5,title:'„'+cutName(h.cut)+'” hitem sezonu? '+by+' tłumaczy: to był zakład',lede:'Fryzjerzy odmawiają komentarza. Rywale przyznają, że trudno im zachować powagę przy rzutach rożnych.'};
  if(h.pos===1)return {kicker:'Mistrzowie',priority:4,title:'Mistrzostwo dla '+h.club+'! '+by+' kończy sezon na szczycie',lede:'Korki od szampana wystrzeliły jeszcze przed końcowym gwizdkiem. Świętowało całe miasto.'};
  if(h.record&&h.g>=3)return {kicker:'Rekord życia',priority:3,title:by+' bije swój rekord. '+h.g+' goli w sezonie!',lede:'Takiej skuteczności jeszcze tu nie było. Bramkarze ligi mogą wreszcie odetchnąć, przynajmniej do sierpnia.'};
- if(h.a>=12)return {kicker:'Reżyser gry',priority:2,title:by+' rozdaje ostatnie podania. Asysty: '+h.a,lede:'Napastnicy zbierają brawa, ale dobrze wiedzą, komu mają dziękować. Bez tych podań nie byłoby bramek.'};
+ if(h.a>=15)return {kicker:'Reżyser gry',priority:2,title:by+' rozdaje ostatnie podania. Asysty: '+h.a,lede:'Napastnicy zbierają brawa, ale dobrze wiedzą, komu mają dziękować. Bez tych podań nie byłoby bramek.'};
  if(h.m>=8&&h.rt<6.4)return {kicker:'Pod lupą',sad:true,priority:2,title:'Trudny sezon w '+h.club+'. '+by+' szuka formy',lede:'Były mecze, o których lepiej zapomnieć. Zapowiada się pracowite lato.'};
  if(!h.m)return {kicker:'Na ławce',sad:true,priority:1,title:by+' bez występu. Czy przyjdzie szansa w '+p.club+'?',lede:'Cały sezon w dresie. Cierpliwość to też umiejętność.'};
  return {kicker:'Liga',priority:1,title:by+' · '+h.club+' na '+h.pos+'. miejscu w lidze',lede:h.g?goals+' i '+h.m+' występów. Solidnie, choć apetyty były większe.':'Sezon bez fajerwerków, za to z '+h.m+' występami w nogach.'};
@@ -1855,6 +1855,7 @@ function act(a,d,el){
  case'cel':if(UI.celeb[0]?.scene?.type==='song')hushSong();UI.celeb.shift();break;
  case'sing':playSong();return;
  case'press':answerPress(+d.i);break;
+ case'talent':if(signTalent(G,+d.i)){UI.sel={lg:clubOf().lg,club:null};if(numberClash())UI.welcomeFrom=' ';else welcomeScene('');save();mpPublish();}break;
  case'fest':openFest();return;
  case'story':UI.cr.story=!!d.k;break;
  case'barber':if(G.wcode&&G.phase==='hub'){UI.casino=false;UI.sub='barber';UI.sy=0;}break;
@@ -3203,6 +3204,7 @@ function publishBallon(sum){
    G.p.balls++;G.cab.push({y:sum.y,t:'ZŁOTA PIŁKA',i:'🌟'});
    (G.goldShots??=[]).push({y:sum.y,club:sum.club,text:SPEECHES[b.speech]?.[1]||''});
    sum.aw.push({t:'ZŁOTA PIŁKA',i:'🌟',big:true,gold:true});
+   if(G.origin?.id==='talent'&&!G.origin.won){settleOrigin(G,G.S,sum);celebrateOrigin(sum.origin);}
  }else{
    if(b.rank<=3&&G.p.ovr>=75)sum.aw.push({t:`Złota Piłka — miejsce ${b.rank}.`,i:'🎖️',big:false});
    const winner=b.top[0];
@@ -5311,6 +5313,13 @@ function originArt(x,id,who,W=300,H=220){
   sky('#0e1630','#1f2c55');x.fillStyle='#a5142b';x.beginPath();x.moveTo(0,0);x.lineTo(176,0);x.lineTo(124,H);x.lineTo(0,H);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(174,0);x.lineTo(180,0);x.lineTo(128,H);x.lineTo(122,H);x.fill();
   fig(wear(['#f4f5fa','#c8102e']),76,210,.78,{turn:.86});fig(wear(['#1c4fb8','#ffd23f'],'plain',{number:who.number===7?11:7}),224,210,.78,{turn:1.14});x.fillStyle='#ffd766';x.strokeStyle='#0b1020';x.lineWidth=8;x.lineJoin='round';x.font='900 40px "Arial Black",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.strokeText('VS',150,60);x.fillText('VS',150,60);
  }
+ if(id==='talent'){
+  sky('#0b1030','#2b2f6b','#c76b4e');for(const [u,w,v] of [[-8,92,48],[92,70,86],[214,96,34]]){x.fillStyle='#151a38';x.fillRect(u,v,w,H);for(let r=0;r<7;r++)for(let c=0;c<w/20-1;c++){x.fillStyle=rnd()<.45?'#ffd98a':'#232a52';x.fillRect(u+9+c*20,v+10+r*20,10,12);}}
+  for(const [u,to] of [[30,120],[150,150],[270,180]]){const g=x.createLinearGradient(u,H,to,30);g.addColorStop(0,'#fff3bfaa');g.addColorStop(1,'#fff3bf00');x.fillStyle=g;x.beginPath();x.moveTo(u-5,H);x.lineTo(to-34,0);x.lineTo(to+34,0);x.lineTo(u+5,H);x.fill();}
+  ground(178,'#3b3b46');x.fillStyle='#ffd766';x.shadowColor='#ffd766';x.shadowBlur=16;x.beginPath();for(let i=0;i<10;i++){const r=i%2?9:21,q=-Math.PI/2+i*Math.PI/5;x.lineTo(150+Math.cos(q)*r,31+Math.sin(q)*r);}x.fill();x.shadowBlur=0;
+  for(const [u,s,c] of [[42,1,'#1b2036'],[92,.9,'#262b45'],[258,1,'#1b2036']]){x.fillStyle=c;x.beginPath();x.arc(u,132,12*s,0,TAU);x.fill();x.beginPath();x.roundRect(u-19*s,144,38*s,66,12);x.fill();x.fillStyle='#0d1022';x.fillRect(u-17*s,122,34*s,5);x.fillRect(u-10*s,112,20*s,11);x.fillStyle='#f4ecd2';x.fillRect(u-9,164,18,23);x.fillStyle='#7d7a6d';for(let r=0;r<4;r++)x.fillRect(u-6,168+r*5,12,1.6);}
+  fig(who,172,212,.8,{turn:1,cheer:.5});drawBall(x,222,200,12);
+ }
  if(id==='podworko'){
   sky('#ff9d5c','#ffcf87','#f6b26b');for(let i=0;i<4;i++){x.fillStyle=['#8a5a44','#7b4e3b'][i%2];x.fillRect(i*76,56,75,122);x.fillStyle=['#3f6f8c','#4c7a4a','#8c3f3f','#6b6f77'][i];x.fillRect(i*76+9,84,57,94);x.strokeStyle='#0003';x.lineWidth=2;for(let v=92;v<176;v+=12){x.beginPath();x.moveTo(i*76+9,v);x.lineTo(i*76+66,v);x.stroke();}}
   ground(176,'#8d8378');x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(92,70,132,107);x.strokeStyle='#5d5d66';x.lineWidth=6;x.beginPath();x.moveTo(20,206);x.lineTo(20,128);x.lineTo(70,128);x.lineTo(70,206);x.stroke();fig(who,150,210,.77,{turn:1,walk:.7,step:.2});drawBall(x,200,198,12);
@@ -5335,19 +5344,24 @@ function originStage(canvas,{id,who}){
 function originWindow(c){
  const o=originOf(G);if(!o)return '';
  const chips=originSkills(G).map(([,n,v])=>`<span class="${v>0?'pl':'mi'}">${n} ${v>0?'+':'−'}${Math.abs(v)}</span>`).join('');
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx originBox"><img src="${originPicture(G.origin.id)}" alt=""><h2>${o.name}</h2><p>${esc(originText(G))}</p><div class=originChips>${chips}${o.age?`<span>Start w wieku ${o.age} lat</span>`:''}${o.fans?`<span class=pl>Kibice +${o.fans.toLocaleString('pl-PL')}</span>`:''}</div>
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx originBox"><img src="${originPicture(G.origin.id)}" alt=""><h2>${o.name}</h2><p>${esc(originText(G))}</p><div class=originChips>${chips}${o.level?`<span class=pl>OVR ${G.origin.from} → ${G.p.ovr}</span><span class=pl>Oferty 3 najlepszych klubów</span><span class=mi>Od 23 lat dużo wolniejszy rozwój</span>`:''}${o.age?`<span>Start w wieku ${o.age} lat</span>`:''}${o.fans?`<span class=pl>Kibice +${o.fans.toLocaleString('pl-PL')}</span>`:''}</div>
  <p class=originGoal><small>Cel Twojej historii</small><b>${esc(originText(G,'goal'))}</b></p><button class=btn data-a=cel>Zaczynam</button></div></div>`;
+}
+// The first contract: three giants, one choice.
+function talentWindow(){
+ return `<div class=ov data-keep=talent><div class="bx originBox talentBox"><h2>Trzy telefony w jeden wieczór</h2><p>Dzwonią trzy najsilniejsze kluby świata. Każdy daje kontrakt na 3 lata i pewne miejsce w składzie do końca sezonu, w którym masz 18 lat.</p>
+ <div class=talentClubs>${talentBids(G).map((o,i)=>{const c=G.clubs[o.cid],l=LGBY[c.lg];return `<button data-a=talent data-i=${i}><img src="${crestImage(c.name)}" alt=""><span><b>${esc(c.name)}</b><small>${flag(l.c)} ${esc(l.n)} · siła ${Math.round(c.s0)}</small><small>Pensja ${fmtE(o.sal)} na sezon</small></span></button>`;}).join('')}</div></div></div>`;
 }
 function originCard(){
  const o=originOf(G);if(!o)return '';
  const [n,max]=originStep(G,G.phase==='playing'?null:G.S),won=G.origin.won,value=v=>o.unit==='money'?fmtE(v):v.toLocaleString('pl-PL');
- return `<section class="card originCard"><img src="${originPicture(G.origin.id)}" alt=""><div><h3>${o.name}</h3><p>${won?'Cel osiągnięty: '+esc(o.prize):esc(originText(G,'goal'))}</p>${won?`<p class=mut>${esc(o.won)}</p>`:`${meter(n,max)}<p class=mut>${max===1?'Jeszcze przed Tobą':value(n)+' z '+value(max)}</p>`}</div></section>`;
+ return `<section class="card originCard"><img src="${originPicture(G.origin.id)}" alt=""><div><h3>${o.name}</h3><p>${won?'Cel osiągnięty: '+esc(o.prize):esc(originText(G,'goal'))}</p>${won?`<p class=mut>${esc(o.won)}</p>`:o.late?.(G)?'<p class=mut>Tym razem się nie udało. Zostaje cała reszta kariery.</p>':`${meter(n,max)}<p class=mut>${max===1?'Jeszcze przed Tobą':value(n)+' z '+value(max)}</p>`}</div></section>`;
 }
 function celebrateOrigin(w){
  if(w)celebrate('CEL ŻYCIA OSIĄGNIĘTY!',esc(w.text)+`<br><b>${esc(w.prize)}</b><br>Kibice +${w.fans.toLocaleString('pl-PL')} · 5 punktów rozwoju`,`<img class=originWon src="${originPicture(w.id)}" alt="">`,true);
 }
 // The choice while making a new player. A room always starts the usual way.
-const originChoice=c=>`<div class=card id=story ${c.code?'hidden':''}><p class=mut>Początek kariery</p><div class=seg><button data-a=story data-k="" class="${c.story?'':'on'}">Zwykły start</button><button data-a=story data-k=1 class="${c.story?'on':''}">Losowa historia</button></div><p class=mut style="margin-top:10px">${c.story?'Gra wylosuje, kim jesteś: może dzieckiem legendy, a może talentem z podwórka. Historia zmienia start, przynosi własne wydarzenia i jeden cel na całą karierę.':'Szesnaście lat, pierwszy klub i wszystko przed Tobą.'}</p></div>`;
+const originChoice=c=>`<div class=card id=story ${c.code?'hidden':''}><p class=mut>Początek kariery</p><div class=seg><button data-a=story data-k="" class="${c.story?'':'on'}">Zwykły start</button><button data-a=story data-k=1 class="${c.story?'on':''}">Losowa historia</button></div><p class=mut style="margin-top:10px">${c.story?'Gra wylosuje, kim jesteś: może dzieckiem legendy, może królem podwórka, a może wielkim talentem, o którego biją się giganci. Historia zmienia start, przynosi własne wydarzenia i jeden cel na całą karierę.':'Szesnaście lat, pierwszy klub i wszystko przed Tobą.'}</p></div>`;
 
 // ===== STADION TWOJEGO IMIENIA =====
 const ARENA_TIMES={cloth:1,letters:2.1,lit:4,turn:4.4,end:5.8};

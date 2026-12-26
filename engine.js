@@ -67,7 +67,7 @@ const sup=n=>String(n);
 // ===== DANE =====
 const SK=[['spd','Szybkość'],['sho','Strzały'],['pas','Podania'],['dri','Drybling'],['def','Obrona'],['phy','Siła'],['sta','Kondycja']];
 const POS={ATT:{n:'Napastnik',w:{spd:.18,sho:.30,pas:.08,dri:.20,def:.02,phy:.12,sta:.10},gs:.30,as:.12,key:['sho','dri','spd']},
-MID:{n:'Pomocnik',w:{spd:.08,sho:.12,pas:.30,dri:.20,def:.10,phy:.10,sta:.10},gs:.11,as:.28,key:['pas','dri','sta']},
+MID:{n:'Pomocnik',w:{spd:.08,sho:.12,pas:.30,dri:.20,def:.10,phy:.10,sta:.10},gs:.11,as:.364,key:['pas','dri','sta']},
 DEF:{n:'Obrońca',w:{spd:.12,sho:.02,pas:.10,dri:.06,def:.35,phy:.20,sta:.15},gs:.04,as:.06,key:['def','phy','sta']},
 GK:{n:'Bramkarz',w:{spd:.07,sho:.30,pas:.10,dri:.19,def:.20,phy:.08,sta:.06},gs:0,as:.012,key:['sho','def','dri']}};
 const GK_SK=SK.map(([k,n])=>[k,({sho:'Refleks',dri:'Chwyt',def:'Ustawienie'})[k]||n]);
@@ -86,7 +86,7 @@ const BALLON_MIN_OVR=86;
 function seasonImpact(pos,st){
  if(pos==='GK')return st.cs*1.6+(st.saves||0)*.09+st.a;
  if(pos==='DEF')return st.cs*1.95+st.a+st.g;
- if(pos==='MID')return st.a*1.1+st.g;
+ if(pos==='MID')return st.a*.85+st.g;
  return st.g+st.a*.5;
 }
 // The season of any position expressed in goals of a striker, for everything that compares players.
@@ -94,7 +94,7 @@ const GOAL_WORTH={MID:.7,DEF:.64,GK:.52};
 const goalWorth=(pos,st)=>pos==='ATT'?st.g:seasonImpact(pos,st)*GOAL_WORTH[pos];
 const SEASON_AWARD={MID:.45,DEF:.47,GK:.53};
 // Fans per assist and per clean sheet.
-const FAN_WORK={ATT:[4,2],MID:[5,2],DEF:[5,9],GK:[4,9]};
+const FAN_WORK={ATT:[4,2],MID:[4,2],DEF:[5,9],GK:[4,9]};
 // ===== ZŁOTA PIŁKA: kto na nią zasłużył =====
 // What a normal season of a world-class player looks like: [points for numbers, spread, average mark, spread].
 const BALLON_TYPE={ATT:[25.5,8,7.21,.32],MID:[25,7,7.09,.22],DEF:[24,7,6.92,.17],GK:[27,6.1,6.98,.15]};
@@ -126,7 +126,7 @@ function ballonRivals(G,S,race){
   wr('b'+G.year+s.name);
   const form=clamp(gauss(.8)+(ovr-89)*.14+(place===1?.35:place>6?-.35:0),-2,3.2),points=Math.max(6,mean+form*sd),st={g:0,a:0,cs:0,saves:0};
   if(s.pos==='ATT'){st.a=rint(1,8);st.g=points-st.a*.5;}
-  else if(s.pos==='MID'){st.g=rint(3,12);st.a=(points-st.g)/1.1;}
+  else if(s.pos==='MID'){st.g=rint(3,12);st.a=(points-st.g)/.85;}
   else if(s.pos==='DEF'){st.g=rint(0,5);st.a=rint(0,7);st.cs=(points-st.g-st.a)/1.95;}
   else{st.saves=rint(85,130);st.cs=(points-st.saves*.09)/1.6;}
   for(const k in st)st[k]=Math.max(0,Math.round(st[k]));
@@ -192,6 +192,8 @@ const WCX=[['MA','Maroko',80],['UY','Urugwaj',81],['CO','Kolumbia',80],['JP','Ja
 const EU=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['PT','Portugalia',88],['DE','Niemcy',87],['NL','Holandia',86],['IT','Włochy',85],['BE','Belgia',82],['HR','Chorwacja',81],['DK','Dania',77],['CH','Szwajcaria',77],['TR','Turcja',76],['AT','Austria',76],['UA','Ukraina',74],['SC','Szkocja',73]];
 const WCT=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['BR','Brazylia',89],['AR','Argentyna',89],['PT','Portugalia',88],['DE','Niemcy',87],['NL','Holandia',86],['IT','Włochy',85],['BE','Belgia',82],['HR','Chorwacja',81],['NO','Norwegia',80],['DK','Dania',77],['CH','Szwajcaria',77],['TR','Turcja',76]];
 const ROLEP={gwiazda:.95,podstawowy:.86,rotacja:.5,rezerwa:.2};
+// A great talent has a place in the first team written into the first contract.
+const promisedRole=(G,cid,age,role)=>{const q=G.origin?.promise;return q&&q.cid===cid&&age<=q.to&&/rotacja|rezerwa/.test(role)?'podstawowy':role;};
 const roleOf=(P,C)=>{const d=P.ovr-C.s0;return d>=4?'gwiazda':d>=-3?'podstawowy':d>=-9?'rotacja':'rezerwa';};
 // ===== ŚWIAT =====
 const REGIONS={
@@ -485,8 +487,8 @@ function fixtures(ids){const arr=ids.slice(),m=arr.length,rounds=[];
  return rounds.concat(rounds.map(rd=>rd.map(([a,b])=>[b,a])));}
 function score(sh,sa,low){const d=(sh-sa)/24,tf=low?1.2:1;return[pois(clamp(1.38*tf*Math.exp(d+.08),.15,6)),pois(clamp(1.08*tf*Math.exp(-d-.04),.15,6))];}
 // Share of team goals for a full match, before form and playing time.
-// Top midfielders create far more chances: about 15 assists in a full season at 90 OVR.
-const playmakerBonus=(ovr=0)=>.011*clamp(ovr-78,0,16);
+// Top midfielders create far more chances: over 20 assists in a full season at 90 OVR.
+const playmakerBonus=(ovr=0)=>.0143*clamp(ovr-78,0,16);
 function strikerBonus(ovr=0){
  return .022*clamp(ovr-80,0,15)+.01*clamp(ovr-95,0,4);
 }
@@ -523,9 +525,11 @@ function playStyle(p){
  return stylesFor(p.pos)[p.styleSkill];
 }
 // Quiet, solid work counts too, so ratings do not depend on goals alone. Strikers stay a touch ahead.
-const ROLE_RATING={ATT:0,MID:.18,DEF:.32,GK:.22};
+const ROLE_RATING={ATT:0,MID:.09,DEF:.32,GK:.22};
 // Ratings are higher in the best years. Awards, offers and form use the average without this lift.
-const ratingLift=age=>age>=28&&age<=33?.45:age>=24&&age<=36?.2:0;
+// Defenders get a better mark and midfielders one for their extra assists. It is also left out there, so positions stay level.
+const POSITION_LIFT={MID:.09,DEF:.22};
+const ratingLift=(age,pos)=>(age>=28&&age<=33?.45:age>=24&&age<=36?.2:0)+(POSITION_LIFT[pos]||0);
 const plainAvg=st=>st?.rn?st.rs/st.rn-(st.lift||0):6.5;
 // Seasons saved before the lift existed were also rated lower outside the attack.
 const plainMark=(rt,lift,pos)=>rt-(lift??(pos==='ATT'?0:-.3));
@@ -543,14 +547,14 @@ function involve(S,P,s0,oppStr,gf,gA,slot,rp){const inj=S.inj&&slot>=S.inj.s&&sl
  const o={min,g:0,a:0,r:0,cs:false,inj:!!inj};if(!min)return o;
  const q=clamp(P.ovr/s0,.6,1.8),f=min/90,ps=POS[P.pos];
  const bonus=P.pos==='ATT'?strikerBonus(P.ovr):0;
- const tr=P.traits||[],pg=clamp((ps.gs*Math.pow(q,1.5)+bonus)*f*S.hot*(tr.includes('snajper')?1.08:1),0,.62+bonus*.65),pa=clamp((ps.as*Math.pow(q,1.3)+(P.pos==='MID'?playmakerBonus(P.ovr):0))*f*(tr.includes('wizjoner')?1.1:1),0,.6);
+ const tr=P.traits||[],pg=clamp((ps.gs*Math.pow(q,1.5)+bonus)*f*S.hot*(tr.includes('snajper')?1.08:1),0,.62+bonus*.65),pa=clamp((ps.as*Math.pow(q,1.3)+(P.pos==='MID'?playmakerBonus(P.ovr):0))*f*(tr.includes('wizjoner')?1.1:1),0,P.pos==='MID'?.72:.6);
  for(let i=0;i<gf;i++){if(rand()<pg)o.g++;else if(rand()<pa)o.a++;}
  o.cs=gA===0&&min>=60;
- const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)+(min<35?-.2:ROLE_RATING[P.pos])+ratingLift(P.age);
+ const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)+(min<35?-.2:ROLE_RATING[P.pos])+ratingLift(P.age,P.pos);
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
 // Wspólne gole: gdy w Twoim klubie gra kumpel z pokoju, minuty, gole i asysty wszystkich graczy-ludzi
 // losuje jedno wspólne ziarno (kod świata + sezon + mecz), więc każdy widzi ten sam podział goli.
-const SH_G={ATT:.30,MID:.14,DEF:.05,GK:0},SH_A={ATT:.12,MID:.25,DEF:.07,GK:.012};
+const SH_G={ATT:.30,MID:.14,DEF:.05,GK:0},SH_A={ATT:.12,MID:.325,DEF:.07,GK:.012};
 const assistShare=h=>(SH_A[h.pos]+(h.pos==='MID'?playmakerBonus(h.ovr):0))*h.min/90;
 function sharedMinutes(key,club,hs,slot){
  // Reserve one place for the goalkeeper. Each substitute replaces one starter.
@@ -628,7 +632,7 @@ function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub,nationalKey,match
   if(pool.length)o.kicker=pool[Math.floor(seeded(key+'|kicker')()*pool.length)];
  }
  if(!o.min)return o;const tr=P.traits||[];o.cs=gA===0&&o.min>=60;
- const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)+(o.min<35?-.2:ROLE_RATING[P.pos])+ratingLift(P.age);
+ const r=6.1+o.g*.95+o.a*.55+(gf>gA?.35:gf<gA?-.3:0)+clamp((P.ovr-oppStr)/35,-.8,.9)+gauss(.5)+(tr.includes('lider')?.1:0)+(o.cs&&P.pos==='DEF'?.45:0)+(o.min<35?-.2:ROLE_RATING[P.pos])+ratingLift(P.age,P.pos);
  o.r=Math.round(clamp(r,4.5,10)*10)/10;return o;}
 // Assign goals in the same scorer order on both clients and in the live feed.
 function setGoalTimes(m,pname,code,year){
@@ -686,7 +690,7 @@ function pm(S,P,meS0,oppStr,oppName,meName,gf,gA,slot,comp,label,home,pen,rp,pla
  }
  if(o.min&&pen&&/— Finał$/.test(label))o.baseRating=o.r;
  applyRatingBonuses(S,P,o,gf,gA,comp,st);
- if(o.min>0){st.lift=ratingLift(P.age);st.m++;st.g+=o.g;st.a+=o.a;st.rs+=o.r;st.rn++;st.min+=o.min;if(o.cs)st.cs++;if(comp==='L'){st.lgG+=o.g;st.lgM++;}if(comp==='N'){st.ntG+=o.g;st.ntM++;}
+ if(o.min>0){st.lift=ratingLift(P.age,P.pos);st.m++;st.g+=o.g;st.a+=o.a;st.rs+=o.r;st.rn++;st.min+=o.min;if(o.cs)st.cs++;if(comp==='L'){st.lgG+=o.g;st.lgM++;}if(comp==='N'){st.ntG+=o.g;st.ntM++;}
   if(o.g>=3)S.hl.push(`🎩 Hat-trick! ${label}, przeciw ${oppName}`);else if(o.g===2&&comp!=='L')S.hl.push(`⚽⚽ Dublet: ${label}, przeciw ${oppName}`);}
  S.m.push({slot,comp,label,home,me:meName,opp:oppName,gf,ga:gA,pen:pen||null,...o});return o;}
 function rn2(n){return n===2?'Finał':n===4?'Półfinał':n===8?'Ćwierćfinał':n+'-finał'.replace(/^/,'');}
@@ -940,7 +944,7 @@ const SCOUT_GOALS={
  regular:{text:'Mecze z minimum 60 minutami',target:15,count:m=>Number(m.min>=60)},
  form:{text:'Mecze z oceną co najmniej 7,5',target:6,count:m=>Number(m.r>=7.5)},
  ATT:{text:'Strzelone gole',target:15,count:m=>m.g},
- MID:{text:'Asysty',target:11,count:m=>m.a},
+ MID:{text:'Asysty',target:14,count:m=>m.a},
  GK:{text:'Obronione strzały',target:85,count:m=>m.saves||0},
  DEF:{text:'Czyste konta przy min. 60 minutach',target:7,count:m=>Number(m.min>=60&&m.ga===0)}
 };
@@ -1002,7 +1006,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
   }
  }
  S.mates=S.hum[C.name]||[];
- S.role=roleOf(P,C);S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){G.assistantClub=G.cid;delete G.tipOn;}
+ S.role=promisedRole(G,C.id,P.age,roleOf(P,C));S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){G.assistantClub=G.cid;delete G.tipOn;}
  S.tip=G.assistantClub===G.cid;
  S.captain=G.captainClub===G.cid||room?.some(x=>x.club===C.name&&x.profile?.captain);
  if(G.nextHot){S.hot=clamp(S.hot*G.nextHot,.6,1.5);S.hl.push(G.nextHot>1?'🔥 Wchodzisz w sezon z pewnością siebie':'🥶 Słabszy start sezonu');G.nextHot=null;}
@@ -1221,7 +1225,7 @@ function resolvePlan(G,S,sum){
 const DEAL_AVG=7.3;
 // Every position has a season award of its own; the bar to beat is the same for the whole room.
 const SEASON_RACE={ATT:['Król strzelców','👟','gole'],MID:['Król asyst','🎯','asysty'],DEF:['Obrońca sezonu','🛡️','średnia ocen'],GK:['Złota Rękawica','🧤','czyste konta']};
-const RACE_BAR={MID:[20,7],DEF:[7.4,.25],GK:[14,6]};
+const RACE_BAR={MID:[26,9],DEF:[7.6,.25],GK:[14,6]};
 function seasonRace(G,S,L,goalBar){
  const pos=G.p.pos,rnd=seeded(['nagroda',G.wcode||G.p.name+'|'+(G.firstClub??''),S.year,L.id,pos].join('|')),[title,i,unit]=SEASON_RACE[pos];
  const own=S.m.filter(m=>m.comp==='L'&&m.min>0),decimals=pos==='DEF',step=decimals?.01:1,total=k=>own.reduce((n,m)=>n+(+m[k]||0),0);
@@ -1271,13 +1275,13 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  }else sum.ballon.deferred=true;
  // cechy
  P.traits=P.traits||[];const nt=[];const unlock=(id,ok)=>{if(ok&&!P.traits.includes(id)){P.traits.push(id);nt.push(id);}};
- unlock('snajper',st.g>=20);unlock('wizjoner',st.a>=16);unlock('zelazny',!S.inj&&st.lgM>=2*(L.sz-1)-3);unlock('derby',(st.dg||0)>=3);unlock('lider',P.age>=27&&avg>=7.8&&st.m>=20);unlock('wunder',P.age<=18&&P.ovr>=60);sum.newTraits=nt;
+ unlock('snajper',st.g>=20);unlock('wizjoner',st.a>=(P.pos==='MID'?20:16));unlock('zelazny',!S.inj&&st.lgM>=2*(L.sz-1)-3);unlock('derby',(st.dg||0)>=3);unlock('lider',P.age>=27&&avg>=7.8&&st.m>=20);unlock('wunder',P.age<=18&&P.ovr>=60);sum.newTraits=nt;
  sum.news=makeNews(G,sum);
  // punkty
  const m=L.m,lines=[],age=P.age;let tot=0;const ln=(t,v)=>{if(v!==0){lines.push([t,v]);tot+=v;}};
  ln('Bazowe punkty za sezon',5+Math.max(0,L.t-6));ln('Młody wiek — szybki rozwój',age<=18?8:age<=21?5:age<=24?3:age<=27?1:0);
  ln(`Gole (${st.g}) × poziom ligi`,Math.round(st.g*m*.54));
- ln(`Asysty (${st.a})`,Math.round(P.pos==='MID'?st.a*m*.47:st.a*.4*m*.6));
+ ln(`Asysty (${st.a})`,Math.round(P.pos==='MID'?st.a*m*.36:st.a*.4*m*.6));
  if(P.pos==='GK'){
   ln(`Obrony (${st.saves||0})`,Math.round((st.saves||0)*m/22));
   ln(`Czyste konta (${st.cs})`,Math.round(st.cs*.5*m));
@@ -1288,7 +1292,8 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  ln(`Średnia ocena ${avg.toFixed(2)}`,st.rn?clamp(Math.round((plain-ROLE_RATING[P.pos]/2-6.5)*5),-3,8):0);
  if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);if(G.origin?.id==='pozny'&&age<=26)ln('Późny debiut: głód piłki',8);if(S.pressPts)ln('Szatnia po konferencji',S.pressPts);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
- if(age>=31){const f=age>=38?.15:age>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
+ if(age>=31){const f=age>=38?.15:age>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}
+ if(earlyBloom(G)){const old=tot;tot=Math.round(tot*.3);lines.push(['Wielki talent: po 23. urodzinach wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
  const services=activeServices(G);
  for(const x of services)ln(x.name,Math.min(50-tot,trainingPoints(x,st,plain)));
  sum.pts={tot,lines};
@@ -1692,6 +1697,7 @@ function genOffers(G){
   if(clubs.length)special(clubs[G.year%clubs.length],'fortune',2);
  }
  if(P.age>=33)special(rootsClub(G),'roots',1);
+ for(const o of list)o.role=promisedRole(G,o.cid,P.age+1,o.role);
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
  return contractTerms(G,open.length?open:list);
@@ -1990,7 +1996,7 @@ function capsuleResult(G){
 // ===== OSTATNI TANIEC =====
 // The career normally ends at 45. This is one extra season with a single goal.
 const DANCE_AGE=45;
-const DANCE_NUMBERS={ATT:[15,'g','Strzel 15 goli'],MID:[11,'a','Zalicz 11 asyst'],DEF:[9,'cs','Zachowaj 9 czystych kont'],GK:[11,'cs','Zachowaj 11 czystych kont']};
+const DANCE_NUMBERS={ATT:[15,'g','Strzel 15 goli'],MID:[14,'a','Zalicz 14 asyst'],DEF:[9,'cs','Zachowaj 9 czystych kont'],GK:[11,'cs','Zachowaj 11 czystych kont']};
 const DANCES={
  title:{icon:'🏆',name:'Mistrz na pożegnanie',text:()=>'Zdobądź mistrzostwo ligi',done:S=>S.pos===1},
  cup:{icon:'🥇',name:'Ostatni puchar',text:()=>'Wygraj krajowy lub europejski puchar',done:S=>!!(S.cup?.won||S.eu?.won)},
@@ -2463,8 +2469,10 @@ function settleHome(G,S,sum){
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
 // Strikers have better numbers, so the numbers of other positions weigh more.
 // Goals and assists already lift the rating, so for these positions it starts to count later.
-const FORM_FLOOR={ATT:6.8,MID:6.76,DEF:6.4,GK:6.4};
+const FORM_FLOOR={ATT:6.66,MID:6.76,DEF:6.46,GK:6.4};
 const FORM_RATING=45,FORM_IMPACT=1.1,FORM_POSITION={ATT:1,MID:1.28,DEF:1.29,GK:1.19};
+// The way to 92 is open for a good player, so most good careers end at 92 or 93. Every level above is rare.
+const superSeason=ovr=>ovr<91?72:ovr<92?96:130;
 const SUPER_SEASON=100,HISTORIC_SEASON=138,WEAK_SEASON=45,ELITE_OVR=95,UPGRADE_FROM=80;
 const PRIME_PATHS={
  hunter:{icon:'🎯',name:'Łowca rekordów',text:'Twoje liczby na boisku mocniej przybliżają Cię do super sezonu.'},
@@ -2494,11 +2502,11 @@ function formRows(P,L,st,avg,S,sum){
 }
 function settleForm(G,S,sum,L){
  const P=G.p,form=formRows(P,L,S.st,sum.avg,S,sum),v=form.total,before=P.ovr;
- form.kind=v>=HISTORIC_SEASON?'historic':v>=SUPER_SEASON?'super':v<WEAK_SEASON?'weak':'normal';
- const great=v>=SUPER_SEASON;
+ form.kind=v>=HISTORIC_SEASON?'historic':v>=Math.min(SUPER_SEASON,superSeason(before))?'super':v<WEAK_SEASON?'weak':'normal';
+ const great=v>=(earlyBloom(G)?HISTORIC_SEASON:superSeason(before));
  let change=0;
  if(before>=UPGRADE_FROM){
-  if(great)change=before>=ELITE_OVR?Number(v>=HISTORIC_SEASON):v>=HISTORIC_SEASON?2:1;
+  if(great)change=before>=ELITE_OVR?Number(v>=HISTORIC_SEASON):v>=HISTORIC_SEASON&&before<91?2:1;
   // A lost level: a weak season, or the years passing after 33. A serious injury is forgiven.
   else if(P.boost>0&&!S.inj?.sv&&(P.age>33||form.kind==='weak'&&primePath(P)!=='iron'))change=-1;
  }else if(great){
@@ -2523,7 +2531,7 @@ function clubRecord(G,C=G.clubs[G.cid],pos=G.p.pos){
  const [low,span]=RECORD_RANGE[pos];
  return {v:Math.round(low+r()*span),name:one(pool.f)+' '+one(pool.l),y:1958+Math.floor(r()*55),key};
 }
-const RECORD_RANGE={ATT:[27,10],MID:[20,6],DEF:[13,5],GK:[14,5]};
+const RECORD_RANGE={ATT:[27,10],MID:[26,8],DEF:[13,5],GK:[14,5]};
 function settleRecord(G,S,sum){
  if(!inPeak(G.p))return;
  const C=G.clubs[S.club],old=clubRecord(G,C),value=S.st[old.key]||0;
@@ -2550,7 +2558,7 @@ const ORIGINS={
  bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},goal:()=>'Kup rodzicom dom za 4 mln €',
   step:G=>[Math.max(0,G.p.money),HOUSE_PRICE],unit:'money',buy:true,prize:'Dom dla rodziców',won:'Mama płacze w kuchni, tata sprawdza kaloryfery. Udało się.',events:['orgShoes','orgLetter']},
  legenda:{name:'Dziecko legendy',text:'Nazwisko otwiera Ci drzwi, ale każdy trener zaczyna od słów: „Znałem Twojego tatę”.',skills:{key:4,sta:-4},fans:3000,
-  goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:190,MID:150,DEF:130,GK:130},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
+  goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:190,MID:195,DEF:130,GK:130},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
  odrzut:{name:'Odrzucony talent',text:G=>'Klub '+G.origin.club+' nie zostawił Cię w akademii. Trener powiedział: „Za mały, za wolny, za cichy”.',skills:{spd:4,dri:3,phy:-4},goal:G=>'Zagraj sezon w lepszym klubie niż '+G.origin.club,
   step:(G,S)=>{const c=G.clubs.find(x=>x.name===G.origin.club);return [Number(!!S&&!!c&&S.st.m>=15&&G.clubs[S.club].s0>c.s0),1];},prize:'Kto tu jest za mały',won:'Dawny trener ogląda Cię w telewizji. Syn pyta go, czy zna tego piłkarza.',events:['orgShirt','orgCoach']},
  pozny:{name:'Późny debiut',text:'Do dwudziestki pracowałeś w magazynie i kopałeś piłkę po zmianie. Dopiero teraz ktoś Cię zauważył.',skills:{sho:4,pas:4,dri:3,def:4,spd:3,phy:8,sta:7},age:20,goal:()=>'Zagraj w reprezentacji Polski',
@@ -2560,8 +2568,20 @@ const ORIGINS={
  brat:{name:'Brat rywalem',text:G=>'Od dziecka gracie przeciwko sobie. '+G.rival.name+' też podpisał dziś pierwszy kontrakt, tylko w innym klubie.',skills:{pas:3,def:2,sho:-2},goal:()=>'Miej lepszy sezon od brata 10 razy',
   step:G=>[G.rival?.w||0,10],prize:'Król rodzinnego stołu',won:'Na święta brat oddaje Ci miejsce u szczytu stołu. I ostatniego pieroga.',events:['orgDinner','orgSwap']},
  podworko:{name:'Król podwórka',text:'Żadnych szkółek. Uczyłeś się między trzepakiem a garażami, gdzie piłka wraca z każdej strony.',skills:{dri:7,sho:2,sta:-5,def:-3},goal:()=>'Zagraj 25 meczów na ocenę 8,5 lub wyższą',
-  step:G=>[G.origin.n||0,25],prize:'Z trzepaka na salony',won:'Pod blokiem dzieciaki kłócą się, kto dziś będzie Tobą.',events:['orgWall','orgCourt']}
+  step:G=>[G.origin.n||0,25],prize:'Z trzepaka na salony',won:'Pod blokiem dzieciaki kłócą się, kto dziś będzie Tobą.',events:['orgWall','orgCourt']},
+ talent:{name:'Wielki talent',text:'Masz szesnaście lat i grasz jak dorosły. Pod blokiem stoją skauci trzech najlepszych klubów świata i żaden nie chce odjechać pierwszy.',skills:{},fans:20000,level:{ATT:68,MID:67,DEF:66,GK:67},
+  goal:()=>'Wygraj Złotą Piłkę przed 23. urodzinami',step:G=>[Number(G.cab.some(c=>c.t==='ZŁOTA PIŁKA'&&G.p.age-(G.year-c.y)<=22)),1],late:G=>G.p.age>22,
+  prize:'Złoty nastolatek',won:'Dziennikarze szukają, kto dokonał tego w młodszym wieku. Lista jest bardzo krótka.',events:['orgHype','orgSchool']}
 };
+// The talent starts far ahead of others of the same age, so the later growth is slower: 30% of the points, and only a historic season lifts the rating.
+const earlyBloom=G=>G.origin?.id==='talent'&&G.p.age>=23;
+const TALENT_PAY=.15;
+// The three strongest clubs in the world want the talent before the first match.
+const talentBids=G=>(G.origin?.bids||[]).map(cid=>{const o={cid,k:TALENT_PAY,yrs:3};o.sal=offerSalary(G,o);return o;});
+function signTalent(G,i){
+ const o=talentBids(G)[i];if(!o||G.hist.length||G.phase!=='hub')return false;
+ G.cid=o.cid;G.cy=o.yrs;G.pay={cid:o.cid,k:o.k};G.origin.promise={cid:o.cid,to:18};delete G.origin.bids;return true;
+}
 const originOf=G=>ORIGINS[G.origin?.id]||null;
 const originText=(G,k='text')=>{const v=originOf(G)?.[k];return typeof v==='function'?v(G):v;};
 // The words follow the position: a goalkeeper has reflexes, not shooting.
@@ -2574,6 +2594,10 @@ function startOrigin(G,id=pick(Object.keys(ORIGINS))){
  const o=ORIGINS[id],p=G.p;G.origin={id,seen:[]};
  for(const [k,,v] of originSkills(G))p.sk[k]=clamp(p.sk[k]+v,20,99);
  p.ovr=ovrOf(p.sk,p.pos);p.peak=p.ovr;p.fans=(p.fans||0)+(o.fans||0);if(o.age)p.age=o.age;if(o.max)G.origin.max=o.max[p.pos];
+ if(o.level){
+  G.origin.from=p.ovr;while(p.ovr<o.level[p.pos])autoAlloc(p,2);p.peak=p.ovr;
+  G.origin.bids=G.clubs.filter(c=>c.lg!=='u17'&&c.lg!=='sa').sort((a,b)=>b.s0-a.s0).slice(0,3).map(c=>c.id);
+ }
  if(id==='odrzut')G.origin.club=pick(ACAD.filter(n=>{const c=G.clubs.find(x=>x.name===n);return c&&c.id!==G.cid;}));
  if(id==='brat'){const r=rivalInit(G),words=p.name.trim().split(/\s+/);r.name=pick(NM.PL.f.filter(n=>n!==words[0]))+(words.length>1?' '+words.at(-1):'');r.brother=true;}
  return true;
@@ -2612,6 +2636,8 @@ for(const [id,t,x,...o] of [
  ['orgScar','🩹 Blizna na okładce','Magazyn chce zrobić okładkę z Twoją blizną i jednym słowem: „Wrócił”.',['Zgadzam się',G=>{const n=orgFans(G,.08,2500);return org(G,'Okładka wisi w szpitalach w całym kraju. Fani: +'+n+'.');}],['Wolę trening niż sesję',G=>{G.nextHot=1.07;return org(G,'Kolano trzyma, głowa też. Lepsza forma na start.');}]],
  ['orgDinner','🥟 Niedzielny obiad','Brat przychodzi na obiad w koszulce swojego klubu. Mama mówi, że nie chce słyszeć o piłce.',['Wychodzimy na podwórko',G=>{G.pend.pts+=4;return org(G,'Jeden na jednego do zmroku, zupa zdążyła wystygnąć: +4 punkty.');}],['Wrzucam zdjęcie z podpisem „goście”',G=>{const n=orgFans(G,.06,400);return org(G,'Komentarze kibiców obu klubów są lepsze niż mecz. Fani: +'+n+'.');}]],
  ['orgSwap','👬 Zamiana koszulek','Fundacja proponuje mecz, w którym Ty i brat gracie po dwóch stronach. Zapowiada się pełny stadion.',['Gramy na poważnie',G=>{G.nextHot=1.07;return org(G,'Nikt nie odpuścił nawet w rozgrzewce. Lepsza forma na start.');}],['Zakładam jego koszulkę',G=>{const n=orgFans(G,.08,2500);return org(G,'Zdjęcie roku. Fani: +'+n+'.');}]],
+ ['orgHype','📺 „Następca wszystkich”','Telewizja porównuje Cię już z trzema legendami naraz. Masz osiemnaście lat i nieodrobioną matematykę.',['Wyłączam telewizor i trenuję',G=>{G.pend.pts+=4;return org(G,'W ciszy lepiej słychać piłkę: +4 punkty.');}],['Idę do studia i żartuję',G=>{const n=orgFans(G,.07,2500);return org(G,'„Legendy miały gorsze oceny z matmy”. Fani: +'+n+'.');}]],
+ ['orgSchool','🏫 Szkoła Twojego imienia','Dawna podstawówka chce nazwać salę gimnastyczną Twoim nazwiskiem. Dzieci pytają, czy przyjedziesz.',['Przyjeżdżam na otwarcie',G=>{const n=orgFans(G,.08,2500);return org(G,'Grasz mecz z całą czwartą klasą i przegrywasz. Fani: +'+n+'.');}],['Funduję nowe boisko (−50 tys. €)',G=>{G.p.money=Math.max(0,G.p.money-50000);G.pend.pts+=5;return org(G,'Po otwarciu zostajesz jeszcze godzinę i kopiesz jak dawniej: +5 punktów.');}]],
  ['orgWall','🧱 Ściana za garażami','Spółdzielnia chce zamalować ścianę, na której uczyłeś się strzelać.',['Ostatni trening przy ścianie',G=>{G.pend.pts+=4;return org(G,'Pamiętasz każdą cegłę: +4 punkty.');}],['Zamawiam mural',G=>{const n=orgFans(G,.06,400);return org(G,'Teraz ściana ma bramkę i Twoją ksywkę. Fani: +'+n+'.');}]],
  ['orgCourt','⛹️ Turniej między blokami','Dzieciaki spod Twojego bloku robią turniej. Główna nagroda: podanie od Ciebie.',['Gram z każdym',G=>{const n=orgFans(G,.08,2500);return org(G,'Wracasz z obtartym łokciem i setką zdjęć. Fani: +'+n+'.');}],['Podpatruję ich triki',G=>{G.pend.pts+=4;return org(G,'Jedenastolatek zakłada Ci siatkę. Uczysz się tego ruchu: +4 punkty.');}]]
 ])EV[id]={w:0,own:true,cond:()=>false,t,x,o};
@@ -2647,10 +2673,10 @@ function rivalSeason(G,sum){const R=G.rival,P=G.p;if(!R)return;const a=R.age;
  const d=(a<=18?rint(3,6):a<=21?rint(2,5):a<=25?rint(0,4):a<=29?rint(-1,2):a<=32?-rint(0,2):-rint(1,3))+(a<=24?R.tal:0);
  const o0=R.ovr;R.ovr=clamp(R.ovr+d,30,93);R.peak=Math.max(R.peak,R.ovr);
  let C=G.clubs.find(c=>c.name===R.club);if(!C){C=rivalPickClub(G,R.ovr,'');R.club=C.name;}const L=LGBY[C.lg],mt=Math.round(2*(L.sz-1)*(.65+rand()*.3));
- const q=clamp(R.ovr/Math.max(30,C.s0),.6,1.7),gr={ATT:.36,MID:.15,DEF:.04}[R.pos],ar={ATT:.18,MID:.3,DEF:.08}[R.pos];
+ const q=clamp(R.ovr/Math.max(30,C.s0),.6,1.7),gr={ATT:.36,MID:.15,DEF:.04}[R.pos],ar={ATT:.18,MID:.39,DEF:.08}[R.pos];
  const g=Math.max(0,Math.round(mt*gr*q*(.7+rand()*.6))),as=Math.max(0,Math.round(mt*ar*q*(.7+rand()*.6)));R.g+=g;R.a+=as;
  const won=C.newPos===1;if(won)R.titles++;
- const my=(P.pos==='ATT'?sum.st.g*2+sum.st.a:goalWorth(P.pos,sum.st)*2.4)+P.ovr*.8+(sum.pos===1?6:0),his=g*2+as+R.ovr*.8+(won?6:0),beat=my>=his;if(beat)R.w++;else R.l++;
+ const my=(P.pos==='ATT'?sum.st.g*2+sum.st.a:goalWorth(P.pos,sum.st)*2.4)+P.ovr*.8+(sum.pos===1?6:0),his=g*2+as*(R.pos==='MID'?.77:1)+R.ovr*.8+(won?6:0),beat=my>=his;if(beat)R.w++;else R.l++;
  const club0=R.club;let moved=null;
  if(R.ovr>C.s0+4||R.club===G.clubs[G.cid].name){const nc=rivalPickClub(G,R.ovr+1,R.club);if(nc&&(nc.s0>C.s0-1||R.club===G.clubs[G.cid].name)){R.club=nc.name;moved='up';}}
  else if(R.ovr<C.s0-7){const nc=rivalPickClub(G,R.ovr,R.club);if(nc){R.club=nc.name;moved='down';}}

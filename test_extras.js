@@ -217,8 +217,13 @@ for(const town of ['Trzcianka','Poznań']){
  for(const k in g.p.sk)g.p.sk[k]=90;
  const base=ovrOf(g.p.sk,'ATT');
  let s=settle({},36,7.9,1);assert.ok(s.form.total>=100&&s.form.change>0&&g.p.ovr===base+s.form.change);
- // A good season of a striker with a title is still not a super season.
- assert.equal(settle({},30,7.6,1).form.change,0);
+ // A good season with a title helps on the way to 92. Higher up only a great one counts, and nobody jumps by two there.
+ {const up=(boost,...x)=>settle({p:{boost}},...x).form.change,to=n=>n-base;assert.ok(base<=91);
+  assert.equal(up(to(90),30,7.6,1)>0,true);assert.equal(up(to(92),30,7.6,1),0);assert.equal(up(to(93),36,7.9,1),0);assert.equal(up(to(92),60,8.6,1),1);
+  assert.ok(superSeason(90)<superSeason(91)&&superSeason(91)<superSeason(92)&&superSeason(92)<HISTORIC_SEASON);}
+ // Midfielders assist more, but the season is worth as much as before. A better mark of a defender does not count in comparisons.
+ assert.ok(Math.abs(seasonImpact('MID',{g:5,a:23})-(5+17.7*1.1))<.3);
+ {const v=ratingLift(30,'DEF')-ratingLift(30,'ATT');assert.ok(v>.2&&Math.abs(plainAvg({rn:1,rs:7+ratingLift(30,'DEF'),lift:ratingLift(30,'DEF')})-7)<1e-9);}
  assert.equal(settle({},10,6.8).form.change,0);
  assert.equal(settle({p:{boost:3}},4,6.5).form.change,-1);assert.equal(g.p.boost,2);
  assert.equal(settle({p:{boost:3,age:30,path:'iron'}},4,6.5).form.change,0);

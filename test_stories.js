@@ -12,7 +12,7 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  // Every story fits every position and says something at every moment.
  run(`for(const id of Object.keys(ORIGINS))for(const pos of ['GK','DEF','MID','ATT']){
   start(pos,id);const texts=[originText(G),originText(G,'goal'),originCard(),originWindow({origin:true})].join(' ');assert.ok(!/undefined|NaN|null/.test(texts),id+pos+texts);
-  assert.ok(originSkills(G).length>=2);const [n,max]=originStep(G,null);assert.ok(n>=0&&max>0&&n<max);assert.ok(!startOrigin(G,id));
+  assert.ok(originSkills(G).length>=2||ORIGINS[id].level);const [n,max]=originStep(G,null);assert.ok(n>=0&&max>0&&n<max);assert.ok(!startOrigin(G,id));
   for(const e of ORIGINS[id].events)for(const [,f] of EV[e].o){G.pend={pts:0};assert.match(f(G),/\\S/);}
  }`);
  // Its events never reach a player without that story.
@@ -21,6 +21,20 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  run(`start('ATT','kontuzja');G.p.cs.m=399;var s=season();while(!s.st.m){next();s=season();}`);
  assert.equal(run('s.origin.prize'),'Czterysta razy na przekór');assert.equal(run("G.cab.filter(c=>c.t.startsWith('Moja historia')).length"),1);assert.equal(run('seasonCard(G.hist.length-1).kind'),'story');
  assert.ok(run('trophyArt("Moja historia · x","📖")').includes('HISTORIA'));run('next();s=season()');assert.equal(run('s.origin'),undefined);
+ // The great talent: far ahead at sixteen, three giants before the first match, a sure place until eighteen and slower growth from twenty-three.
+ run(`for(const pos of ['GK','DEF','MID','ATT']){start(pos,'talent');
+  assert.equal(G.p.ovr,ORIGINS.talent.level[pos]);assert.ok(G.origin.from<=42&&G.p.peak===G.p.ovr);assert.equal(G.origin.bids.length,3);
+  const best=Math.min(...G.origin.bids.map(id=>G.clubs[id].s0));assert.ok(G.clubs.every(c=>c.s0<=best||G.origin.bids.includes(c.id)||/u17|sa/.test(c.lg)));
+  UI.screen='game';UI.tab='game';assert.equal((overlay().match(/data-a=talent/g)||[]).length,3);assert.ok(!/undefined|NaN/.test(overlay()));
+  save();G=loadN(1);assert.match(overlay(),/data-a=talent/);const want=G.origin.bids[1];act('talent',{i:'9'});assert.ok(G.origin.bids);act('talent',{i:'1'});
+  assert.equal(G.cid,want);assert.ok(!G.origin.bids&&G.cy===3&&!overlay().includes('data-a=talent'));UI.celeb=[];act('talent',{i:'0'});assert.equal(G.cid,want);
+  G.S=runSeason(G);assert.equal(G.S.role,'podstawowy');finishFlow(G);G.ev=[];const paid=payRate(G);assert.equal(paid,TALENT_PAY);assert.equal(genOffers(G).find(o=>o.stay).role,'podstawowy');
+  assert.equal(promisedRole(G,want,19,'rezerwa'),'rezerwa');assert.equal(promisedRole(G,want+1,17,'rezerwa'),'rezerwa');assert.equal(promisedRole(G,want,17,'gwiazda'),'gwiazda');}`);
+ run(`start('ATT','talent');signTalent(G,0);G.p.age=22;s=season();assert.ok(!s.pts.lines.some(l=>l[0].startsWith('Wielki talent')));next();s=season();assert.ok(s.pts.lines.some(l=>l[0].startsWith('Wielki talent')&&l[1]<0));assert.match(originCard(),/nie udało/)`);
+ for(const [age,won] of [[22,true],[23,false]]){
+  run(`revealRender=revealTimer=()=>{};start('ATT','talent');signTalent(G,0);G.p.age=${age};G.S=runSeason(G);G.phase='summary';s=finishFlow(G,true);delete s.decade;s.ballon.base=[{name:'Jan Nowak',you:true,score:200,club:'A'},{name:'B',score:1,club:'B'}];UI.celeb=[];ballonFinal(s);RV.bronze=null;RV.on=false;publishBallon(s)`);
+  assert.equal(run('G.p.balls>0'),true);assert.equal(run('!!G.origin.won'),won);assert.equal(run('UI.celeb.some(c=>/CEL ŻYCIA/.test(c.t||""))'),won);assert.equal(run("G.cab.filter(c=>c.t.startsWith('Moja historia')).length"),Number(won));
+ }
  // The house is a decision, not an accident.
  run(`start('MID','bieda');G.p.money=5e6;s=season();G.phase='events';UI.celeb=[]`);assert.equal(run('G.ev[0]'),'orgHouse');const before=run('G.p.money');run("act('evo',{i:0})");
  assert.equal(before-run('G.p.money'),4e6);assert.ok(run('G.origin.won&&!G.eventWon&&UI.celeb.length===1'));
@@ -63,5 +77,5 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  assert.equal(run("festPress({sad:true,p:{name:'Ola',pos:'ATT',fest:{m:['robot','robot','robot']}},h:{g:3,club:'A',year:2030}})"),null);
  run("G.p.pos='ATT';G.fest={m:['flip','heart','bow'],n:''};UI.celeb=[{pressEnd:{done:'win',tones:['calm','calm'],texts:['a','b'],fans:1,pts:0,score:'1:0',club:'Real Madrid',fest:myFest()}}]");assert.ok(run('overlay()').includes('festStrip'));
  assert.ok(!/undefined/.test(run('festCard()')));
- console.log('Stories: 7 beginnings, goals, room rules, press conference and celebration OK');
+ console.log('Stories: 8 beginnings, goals, room rules, press conference and celebration OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
