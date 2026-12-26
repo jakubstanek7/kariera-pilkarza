@@ -1117,6 +1117,7 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .ownCard{border-color:#7a6130}.ownError:empty{display:none}
 .rankTime{margin:8px 0 10px}.weekLast{line-height:1.6}.weekLast b{display:block}.weekPrize{border-color:#19c2ff;background:linear-gradient(135deg,#0d3a66,#0c1929)}
 .ownMoney p:not(.mut){display:flex;justify-content:space-between;gap:10px;margin:6px 0}.ownMoney .ownNet{border-top:1px solid var(--ln);padding-top:8px;font-weight:800}
+.galaResults .voteWhy{margin-top:8px}.galaResults .voteWhy p{display:flex;justify-content:space-between;gap:10px;margin:5px 0}.galaResults>p{margin:8px 0}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -1221,15 +1222,39 @@ const FAN_WORK={ATT:[4,2],MID:[4,2],DEF:[5,9],GK:[4,9]};
 // What a normal season of a world-class player looks like: [points for numbers, spread, average mark, spread].
 const BALLON_TYPE={ATT:[25.5,8,7.21,.32],MID:[25,7,7.09,.22],DEF:[24,7,6.92,.17],GK:[27,6.1,6.98,.15]};
 // Small corrections that keep the chance of a Golden Ball close in all positions.
-const BALLON_EDGE={ATT:0,MID:.3,DEF:.1,GK:-.3};
+const BALLON_EDGE={ATT:0,MID:.4,DEF:-.1,GK:-.4};
 // Voters like goals: among the rivals attackers win most often.
-const RIVAL_EDGE={ATT:.2,MID:-1.4,DEF:-4.2,GK:-4.5};
-const BALLON_MINUTES=1800;
+const RIVAL_EDGE={ATT:-.4,MID:-2,DEF:-4.8,GK:-5.1};
+const BALLON_MINUTES=1800,BALLON_NOMINEES=10;
+// Numbers needed to win. A season far above the usual one is always nominated, also in a weaker league or below 86.
+const ballonNumbers=pos=>Math.round(BALLON_TYPE[pos][0]*.9),greatNumbers=pos=>BALLON_TYPE[pos][0]+1.5*BALLON_TYPE[pos][1];
+const leagueVotes=tier=>tier>=10?0:tier>=9?1.5:tier>=8?4:4+(8-tier)*3.5;
+const voteTier=L=>L.id==='sa'?7.7:L.t;
 // The same rules for you, for your friends and for every rival: numbers first, then trophies and marks.
 function ballonVote(pos,ovr,impact,avg,o){
+ return voteRows(pos,ovr,impact,avg,o).reduce((n,[,v])=>n+v,0);
+}
+function voteRows(pos,ovr,impact,avg,o){
  const [mean,sd,mark,spread]=BALLON_TYPE[pos];
- return 92+2.6*clamp((impact-mean)/sd,-2.5,4.5)+.8*clamp((avg-mark)/spread,-2,2.5)+(ovr-90)*.3+
-  (o.cl?3.5:o.clF?1.2:0)+(o.league?2:0)+(o.nt?3:0)-(o.place>8?2:o.place>4?1:0)-Math.max(0,10-o.tier)*3.5;
+ return [['Na start',92],['Liczby z sezonu',2.6*clamp((impact-mean)/sd,-2.5,4.5)],['Średnia ocen',.8*clamp((avg-mark)/spread,-2,2.5)],['OVR',(ovr-90)*.3],
+  [o.cl?'Liga Mistrzów':'Finał Ligi Mistrzów',o.cl?3.5:o.clF?1.2:0],['Mistrzostwo kraju',o.league?2:0],['Złoto z kadrą',o.nt?3:0],['Miejsce klubu w lidze',-(o.place>8?2:o.place>4?1:0)],['Słabsza liga',-leagueVotes(o.tier)]];
+}
+// Voters remember who keeps waiting for the first or the next one, and who has a whole shelf of them.
+function voteMemory(G){
+ const last=Math.max(0,...G.cab.filter(c=>c.t==='ZŁOTA PIŁKA').map(c=>c.y)),waiting=(G.goldTry||[]).filter(y=>y>last&&y<G.year).length;
+ return [['Długo czekasz na Złotą Piłkę',Math.min(2.1,.35*waiting)],['Masz już dużo Złotych Piłek',-Math.min(2.5,.6*Math.max(0,G.p.balls-2))]];
+}
+// Everything that made the player's own score, so the game can show it.
+function myVotes(G,S,impact,plain,won,rivals){
+ const P=G.p,able=won.tier>=9&&S.st.min>=BALLON_MINUTES&&impact>=ballonNumbers(P.pos),// A rating below 90 costs the player only half as much as it costs the rivals.
+  rows=[...voteRows(P.pos,P.ovr,impact,plain,won).map(([t,v])=>[t,t==='OVR'&&v<0?v/2:v]),...voteMemory(G),['Głosy dziennikarzy',BALLON_EDGE[P.pos]+gauss(.25)]];
+ const sorted=rivals.map(c=>c.score).sort((a,b)=>b-a),sum=()=>rows.reduce((n,[,v])=>n+v,0),lacks=[];
+ if(P.ovr<BALLON_MIN_OVR)lacks.push(BALLON_MIN_OVR+' OVR');if(won.tier<9)lacks.push('mocniejszej ligi');if(S.st.min<BALLON_MINUTES)lacks.push(BALLON_MINUTES+' minut');if(impact<ballonNumbers(P.pos))lacks.push('lepszych liczb');
+ const capped=ballonScore(sum(),P.ovr,sorted[0],able);if(capped<sum()-.02)rows.push(['Bez szans na wygraną',capped-sum()]);
+ const floor=(sorted[BALLON_NOMINEES-3]??0)+.05;
+ if(won.tier>=7.7&&S.st.min>=1500&&impact>=greatNumbers(P.pos)&&sum()<floor)rows.push(['Wielki sezon: pewna nominacja',floor-sum()]);
+ if(able&&P.ovr>=BALLON_MIN_OVR)G.goldTry=[...new Set([...(G.goldTry||[]),S.year])].slice(-30);
+ return {score:Math.round(100*sum())/100,rows:rows.filter(([,v])=>Math.abs(v)>=.05).map(([t,v])=>[t,Math.round(v*10)/10]),lacks};
 }
 function ballonScore(score,ovr,best,eligible){
  return Math.round(100*((ovr<BALLON_MIN_OVR||!eligible)?Math.min(best-.1,score):score))/100;
@@ -1243,7 +1268,7 @@ function ballonRivals(G,S,race){
  // Somebody is always the best in the world, also when a golden generation retires.
  const list=[...people.values()],lift=Math.max(0,91-Math.max(...list.map(x=>x.ovr)));
  return list.map(s=>{
-  const c=G.clubs.find(x=>x.name===s.club),[mean,sd,mark,spread]=BALLON_TYPE[s.pos],ovr=s.ovr+lift,place=c?.newPos||9,tier=c?LGBY[c.lg].t:7;
+  const c=G.clubs.find(x=>x.name===s.club),[mean,sd,mark,spread]=BALLON_TYPE[s.pos],ovr=s.ovr+lift,place=c?.newPos||9,tier=c?voteTier(LGBY[c.lg]):7;
   const o={cl:c?.id===cup.cl,clF:(cup.clF||[]).includes(c?.id),league:place===1,nt:!!s.nat&&s.nat===nt.w,place,tier};
   wr('b'+G.year+s.name);
   const form=clamp(gauss(.8)+(ovr-89)*.14+(place===1?.35:place>6?-.35:0),-2,3.2),points=Math.max(6,mean+form*sd),st={g:0,a:0,cs:0,saves:0};
@@ -2392,23 +2417,22 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if(st.lgM>=12&&sc>rint(80,90)){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'💫',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'💫'});ap+=3;}
  // Złota Piłka
  const cands=ballonRivals(G,S,sum.race);
- const bestRival=cands.reduce((a,b)=>a.score>b.score?a:b);
  const impact=seasonImpact(P.pos,st);
  const contender=L.t>=9&&st.min>=1800&&impact>=22;
  const exceptional=contender&&impact>=36;
  sum.elite=Boolean(exceptional&&P.ovr>=BALLON_MIN_OVR&&(impact>=43||S.pos===1||S.eu?.won||S.nt?.won));
 
- const won={cl:S.eu?.code==='CL'&&S.eu.won,clF:S.eu?.code==='CL'&&S.eu.out==='Finał',league:S.pos===1&&L.t>=9,nt:!!S.nt?.won,place:S.pos,tier:L.id==='sa'?8:L.t};
- const ps=ballonScore(ballonVote(P.pos,P.ovr,impact,plain,won)+BALLON_EDGE[P.pos]+gauss(.25),P.ovr,bestRival.score,L.t>=9&&st.min>=BALLON_MINUTES&&impact>=BALLON_TYPE[P.pos][0]);
+ const won={cl:S.eu?.code==='CL'&&S.eu.won,clF:S.eu?.code==='CL'&&S.eu.out==='Finał',league:S.pos===1&&L.t>=9,nt:!!S.nt?.won,place:S.pos,tier:voteTier(L)};
+ const votes=myVotes(G,S,impact,plain,won,cands),ps=votes.score;
  G.lastN=voteNumbers(st,avg,won);cands.push({name:P.name,club:C.name,pos:P.pos,n:G.lastN,score:ps,you:true});
  (G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,pos:f.pos,n:cleanVote(f.n),score:f.bscore,fr:true}));sum.bscore=ps;G.lastB=ps;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);
  const rk=cands.findIndex(c=>c.you)+1,voters=cands.filter(c=>!c.fr),mine=voters.findIndex(c=>c.you);
  // Only the leaders and you are saved; `skip` remembers how many places lie between them.
- sum.ballon={rank:rk,top:cands.slice(0,10).map(voteRow),won:rk===1,base:voters.filter((c,i)=>i<15||c.you).map(c=>({...voteRow(c),score:Math.round(c.score*100)/100,...(c.you&&mine>15?{skip:mine-15}:{})}))};
+ sum.ballon={mine:votes,need:[0,4,9].map(i=>cands[i]?.score??0),rank:rk,top:cands.slice(0,10).map(voteRow),won:rk===1,base:voters.filter((c,i)=>i<15||c.you).map(c=>({...voteRow(c),score:Math.round(c.score*100)/100,...(c.you&&mine>15?{skip:mine-15}:{})}))};
  if(sum.ballon.won)ap+=6;
  if(!deferBallon){
  G.rank=sum.ballon.top;
- if(sum.ballon.won){sum.aw.push({t:'ZŁOTA PIŁKA',i:'🌟',big:true,gold:true});G.cab.push({y:S.year,t:'ZŁOTA PIŁKA',i:'🌟'});P.balls++;}else if(rk<=3&&P.ovr>=75){sum.aw.push({t:`Złota Piłka — miejsce ${rk}.`,i:'🎖️',big:false});}
+ if(sum.ballon.won){sum.aw.push({t:'ZŁOTA PIŁKA',i:'🌟',big:true,gold:true});G.cab.push({y:S.year,t:'ZŁOTA PIŁKA',i:'🌟'});P.balls++;}else if(rk<=BALLON_NOMINEES){sum.aw.push({t:`Złota Piłka — miejsce ${rk}.`,i:'🎖️',big:false});}
  }else sum.ballon.deferred=true;
  // cechy
  P.traits=P.traits||[];const nt=[];const unlock=(id,ok)=>{if(ok&&!P.traits.includes(id)){P.traits.push(id);nt.push(id);}};
@@ -5342,9 +5366,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${announced&&s.ballon.won?`<section class="card album"><h3>🌟 Złota Piłka jest Twoja</h3>${goldPhoto(G.goldShots?.find(x=>x.y===s.y)||{y:s.y,club:s.club},-1.5)}</section>`:''}
  ${s.triple?`<section class="card album"><h3>👑 Złota strona w albumie</h3>${triplePage(s.triple,1)}</section>`:''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
- ${s.ballon.pending?ballonCard():announced&&goldGala(s.ballon)?`<section class="card galaResults">
- <h3>Plebiscyt Złotej Piłki</h3>
- ${s.ballon.top.slice(0,5).map((c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small>${voteStats(c)}</div>${c.you?'<b>Ty</b>':c.fr?'<b>Z pokoju</b>':''}</div>`).join('')}</section>`:''}
+ ${s.ballon.pending?ballonCard():announced?ballonResults(s.ballon):''}
  <div class="card seasonNumbers"><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
  <details class="card recapFold"><summary>Zarobki <b>${fmtE(s.sal||0)}</b></summary>
  ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
@@ -5389,13 +5411,25 @@ function evScr(){
  (e.prime?`<div class=primeCard><b>W następnym sezonie</b><p>${PRIME[id].goal}.${PRIME[id].national?' Bez awansu Polski lub powołania otrzymasz 1 pkt za trening.':''}</p>🏅 ${PRIME[id].prize} i 15% pensji za sezon</div>`:'')+
  e.o.map((o,i)=>`<button class="btn ${e.prime&&i===1?'g':'s'}" data-a=evo data-i=${i}>${label(o[0])}</button>`).join('')}</div>`;
 }
+// The best five, everybody from the room among the ten nominees, the player's own place and where the points came from.
+function ballonResults(b){
+ const m=b.mine,gala=goldGala(b),named=b.rank<=BALLON_NOMINEES;if(!gala&&!(m&&(named||G.p.ovr>=80)))return '';
+ const pts=v=>v.toFixed(1).replace('.',','),row=(c,i)=>`<div class="${c.you?'mine':''}"><b>${i+1}.</b><div>${esc(c.name)}<small>${esc(c.club)}</small>${voteStats(c)}</div>${c.you?'<b>Ty</b>':c.fr?'<b>Z pokoju</b>':''}</div>`;
+ const near=m&&!b.won&&b.need?[['zwycięstwa',b.need[0],1],['top 5',b.need[1],5],['nominacji',b.need[2],BALLON_NOMINEES]].filter(([,,n])=>b.rank>n).at(-1):null,gap=near?Math.max(.1,near[1]-m.score):0;
+ return `<section class="card galaResults"><h3>Plebiscyt Złotej Piłki</h3>
+ ${!b.won&&named&&b.rank>5?`<p class=pl><b>🎖️ Nominacja do Złotej Piłki!</b> Jesteś wśród ${BALLON_NOMINEES} najlepszych piłkarzy świata.</p>`:''}
+ ${gala||named?b.top.map((c,i)=>i<5||c.you||c.fr?row(c,i):'').join(''):''}
+ ${m&&(named||G.p.ovr>=80)?`${named?'':`<p>Twoje miejsce: <b>${b.rank}.</b> Nominację dostaje ${BALLON_NOMINEES} najlepszych.</p>`}
+ ${near?`<p class=mut>Do ${near[0]} zabrakło ${pts(gap)} pkt.${m.lacks.length?' Żeby wygrać, potrzebujesz jeszcze: '+m.lacks.join(', ')+'.':''}</p>`:''}
+ <details class=voteWhy><summary>Skąd Twoje ${pts(m.score)} pkt</summary>${m.rows.map(([t,v])=>`<p>${t}<b class="${v<0?'mi':'pl'}">${v<0?'−':'+'}${pts(Math.abs(v))}</b></p>`).join('')}</details>`:''}</section>`;
+}
 function eliteInfo(P){
  const formula={GK:'1,6 za czyste konto + 0,09 za obronę + asysty',ATT:'gole + połowa asyst',MID:'gole + 0,85 za asystę',DEF:'gole + asysty + 1,95 za każde czyste konto'};
  return `<details class=mut><summary>Jak przekroczyć 90 OVR?</summary>
  <p>Same umiejętności prowadzą do około 90 OVR. Wyżej wejdziesz dzięki upgrade’om za super sezony. Do 92 wystarczą dobre sezony, a na każdy kolejny punkt trzeba sezonu życia.</p>
  <p>Super sezon to wysoka średnia ocen, dużo goli, asyst lub czystych kont i trofea w mocnej lidze. Słaby sezon może odebrać upgrade.</p>
- <p>🌟 O Złotej Piłce decydują liczby z sezonu (${formula[P.pos]}), średnia ocen i trofea: Liga Mistrzów, mistrzostwo kraju, złoto z kadrą. Słabe miejsce w lidze odbiera głosy. Rywale są oceniani tak samo.</p>
- <p>Żeby wygrać, potrzebujesz co najmniej ${BALLON_MIN_OVR} OVR, ligi na poziomie 9 lub wyższym, ${BALLON_MINUTES} minut i ${String(BALLON_TYPE[P.pos][0]).replace('.',',')} punktów za liczby.</p></details>`;
+ <p>🌟 O Złotej Piłce decydują liczby z sezonu (${formula[P.pos]}), średnia ocen i trofea: Liga Mistrzów, mistrzostwo kraju, złoto z kadrą. Słabe miejsce w tabeli i słabsza liga odbierają głosy. Im dłużej czekasz na nagrodę mimo dobrych sezonów, tym więcej głosów dostajesz. Dziesięciu najlepszych dostaje nominację.</p>
+ <p>Żeby wygrać, potrzebujesz co najmniej ${BALLON_MIN_OVR} OVR, ligi holenderskiej, portugalskiej albo jednej z pięciu największych, ${BALLON_MINUTES} minut i ${ballonNumbers(P.pos)} punktów za liczby. Przy ${Math.ceil(greatNumbers(P.pos))} punktach masz pewną nominację, także w Ekstraklasie i z niższym OVR.</p></details>`;
 }
 function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrNow(P,A.sk)}</b> <small class=${ovrNow(P,A.sk)>P.ovr?'pl':'mut'}>(${ovrNow(P,A.sk)-P.ovr>=0?'+':''}${ovrNow(P,A.sk)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
@@ -5426,7 +5460,7 @@ function offerTitle(o){
 function offerCard(o,i,pools,fav=[]){
  const c=G.clubs[o.cid],L=LGBY[c.lg],raised=(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
  const last=o.ct&&o.yrs===1,rank=o.stay?-1:fav.indexOf(o.cid);
- return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −7 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
  <div class=offerBtns><button class=btn data-a=pickoff data-i=${i}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'}</button>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div></div>`;
 }
@@ -7271,7 +7305,7 @@ function ballonFinal(sum){const b=sum.ballon,base=b.base||b.top.map(c=>({name:c.
  const fr=G.wcode?(MP.wl||[]).filter(x=>x.uid!==MP.uid&&x.by===sum.y&&x.bscore):[];
  const list=base.concat(fr.map(x=>({name:'👤 '+x.name,club:x.club,score:x.bscore,fr:true,pos:x.pos,n:cleanVote(x.bst)}))).sort((a,c)=>c.score-a.score);
  const rk=list.findIndex(c=>c.you)+1+(list.find(c=>c.you)?.skip||0),won=rk===1;
- b.rank=rk;b.won=won;b.top=list.slice(0,10).map(voteRow);
+ b.rank=rk;b.won=won;b.need=[0,4,9].map(i=>list[i]?.score??0);b.top=list.slice(0,10).map(voteRow);
  b.pending=false;UI.bw=null;
  b.bronze=bronzeResult(sum.y);
  if(b.bronze||goldGala(b)){
@@ -7304,7 +7338,7 @@ function publishBallon(sum){
    sum.aw.push({t:'ZŁOTA PIŁKA',i:'🌟',big:true,gold:true});
    if(G.origin?.id==='talent'&&!G.origin.won){settleOrigin(G,G.S,sum);celebrateOrigin(sum.origin);}
  }else{
-   if(b.rank<=3&&G.p.ovr>=75)sum.aw.push({t:`Złota Piłka — miejsce ${b.rank}.`,i:'🎖️',big:false});
+   if(b.rank<=BALLON_NOMINEES)sum.aw.push({t:`Złota Piłka — miejsce ${b.rank}.`,i:'🎖️',big:false});
    const winner=b.top[0];
    if(winner)sum.news.push(`Złota Piłka trafia do ${esc(winner.name)} (${esc(winner.club)})`);
  }
@@ -7595,7 +7629,7 @@ function trophyDesign(t,icon){
  if(t==='SUPER ZŁOTA PIŁKA')return ['royal',w=>superBall(w)+base('DEKADA','#2c1a66',54)];
  if(t==='Brązowa Piłka')return ['bronze',w=>goldBall(w)+'<path d="m44 18 9 13-6 9 11 10-5 12" fill="none" stroke="#45220a" stroke-width="3"/>'+base('','#45220a',60)];
  if(t==='JEDENASTKA DEKADY')return ['gold',w=>xiArt(w)+base('','#14392d',34)];
- const place=/^Złota Piłka — miejsce (\d)/.exec(t);
+ const place=/^Złota Piłka — miejsce (\d+)/.exec(t);
  if(place)return [place[1]==='2'?'silver':'bronze',w=>placeArt(w,place[1])];
  const shirt=/^Zastrzeżony numer (\d+)/.exec(t);
  if(shirt)return ['gold',w=>shirtArt(w,shirt[1])];

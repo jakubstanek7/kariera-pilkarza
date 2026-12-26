@@ -21,6 +21,14 @@ for(const [pos,[mean,sd,mark]] of Object.entries(BALLON_TYPE)){
  // A season for the history books beats an average champion of everything.
  assert.ok(vote(mean+4*sd,mark+.5)>vote(mean+.5*sd,mark,{league:true,cl:true}));
 }
+// A great season is always nominated, waiting helps, a full shelf does not, and the shown rows add up to the score.
+for(const pos of Object.keys(BALLON_TYPE)){
+ const g=newCareer('Glos',pos,{},{}),season={year:2030,st:{min:2500}},rivals=Array.from({length:14},(_,i)=>({score:110-i})),vote=(ovr,impact,tier=10)=>{g.p.ovr=ovr;return myVotes(g,season,impact,7.5,{place:3,tier},rivals);};
+ assert.ok(vote(80,greatNumbers(pos),8).score>rivals[8].score,'nominated from a weaker league');assert.ok(vote(80,greatNumbers(pos)-1,8).score<rivals[13].score);assert.ok(vote(80,99).score<rivals[0].score&&vote(80,99).lacks.length===1);
+ const v=vote(90,30);assert.ok(Math.abs(v.rows.reduce((n,[,x])=>n+x,0)-v.score)<.6);
+ const mean=()=>voteMemory(g).reduce((n,[,x])=>n+x,0);g.goldTry=[2027,2028,2029,2030];g.year=2030;assert.ok(Math.abs(mean()-1.05)<1e-9);
+ g.cab.push({y:2028,t:'ZŁOTA PIŁKA'});g.p.balls=5;assert.ok(Math.abs(mean()-(.35-1.8))<1e-9);
+}
 assert.ok(ballonScore(120,85,100,true)<100&&ballonScore(120,95,100,false)<100&&ballonScore(120,95,100,true)===120);
 {
  G=newCareer('Rywal','ATT',{},{code:'votes'});G.S=runSeason(G);WS='votes';
@@ -134,7 +142,7 @@ for(const friend of [true,false])for(const [age,bronze] of [[30,true],[22,false]
   advanceGala();assert.equal(G.p.balls,0);
  }
  assert.ok(!RV.on&&!G.sum.ballon.deferred);
- assert.equal(/Plebiscyt Złotej Piłki/.test(sumScr()),friend);assert.equal(/ocena 7,55/.test(sumScr()),friend&&age===30);
+ assert.ok(sumScr().includes('Plebiscyt Złotej Piłki')&&sumScr().includes('Nominacja do Złotej Piłki!')&&sumScr().includes('Złota Piłka — miejsce '+(friend?7:6)+'.'));assert.equal(/ocena 7,55/.test(sumScr()),friend&&age===30);
  assert.equal(sumScr().includes('Brązowa Piłka'),bronze);
 }
 
