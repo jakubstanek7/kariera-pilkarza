@@ -137,10 +137,15 @@ function ballonRivals(G,S,race){
    const row=race.rows.find(x=>x.name===s.name);
    shown[key]=row?Math.max(st[key],row.v):Math.min(st[key],Math.round(race.rows.at(-1).v*1.4)+3);
   }
-  return {name:s.name,club:s.club,pos:s.pos,...shown,score:ballonVote(s.pos,ovr,seasonImpact(s.pos,WS?st:shown),avg,o)+luck+RIVAL_EDGE[s.pos]};
+  return {name:s.name,club:s.club,pos:s.pos,...shown,n:voteNumbers(shown,avg,o),score:ballonVote(s.pos,ovr,seasonImpact(s.pos,WS?st:shown),avg,o)+luck+RIVAL_EDGE[s.pos]};
  });
 }
-const voteRow=c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr,pos:c.pos});
+const voteRow=c=>({name:c.name,club:c.club,you:!!c.you,fr:!!c.fr,pos:c.pos,...(c.n?{n:c.n}:{})});
+// The season behind the votes, kept short: goals, assists, clean sheets, saves, average mark and the trophies as bits.
+const VOTE_WINS=[['cl','Liga Mistrzów'],['league','mistrzostwo'],['nt','złoto z kadrą'],['clF','finał Ligi Mistrzów']];
+const voteNumbers=(st,avg,o)=>[st.g||0,st.a||0,st.cs||0,st.saves||0,Math.round((avg||0)*100)/100,VOTE_WINS.reduce((n,[k],i)=>n+(o[k]?1<<i:0),0)];
+// Numbers sent by another player are only numbers.
+const cleanVote=n=>Array.isArray(n)&&n.length===6&&n.every(v=>Number.isFinite(v)&&v>=0)?n.map((v,i)=>i===4?Math.min(10,Math.round(v*100)/100):Math.min(i===5?15:999,Math.round(v))):null;
 const LG=[
 {id:'klb',n:'Klasa B',c:'PL',t:1,sz:14,lo:32,hi:44,m:.55},{id:'kla',n:'Klasa A',c:'PL',t:2,sz:14,lo:40,hi:50,m:.6},
 {id:'okr',n:'Okręgówka',c:'PL',t:3,sz:16,lo:47,hi:56,m:.65},{id:'v',n:'V liga',c:'PL',t:3.5,sz:16,lo:50,hi:58,m:.67},{id:'iv',n:'IV liga',c:'PL',t:4,sz:16,lo:53,hi:61,m:.7},
@@ -1263,8 +1268,8 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
 
  const won={cl:S.eu?.code==='CL'&&S.eu.won,clF:S.eu?.code==='CL'&&S.eu.out==='Finał',league:S.pos===1&&L.t>=9,nt:!!S.nt?.won,place:S.pos,tier:L.id==='sa'?8:L.t};
  const ps=ballonScore(ballonVote(P.pos,P.ovr,impact,plain,won)+BALLON_EDGE[P.pos]+gauss(.25),P.ovr,bestRival.score,L.t>=9&&st.min>=BALLON_MINUTES&&impact>=BALLON_TYPE[P.pos][0]);
- cands.push({name:P.name,club:C.name,pos:P.pos,score:ps,you:true});
- (G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,score:f.bscore,fr:true}));sum.bscore=ps;G.lastB=ps;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);
+ G.lastN=voteNumbers(st,avg,won);cands.push({name:P.name,club:C.name,pos:P.pos,n:G.lastN,score:ps,you:true});
+ (G.friends||[]).forEach(f=>cands.push({name:'👤 '+f.name,club:f.club,pos:f.pos,n:cleanVote(f.n),score:f.bscore,fr:true}));sum.bscore=ps;G.lastB=ps;G.lastBy=S.year;cands.sort((a,b)=>b.score-a.score);
  const rk=cands.findIndex(c=>c.you)+1,voters=cands.filter(c=>!c.fr),mine=voters.findIndex(c=>c.you);
  // Only the leaders and you are saved; `skip` remembers how many places lie between them.
  sum.ballon={rank:rk,top:cands.slice(0,10).map(voteRow),won:rk===1,base:voters.filter((c,i)=>i<15||c.you).map(c=>({...voteRow(c),score:Math.round(c.score*100)/100,...(c.you&&mine>15?{skip:mine-15}:{})}))};
@@ -1293,7 +1298,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if((st.dg||0)>0)ln(`Gole w derbach (${st.dg})`,(st.dg||0)*(P.traits.includes('derby')?2:1));if(P.traits.includes('wunder')&&age<=21)ln('Cecha: Wunderkind',2);if(G.origin?.id==='pozny'&&age<=26)ln('Późny debiut: głód piłki',8);if(S.pressPts)ln('Szatnia po konferencji',S.pressPts);ln('Trofea',tp);ln('Nagrody indywidualne',ap);if(sum.goalOk)ln(`Cel zarządu (${S.goalTxt}) wykonany`,3);
  if(S.called)ln(`Kadra narodowa (${S.caps} meczów)`,2);
  if(age>=31){const f=age>=38?.15:age>=34?.35:.65;const old=tot;tot=Math.round(tot*f);lines.push(['Wiek — wolniejszy rozwój',tot-old]);}
- if(earlyBloom(G)){const old=tot;tot=Math.round(tot*.3);lines.push(['Wielki talent: po 23. urodzinach wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
+ if(earlyBloom(G)){const old=tot,o=originOf(G);tot=Math.round(tot*o.bloom);lines.push([o.name+': po 23. urodzinach wolniejszy rozwój',tot-old]);}tot=clamp(tot,4,50);
  const services=activeServices(G);
  for(const x of services)ln(x.name,Math.min(50-tot,trainingPoints(x,st,plain)));
  sum.pts={tot,lines};
@@ -1324,7 +1329,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
   const record=((G.duels??={})[id]??=[0,0,0]);
   record[m.gf===m.ga&&!m.pen?1:m.gf>m.ga||m.pen==='k+'?0:2]++;
  }
- G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr});P.peak=Math.max(P.peak,P.ovr);
+ G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr,v:2,...(santaDay()?{hat:1}:{})});P.peak=Math.max(P.peak,P.ovr);
  sum.ovr1=P.ovr;
  // awans/spadek, dryf klubów, starzenie gwiazd
  const mv={};for(let k=0;k<PLS.length-1;k++){const lo=G.tables[PLS[k]],up=G.tables[PLS[k+1]];lo.slice(0,2).forEach(r=>mv[r.id]=PLS[k+1]);up.slice(-2).forEach(r=>mv[r.id]=PLS[k]);}
@@ -2554,11 +2559,18 @@ function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> 
 // ===== LOSOWA HISTORIA =====
 // Solo only. A drawn background changes the first skills, brings two events and one goal for the whole career.
 const HOUSE_PRICE=4000000;
+// Seasons played on these days (Polish time) get a card with a Santa hat.
+const SANTA_DAYS=['2026-12-26','2026-12-27'];
+let santaAt=0,santaOn=false;
+function santaDay(){
+ const now=Date.now();if(Math.abs(now-santaAt)>30000){santaAt=now;santaOn=SANTA_DAYS.includes(new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}));}
+ return santaOn;
+}
 const ORIGINS={
  bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},goal:()=>'Kup rodzicom dom za 4 mln €',
   step:G=>[Math.max(0,G.p.money),HOUSE_PRICE],unit:'money',buy:true,prize:'Dom dla rodziców',won:'Mama płacze w kuchni, tata sprawdza kaloryfery. Udało się.',events:['orgShoes','orgLetter']},
- legenda:{name:'Dziecko legendy',text:'Nazwisko otwiera Ci drzwi, ale każdy trener zaczyna od słów: „Znałem Twojego tatę”.',skills:{key:4,sta:-4},fans:3000,
-  goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:190,MID:195,DEF:130,GK:130},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
+ legenda:{name:'Dziecko legendy',text:'Tata uczył Cię strzelać, zanim nauczył wiązać buty. Nazwisko daje Ci kibiców i pieniądze, ale każdy trener zaczyna od słów: „Znałem Twojego tatę”.',skills:{},fans:40000,money:800000,level:{ATT:56,MID:56,DEF:55,GK:56},bloom:.6,
+  goal:G=>'Pobij wynik taty: '+G.origin.max+' '+({ATT:'goli',MID:'asyst'}[G.p.pos]||'czystych kont'),max:{ATT:300,MID:270,DEF:190,GK:200},step:G=>[{ATT:G.p.cs.g,MID:G.p.cs.a}[G.p.pos]??G.p.cs.cs,G.origin.max+1],prize:'Lepiej niż tata',won:'Tata dzwoni pierwszy. „Wreszcie będą mnie pytać o Ciebie”.',events:['orgCompare','orgTape']},
  odrzut:{name:'Odrzucony talent',text:G=>'Klub '+G.origin.club+' nie zostawił Cię w akademii. Trener powiedział: „Za mały, za wolny, za cichy”.',skills:{spd:4,dri:3,phy:-4},goal:G=>'Zagraj sezon w lepszym klubie niż '+G.origin.club,
   step:(G,S)=>{const c=G.clubs.find(x=>x.name===G.origin.club);return [Number(!!S&&!!c&&S.st.m>=15&&G.clubs[S.club].s0>c.s0),1];},prize:'Kto tu jest za mały',won:'Dawny trener ogląda Cię w telewizji. Syn pyta go, czy zna tego piłkarza.',events:['orgShirt','orgCoach']},
  pozny:{name:'Późny debiut',text:'Do dwudziestki pracowałeś w magazynie i kopałeś piłkę po zmianie. Dopiero teraz ktoś Cię zauważył.',skills:{sho:4,pas:4,dri:3,def:4,spd:3,phy:8,sta:7},age:20,goal:()=>'Zagraj w reprezentacji Polski',
@@ -2569,15 +2581,28 @@ const ORIGINS={
   step:G=>[G.rival?.w||0,10],prize:'Król rodzinnego stołu',won:'Na święta brat oddaje Ci miejsce u szczytu stołu. I ostatniego pieroga.',events:['orgDinner','orgSwap']},
  podworko:{name:'Król podwórka',text:'Żadnych szkółek. Uczyłeś się między trzepakiem a garażami, gdzie piłka wraca z każdej strony.',skills:{dri:7,sho:2,sta:-5,def:-3},goal:()=>'Zagraj 25 meczów na ocenę 8,5 lub wyższą',
   step:G=>[G.origin.n||0,25],prize:'Z trzepaka na salony',won:'Pod blokiem dzieciaki kłócą się, kto dziś będzie Tobą.',events:['orgWall','orgCourt']},
- talent:{name:'Wielki talent',text:'Masz szesnaście lat i grasz jak dorosły. Pod blokiem stoją skauci trzech najlepszych klubów świata i żaden nie chce odjechać pierwszy.',skills:{},fans:20000,level:{ATT:68,MID:67,DEF:66,GK:67},
+ milioner:{name:'Dziecko milionera',text:'Tata ma trzy fabryki i jeden warunek: „Pokaż mi, że to nie jest zabawa”. Na treningi w Klasie B wozi Cię kierowca.',skills:{},money:3000000,level:{ATT:50,MID:50,DEF:49,GK:50},bloom:.8,
+  goal:()=>'Miej na koncie 80 mln €',step:G=>[Math.max(0,G.p.money),80000000],unit:'money',prize:'Bogatszy niż tata',won:'Tata pyta, czy nie szukasz wspólnika. Pierwszy raz nie żartuje.',events:['orgDriver','orgOffice']},
+ internet:{name:'Gwiazda internetu',text:'Twoje triki obejrzało czterdzieści milionów ludzi. Żaden z nich nie widział Cię jeszcze w prawdziwym meczu.',skills:{dri:9,key:3,sta:-4,phy:-3},fans:250000,money:200000,
+  goal:()=>'Zbierz 2 miliony kibiców',step:G=>[G.p.fans||0,2000000],prize:'Dwa miliony na trybunach',won:'Pod najnowszym filmem ktoś pisze: „On naprawdę umie grać”. To najlepszy komentarz od lat.',events:['orgTrick','orgOffline']},
+ zagranica:{name:'Dziecko emigrantów',text:'Rodzice wyjechali do pracy, gdy miałeś trzy lata. Mówisz w dwóch językach, a dziś dzwonią trzy zagraniczne kluby naraz.',skills:{},fans:8000,money:100000,level:{ATT:62,MID:61,DEF:60,GK:61},bloom:.45,abroad:true,
+  goal:()=>'Rozegraj 100 meczów dla Polski',step:G=>[G.p.caps,100],prize:'Stąd jestem',won:'Babcia z Polski ma już wszystkie sto koszulek. W szafie nie mieści się nic innego.',events:['orgAnthem','orgPierogi']},
+ sprinter:{name:'Sprinter w korkach',text:'Miałeś biegać na olimpiadzie. Zamieniłeś kolce na korki i na razie nikt nie potrafi Cię dogonić. Piłka czasem też nie.',skills:{spd:18,sta:7,dri:-3,pas:-3},fans:12000,
+  goal:()=>'Wygraj europejski puchar',step:G=>[Number(G.cab.some(c=>/^Liga (Mistrzów|Europy|Konferencji)$/.test(c.t))),1],prize:'Złoto bez bieżni',won:'Dawny trener biegów przyznaje, że to też jest medal. Nawet cięższy.',events:['orgSpikes','orgRace']},
+ pad:{name:'Mistrz pada',text:'W piłkę na konsoli wygrałeś już wszystko. Teraz sprawdzisz, czy na prawdziwej trawie też działa przycisk sprintu.',skills:{pas:7,key:5,sta:-4,phy:-3},fans:80000,money:300000,
+  goal:()=>'Osiągnij 92 OVR, jak Twoja postać w grze',step:G=>[Math.max(G.p.peak,G.p.ovr),92],prize:'Postać z gry',won:'W nowej części gry nie musisz już tworzyć siebie. Jesteś w niej od początku.',events:['orgPad','orgRating']},
+ miasto:{name:'Nadzieja miasta',text:G=>'Piekarnia nazwała bułkę Twoim nazwiskiem, a burmistrz zwolnił Cię z lekcji. Całe miasto wierzy, że to Ty wyciągniesz '+G.clubs[G.firstClub].name+' z dna.',skills:{},fans:25000,money:50000,level:{ATT:54,MID:54,DEF:53,GK:54},bloom:.65,
+  goal:G=>'Rozegraj 100 meczów dla klubu '+G.clubs[G.firstClub].name,step:G=>[G.hist.filter(h=>h.club===G.clubs[G.firstClub].name).reduce((n,h)=>n+h.m,0),100],prize:'Swój chłopak',won:'Na rynku stoi ławka z Twoim numerem. Starsi panowie kłócą się, kto dziś na niej siedzi.',events:['orgBun','orgMural']},
+ talent:{name:'Wielki talent',text:'Masz szesnaście lat i grasz jak dorosły. Pod blokiem stoją skauci trzech najlepszych klubów świata i żaden nie chce odjechać pierwszy.',skills:{},fans:20000,level:{ATT:68,MID:67,DEF:66,GK:67},bloom:.3,
   goal:()=>'Wygraj Złotą Piłkę przed 23. urodzinami',step:G=>[Number(G.cab.some(c=>c.t==='ZŁOTA PIŁKA'&&G.p.age-(G.year-c.y)<=22)),1],late:G=>G.p.age>22,
   prize:'Złoty nastolatek',won:'Dziennikarze szukają, kto dokonał tego w młodszym wieku. Lista jest bardzo krótka.',events:['orgHype','orgSchool']}
 };
-// The talent starts far ahead of others of the same age, so the later growth is slower: 30% of the points, and only a historic season lifts the rating.
-const earlyBloom=G=>G.origin?.id==='talent'&&G.p.age>=23;
+// Whoever starts far ahead of others of the same age grows slower later: `bloom` is the share of points left from 23. The great talent has 30%.
+const earlyBloom=G=>!!originOf(G)?.bloom&&G.p.age>=23;
 const TALENT_PAY=.15;
 // The three strongest clubs in the world want the talent before the first match.
-const talentBids=G=>(G.origin?.bids||[]).map(cid=>{const o={cid,k:TALENT_PAY,yrs:3};o.sal=offerSalary(G,o);return o;});
+// Three foreign clubs of a good level want the child of emigrants.
+const talentBids=G=>(G.origin?.bids||[]).map(cid=>{const o={cid,k:originOf(G).abroad?1:TALENT_PAY,yrs:3};o.sal=offerSalary(G,o);return o;});
 function signTalent(G,i){
  const o=talentBids(G)[i];if(!o||G.hist.length||G.phase!=='hub')return false;
  G.cid=o.cid;G.cy=o.yrs;G.pay={cid:o.cid,k:o.k};G.origin.promise={cid:o.cid,to:18};delete G.origin.bids;return true;
@@ -2589,14 +2614,28 @@ function originSkills(G){
  const o=originOf(G),out={};for(const [k,v] of Object.entries(o.skills)){const id=k==='key'?POS[G.p.pos].key[0]:k;out[id]=(out[id]||0)+v;}
  return skillsFor(G.p.pos).filter(([k])=>out[k]).map(([k,n])=>[k,n,out[k]]);
 }
+// In a room everybody gets another story, and a friend is the rival there instead of a brother.
+const ROOM_STORIES=Object.keys(ORIGINS).filter(id=>id!=='brat');
+function dealStories(uids){
+ const deck=ROOM_STORIES.map(id=>[Math.random(),id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ return Object.fromEntries(uids.map((uid,i)=>[uid,deck[i%deck.length]]));
+}
+// Somebody who joins later draws from what is left, always the same story, however often they come back.
+function roomStory(stories,code,uid){
+ if(!stories||typeof stories!=='object')return null;
+ if(Object.hasOwn(stories,uid)&&ROOM_STORIES.includes(stories[uid]))return stories[uid];
+ const left=ROOM_STORIES.filter(id=>!Object.values(stories).includes(id)),list=left.length?left:ROOM_STORIES;
+ return list[Math.floor(seeded(['historia',code,uid].join('|'))()*list.length)];
+}
 function startOrigin(G,id=pick(Object.keys(ORIGINS))){
- if(G.wcode||G.hist.length||G.origin||!Object.hasOwn(ORIGINS,id))return false;
+ if(G.hist.length||G.origin||!Object.hasOwn(ORIGINS,id))return false;
  const o=ORIGINS[id],p=G.p;G.origin={id,seen:[]};
  for(const [k,,v] of originSkills(G))p.sk[k]=clamp(p.sk[k]+v,20,99);
- p.ovr=ovrOf(p.sk,p.pos);p.peak=p.ovr;p.fans=(p.fans||0)+(o.fans||0);if(o.age)p.age=o.age;if(o.max)G.origin.max=o.max[p.pos];
+ p.ovr=ovrOf(p.sk,p.pos);p.peak=p.ovr;p.fans=(p.fans||0)+(o.fans||0);p.money+=o.money||0;if(o.age)p.age=o.age;if(o.max)G.origin.max=o.max[p.pos];
  if(o.level){
   G.origin.from=p.ovr;while(p.ovr<o.level[p.pos])autoAlloc(p,2);p.peak=p.ovr;
-  G.origin.bids=G.clubs.filter(c=>c.lg!=='u17'&&c.lg!=='sa').sort((a,b)=>b.s0-a.s0).slice(0,3).map(c=>c.id);
+  if(id==='talent')G.origin.bids=G.clubs.filter(c=>c.lg!=='u17'&&c.lg!=='sa').sort((a,b)=>b.s0-a.s0).slice(0,3).map(c=>c.id);
+  if(o.abroad)G.origin.bids=['ere','por'].flatMap(lg=>G.clubs.filter(c=>c.lg===lg).sort((a,b)=>a.s0-b.s0).slice(0,5)).map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).slice(0,3).sort((a,b)=>b[1].s0-a[1].s0).map(([,c])=>c.id);
  }
  if(id==='odrzut')G.origin.club=pick(ACAD.filter(n=>{const c=G.clubs.find(x=>x.name===n);return c&&c.id!==G.cid;}));
  if(id==='brat'){const r=rivalInit(G),words=p.name.trim().split(/\s+/);r.name=pick(NM.PL.f.filter(n=>n!==words[0]))+(words.length>1?' '+words.at(-1):'');r.brother=true;}
@@ -2638,6 +2677,18 @@ for(const [id,t,x,...o] of [
  ['orgSwap','👬 Zamiana koszulek','Fundacja proponuje mecz, w którym Ty i brat gracie po dwóch stronach. Zapowiada się pełny stadion.',['Gramy na poważnie',G=>{G.nextHot=1.07;return org(G,'Nikt nie odpuścił nawet w rozgrzewce. Lepsza forma na start.');}],['Zakładam jego koszulkę',G=>{const n=orgFans(G,.08,2500);return org(G,'Zdjęcie roku. Fani: +'+n+'.');}]],
  ['orgHype','📺 „Następca wszystkich”','Telewizja porównuje Cię już z trzema legendami naraz. Masz osiemnaście lat i nieodrobioną matematykę.',['Wyłączam telewizor i trenuję',G=>{G.pend.pts+=4;return org(G,'W ciszy lepiej słychać piłkę: +4 punkty.');}],['Idę do studia i żartuję',G=>{const n=orgFans(G,.07,2500);return org(G,'„Legendy miały gorsze oceny z matmy”. Fani: +'+n+'.');}]],
  ['orgSchool','🏫 Szkoła Twojego imienia','Dawna podstawówka chce nazwać salę gimnastyczną Twoim nazwiskiem. Dzieci pytają, czy przyjedziesz.',['Przyjeżdżam na otwarcie',G=>{const n=orgFans(G,.08,2500);return org(G,'Grasz mecz z całą czwartą klasą i przegrywasz. Fani: +'+n+'.');}],['Funduję nowe boisko (−50 tys. €)',G=>{G.p.money=Math.max(0,G.p.money-50000);G.pend.pts+=5;return org(G,'Po otwarciu zostajesz jeszcze godzinę i kopiesz jak dawniej: +5 punktów.');}]],
+ ['orgDriver','🚘 Kierowca czeka','Koledzy z drużyny wracają autobusem, a pod bramą stoi limuzyna taty. W szatni robi się cicho.',['Wracam autobusem z drużyną',G=>{G.pend.pts+=4;return org(G,'Po trzech przystankach już śpiewacie razem: +4 punkty.');}],['Zabieram całą drużynę limuzyną',G=>{const n=orgFans(G,.08,1500);return org(G,'Jedenaście osób w pięcioosobowym aucie. Zdjęcie obiega miasto. Fani: +'+n+'.');}]],
+ ['orgOffice','🏭 Gabinet po tacie','Tata chce przejść na emeryturę. Na drzwiach gabinetu wisi już tabliczka z Twoim imieniem.',['Oddaję tabliczkę siostrze',G=>{G.nextHot=1.07;return org(G,'Ona od dawna wiedziała, że to jej fabryka. Ty masz wolną głowę: lepsza forma na start.');}],['Robię z fabryki sponsora ligi dziecięcej',G=>{const n=orgFans(G,.08,2500);return org(G,'Sto drużyn gra w koszulkach z Waszym nazwiskiem. Fani: +'+n+'.');}]],
+ ['orgTrick','🎥 „Pokaż to w meczu”','Pod filmem z Twoim trikiem najwięcej serduszek ma komentarz: „Fajne, ale na treningu każdy umie”.',['Ćwiczę go z obrońcami',G=>{G.pend.pts+=4;return org(G,'Za trzydziestym razem działa nawet z łokciem w żebrach: +4 punkty.');}],['Robię z komentarza koszulkę',G=>{const n=orgFans(G,.06,5000);return org(G,'Autor komentarza kupuje pierwszą. Fani: +'+n+'.');}]],
+ ['orgOffline','📵 Tydzień bez telefonu','Trener proponuje zakład: siedem dni bez internetu. Milion osób pyta, czy żyjesz.',['Wytrzymuję cały tydzień',G=>{G.nextHot=1.08;return org(G,'Śpisz po dziewięć godzin i biegasz jak nowy. Lepsza forma na start.');}],['Nadaję z zakładu relację',G=>{const n=orgFans(G,.08,4000);return org(G,'Przegrywasz zakład po czterech minutach. Fani: +'+n+'.');}]],
+ ['orgAnthem','🎤 Dwa hymny','Druga federacja kusi: u nich zagrasz od razu. Tata odkłada słuchawkę i czeka, co powiesz.',['„Gram dla Polski”',G=>{const n=orgFans(G,.1,3000);return org(G,'Tata wychodzi na balkon, żeby nikt nie widział. Fani: +'+n+'.');}],['Najpierw trening, potem rozmowy',G=>{G.pend.pts+=4;return org(G,'Telefon dzwoni, a Ty liczysz podania: +4 punkty.');}]],
+ ['orgPierogi','🧳 Walizka od babci','Babcia przyjeżdża na mecz z walizką pierogów dla całej drużyny. Dietetyk blednie.',['Częstuję całą szatnię',G=>{G.nextHot=1.07;return org(G,'Kapitan prosi o przepis, bramkarz o adoptowanie. Lepsza forma na start.');}],['Sadzam babcię na ławce trenerskiej',G=>{const n=orgFans(G,.08,2500);return org(G,'Kamera pokazuje ją częściej niż trenera. Fani: +'+n+'.');}]],
+ ['orgSpikes','👟 Kolce w szafie','Związek lekkiej atletyki pyta, czy wrócisz na jedne zawody. Rekord okręgu wciąż należy do Ciebie.',['Trenuję z piłką przy nodze',G=>{G.pend.pts+=4;return org(G,'Setka z piłką jest tylko o sekundę wolniejsza: +4 punkty.');}],['Biegnę pokazowo w stroju klubu',G=>{const n=orgFans(G,.07,1500);return org(G,'Wygrywasz w getrach i ochraniaczach. Fani: +'+n+'.');}]],
+ ['orgRace','🏇 Wyścig z koniem','Telewizja chce sprawdzić, czy na trzydziestu metrach wygrasz z koniem.',['Przyjmuję wyzwanie',G=>{const n=orgFans(G,.08,2500);return org(G,'Koń wygrywa o nos. Swój. Fani: +'+n+'.');}],['Wolę sprint z rezerwowymi',G=>{G.nextHot=1.07;return org(G,'Po piątej serii zostajesz na torze sam. Lepsza forma na start.');}]],
+ ['orgPad','🎮 Turniej w szatni','Drużyna wyciąga konsolę przed meczem wyjazdowym. Wszyscy chcą zagrać z mistrzem.',['Pokazuję im ustawienia taktyczne',G=>{G.pend.pts+=4;return org(G,'Wieczorem gracie w to samo na boisku: +4 punkty.');}],['Gram jedną ręką i transmituję',G=>{const n=orgFans(G,.06,3000);return org(G,'Wygrywasz siedem razy, przegrywasz z kucharzem. Fani: +'+n+'.');}]],
+ ['orgRating','📊 Twoja karta w grze','Twórcy gry wysłali Twoją ocenę do sprawdzenia. Szybkość wygląda na literówkę.',['Wieszam wydruk w szatni',G=>{G.pend.pts+=4;return org(G,'Chcesz, żeby w przyszłym roku musieli go poprawić: +4 punkty.');}],['Nagrywam sprint jako dowód',G=>{const n=orgFans(G,.08,2500);return org(G,'Dodają punkt i przepraszają. Fani: +'+n+'.');}]],
+ ['orgBun','🥐 Bułka z nazwiskiem','Piekarnia pyta, czy Twoja bułka ma być z makiem. Kolejka stoi do rynku.',['Rozdaję bułki w szkole',G=>{const n=orgFans(G,.07,1500);return org(G,'Na przerwie wszyscy mają mak w zębach. Fani: +'+n+'.');}],['Dziękuję i biegnę na trening',G=>{G.pend.pts+=4;return org(G,'Zapach świeżego chleba czuć aż na boisku: +4 punkty.');}]],
+ ['orgMural','🖌️ Farba na ratuszu','Miasto chce Cię namalować na ścianie ratusza. Konserwator zabytków ma inne zdanie.',['Proponuję ścianę przy boisku',G=>{const n=orgFans(G,.08,2500);return org(G,'Dzieciaki malują tło same. Fani: +'+n+'.');}],['Przyjeżdżam potrenować ze starą drużyną',G=>{G.nextHot=1.07;return org(G,'Nadal stoisz w bramce, gdy przegrasz w marynarza. Lepsza forma na start.');}]],
  ['orgWall','🧱 Ściana za garażami','Spółdzielnia chce zamalować ścianę, na której uczyłeś się strzelać.',['Ostatni trening przy ścianie',G=>{G.pend.pts+=4;return org(G,'Pamiętasz każdą cegłę: +4 punkty.');}],['Zamawiam mural',G=>{const n=orgFans(G,.06,400);return org(G,'Teraz ściana ma bramkę i Twoją ksywkę. Fani: +'+n+'.');}]],
  ['orgCourt','⛹️ Turniej między blokami','Dzieciaki spod Twojego bloku robią turniej. Główna nagroda: podanie od Ciebie.',['Gram z każdym',G=>{const n=orgFans(G,.08,2500);return org(G,'Wracasz z obtartym łokciem i setką zdjęć. Fani: +'+n+'.');}],['Podpatruję ich triki',G=>{G.pend.pts+=4;return org(G,'Jedenastolatek zakłada Ci siatkę. Uczysz się tego ruchu: +4 punkty.');}]]
 ])EV[id]={w:0,own:true,cond:()=>false,t,x,o};

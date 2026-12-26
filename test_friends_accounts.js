@@ -7,7 +7,7 @@ const ctx=vm.createContext({Buffer:s=>Buffer.byteLength(s),assert,console,sb,loc
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 const run=code=>vm.runInContext(code,ctx);
-run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh,','return {card,open,peek,refresh,data:()=>data,body,myStatus,join,packed,drawn,keep,boxCards,boxBody,guestBox,')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
+run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh,','return {card,open,peek,refresh,data:()=>data,body,cleanCard,myStatus,join,packed,drawn,keep,boxCards,boxBody,guestBox,')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
 (async()=>{
  await run('fr.refresh()');assert.equal(calls.length,0);assert.match(run('fr.card()'),/Zaloguj się/);
  run("const slots={};playerAccount={active:true,id:'me',name:'ja',slot:(n,g)=>{slots[n]=JSON.parse(JSON.stringify(g));},load:n=>slots[n]||null,sync(){}};G=null");
@@ -27,6 +27,7 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  {const back=run('cardBack(fr.drawn("x",fr.data().trades[0].card))');assert.ok(!back.includes('<img src=x')&&!back.includes('<b>&lt;b')&&back.includes('&lt;img')&&back.includes('2030/31')&&!/undefined|NaN/.test(back));assert.equal(run('fr.data().trades[0].card.b.w[0][1].join()'),'2030');}
  assert.ok(run('cardBack(fr.drawn("x",fr.data().trades[1].card))').includes('starsza'));assert.match(run('fr.box()'),/ola proponuje wymianę.*<em>3<\/em>/s);
  answer={friends:[{id:'1',login:'ola',ago:5},{id:'4',login:'jan'},{id:'5',login:'nowy'}],invites:[{id:'1',login:'ola',code:'ab12'}]};await run('fr.refresh()');assert.equal(run('fr.data().trades.length+fr.data().deck.all'),0);
+ {const kept=['holo','constructor','<b>',7].map(e=>run(`fr.cleanCard({kind:'perfect',stats:[],p:'sigma',e:${JSON.stringify(e)}}).e`));assert.deepEqual(kept,['holo','','','']);}
  // The status of a full career stays below the limit of the database.
  run("G=newCareer('Jan Kowalski-Nowakowski','GK',{},{region:'wlkp_n',code:''});for(let i=0;i<4;i++){G.S=runSeason(G);finishFlow(G);G.ev=[];G.offers=genOffers(G);applyOffer(G,autoPick(G));}");
  const s=run('fr.myStatus()');assert.ok(Buffer.byteLength(JSON.stringify(s,null,1))<1950);assert.equal(s.end,false);assert.ok(s.card.stats.length>=5);
@@ -47,8 +48,8 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  answer=Error('offline');run("G=JSON.parse(JSON.stringify(live));G.tree={y:G.hist[1].y,id:'abc'}");await run('fr.saveTree()');assert.ok(!run('G.tree.kept'));answer='kept';await run('fr.saveTree()');assert.equal(run('G.tree.kept'),1);
  {const [name,args]=calls.at(-1),n=calls.length;assert.equal(name,'friend_keep_card');assert.deepEqual([args.career_id,args.key,args.new_card.kind,args.new_card.p],['choinka-abc','choinka','tree','tree']);await run('fr.saveTree()');assert.equal(calls.length,n);}
  assert.ok(run('cardList().some(c=>c.kind==="tree")'));run('retire(G);G.phase="retired"');assert.ok(run('fr.mayKeep()'));
- // A card taken on the holiday keeps its hat, an ordinary day leaves none.
- for(const day of [true,false]){run(`G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined;santaDay=()=>${day}`);await run('fr.keep(cardList().slice(0,1))');assert.equal(calls.at(-1)[1].new_card.h,day?1:undefined);}
+ // A card of a season played on the holiday keeps its hat; the day of taking it changes nothing.
+ for(const day of [true,false]){run(`G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined;santaDay=()=>${!day};G.hist.forEach(h=>{if(${day})h.hat=1;else delete h.hat;})`);await run('fr.keep(cardList().slice(0,1))');assert.equal(calls.at(-1)[1].new_card.h,day?1:undefined);}
  run("G=live;save();UI.screen='home'");
  // An invitation leads to a new player and never touches the running career.
  run("UI.screen='game';UI.tab='game';UI.slot=1;save();recordActivity=()=>{};fr.join('1')");

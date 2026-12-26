@@ -51,6 +51,32 @@ async function test(pos,draw,simultaneous){
   assert.equal(late('G.p.pos'),'DEF');
   assert.equal(version,3);
 }
+// Drawn stories: the founder turns them on, everybody gets another one, and coming back never draws again.
+async function stories(on){
+  let world,version=0;
+  const db={
+    doc:key=>({get:async()=>key.startsWith('europe/')?{exists:false}:({exists:!!world,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
+    collection:()=>({where:()=>({onSnapshot:()=>()=>{}})}),
+    async saveWorld(code,w,v){if(version!==v)return false;version++;world=structuredClone(w);return true;}
+  };
+  const a=client(db,'Adam','Lubasz','ATT');await new Promise(setImmediate);
+  const others=[];for(const uid of ['Jan','Ola','Ewa']){others.push(client(db,uid,'Lubasz','MID'));await new Promise(setImmediate);}
+  assert.match(a('lobbyScr()'),/data-a=lobbyStory/);await others[0]('poll()');assert.ok(!others[0]('lobbyScr()').includes('data-a=lobbyStory'));
+  await others[0]("act('lobbyStory',{k:'1'})");await new Promise(setImmediate);assert.ok(!world.story,'only the founder decides');
+  if(on){a("act('lobbyStory',{k:'1'})");await new Promise(setImmediate);assert.equal(world.story,true);await others[0]('poll()');assert.match(others[0]('lobbyScr()'),/Losowe historie/);}
+  await a("lobbyAction('draw')");for(const o of others)await o('poll()');await new Promise(setImmediate);
+  const all=[a,...others],ids=all.map(r=>r('G.origin?.id'));
+  for(const r of all)assert.equal(r('G.firstClub'),a('G.firstClub'));
+  if(!on){assert.deepEqual(ids,[undefined,undefined,undefined,undefined]);assert.equal(world.stories,undefined);return;}
+  assert.equal(new Set(ids).size,4);assert.ok(!ids.includes('brat'));assert.equal(a('UI.celeb[0].scene.type'),'origin');
+  for(let i=0;i<2;i++){const late=client(db,'Iga','Lubasz','DEF');await new Promise(setImmediate);ids[4+i]=late('G.origin.id');const again=client(db,'Jan','Lubasz','MID');await new Promise(setImmediate);assert.equal(again('G.origin.id'),ids[1]);}
+  assert.equal(ids[4],ids[5]);assert.ok(!ids.slice(0,4).includes(ids[4]));
+  // Friends see the story, and the club is told only after it has been chosen.
+  a("var sent=[];MP.db.doc=k=>({set:async d=>{sent.push(d);}});G.origin=null;G.hseq={};startOrigin(G,'talent');mpPublish()");
+  assert.equal(a('sent[0].org'),'talent');assert.ok(!a('sent[0].h && sent[0].h[G.year]'));a("signTalent(G,1);sent.length=0;mpPublish()");assert.equal(a('sent[0].h[G.year].club'),a('clubOf().name'));
+  a("MP.wl=[{uid:'x',name:'Ola',pos:'ATT',ovr:60,age:16,club:'A',lg:'B',y:G.year,org:'pad'},{uid:'y',name:'Z',pos:'ATT',ovr:60,age:16,club:'A',lg:'B',y:G.year,org:'toString'}]");
+  assert.equal((a('friendCards()').match(/Historia:/g)||[]).length,1);assert.match(a('friendCards()'),/Historia: Mistrz pada/);
+}
 async function creatorOnly(){
   let world,version=0,roomCode;
   const db={
@@ -260,6 +286,7 @@ async function largeRoom(){
 }
 (async()=>{
   await creatorOnly();
+  await stories(true);await stories(false);console.log('Room stories OK');
   await largeRoom();
   await test('ATT',0,true);
   await test('MID',0.99,false);

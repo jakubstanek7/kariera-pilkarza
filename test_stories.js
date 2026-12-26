@@ -35,6 +35,15 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
   run(`revealRender=revealTimer=()=>{};start('ATT','talent');signTalent(G,0);G.p.age=${age};G.S=runSeason(G);G.phase='summary';s=finishFlow(G,true);delete s.decade;s.ballon.base=[{name:'Jan Nowak',you:true,score:200,club:'A'},{name:'B',score:1,club:'B'}];UI.celeb=[];ballonFinal(s);RV.bronze=null;RV.on=false;publishBallon(s)`);
   assert.equal(run('G.p.balls>0'),true);assert.equal(run('!!G.origin.won'),won);assert.equal(run('UI.celeb.some(c=>/CEL ŻYCIA/.test(c.t||""))'),won);assert.equal(run("G.cab.filter(c=>c.t.startsWith('Moja historia')).length"),Number(won));
  }
+ // Every other head start gives what its window promises and pays for it from twenty-three.
+ run(`for(const id of Object.keys(ORIGINS))for(const pos of ['GK','DEF','MID','ATT']){const o=ORIGINS[id];start(pos);const cash=G.p.money;start(pos,id);
+  assert.equal(G.p.money,cash+(o.money||0));if(o.fans)assert.ok(G.p.fans>=o.fans);const box=originWindow({});assert.equal(box.includes('Na start '),!!o.money);assert.equal(box.includes('najlepszych klubów'),id==='talent');assert.equal(box.includes('z zagranicy'),id==='zagranica');assert.equal(/Od 23 lat/.test(box),!!o.bloom);
+  assert.equal(!!o.level,!!o.bloom);if(o.level)assert.ok(G.p.ovr===o.level[pos]&&G.origin.from<G.p.ovr);assert.equal(!!G.origin.bids,id==='talent'||id==='zagranica');}`);
+ run(`start('MID','zagranica');UI.screen='game';UI.tab='game';assert.equal(new Set(G.origin.bids).size,3);assert.ok(G.origin.bids.every(id=>/^(ere|por)$/.test(G.clubs[id].lg)));assert.match(overlay(),/zagraniczne kluby/);assert.doesNotMatch(overlay(),/najsilniejsze kluby świata/);
+  const want=G.origin.bids[2];act('talent',{i:'2'});assert.ok(G.cid===want&&G.cy===3&&payRate(G)===1);UI.celeb=[];G.S=runSeason(G);assert.ok(/podstawowy|gwiazda/.test(G.S.role));finishFlow(G);`);
+ run(`start('ATT','legenda');G.p.age=23;s=season();assert.ok(s.pts.lines.some(l=>l[0].startsWith('Dziecko legendy: po 23')&&l[1]<0));start('ATT','sprinter');G.p.age=23;s=season();assert.ok(!s.pts.lines.some(l=>/po 23/.test(l[0])));`);
+ // A hundred matches for the first club count even after coming back.
+ run(`start('DEF','miasto');const home=G.clubs[G.firstClub].name;G.hist=[{club:home,m:60},{club:'Inny',m:300},{club:home,m:39}];assert.deepEqual(originStep(G,null),[99,100]);G.hist.push({club:home,m:20});assert.deepEqual(originStep(G,null),[100,100]);`);
  // The house is a decision, not an accident.
  run(`start('MID','bieda');G.p.money=5e6;s=season();G.phase='events';UI.celeb=[]`);assert.equal(run('G.ev[0]'),'orgHouse');const before=run('G.p.money');run("act('evo',{i:0})");
  assert.equal(before-run('G.p.money'),4e6);assert.ok(run('G.origin.won&&!G.eventWon&&UI.celeb.length===1'));
@@ -77,5 +86,5 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  assert.equal(run("festPress({sad:true,p:{name:'Ola',pos:'ATT',fest:{m:['robot','robot','robot']}},h:{g:3,club:'A',year:2030}})"),null);
  run("G.p.pos='ATT';G.fest={m:['flip','heart','bow'],n:''};UI.celeb=[{pressEnd:{done:'win',tones:['calm','calm'],texts:['a','b'],fans:1,pts:0,score:'1:0',club:'Real Madrid',fest:myFest()}}]");assert.ok(run('overlay()').includes('festStrip'));
  assert.ok(!/undefined/.test(run('festCard()')));
- console.log('Stories: 8 beginnings, goals, room rules, press conference and celebration OK');
+ console.log('Stories: 14 beginnings, goals, room rules, press conference and celebration OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -28,7 +28,14 @@ assert.ok(ballonScore(120,85,100,true)<100&&ballonScore(120,95,100,false)<100&&b
  assert.equal(JSON.stringify(a),JSON.stringify(b),'everyone in a room sees the same rivals');
  assert.ok(a.length>40&&a.every(x=>x.name!=='Rywal'&&x.club&&[x.g,x.a,x.cs,x.saves].every(n=>n>=0&&Number.isInteger(n))));
  G.phase='summary';const s=finishFlow(G,true);
- assert.ok(s.ballon.top.every(x=>x.g===undefined&&x.name&&x.pos),'the ceremony carries no statistics');
+ assert.ok(s.ballon.top.concat(s.ballon.base).every(x=>x.g===undefined&&x.name&&x.pos&&x.n.length===6&&x.n.every(v=>Number.isFinite(v)&&v>=0)),'everybody has short numbers');
+ const mine=s.ballon.base.find(x=>x.you),st=s.st;assert.deepEqual(mine.n.slice(0,4),[st.g,st.a,st.cs||0,st.saves||0]);assert.ok(Math.abs(mine.n[4]-s.avg)<.006);assert.deepEqual(G.lastN,mine.n);
+ // Numbers from a friend are checked, a bad set shows nothing.
+ for(const bad of [null,'abc',{},[1,2,3],[1,2,3,4,5,'<b>'],[1,2,3,4,NaN,6],[-1,2,3,4,5,6],[1,2,3,4,Infinity,6]])assert.equal(cleanVote(bad),null);
+ assert.deepEqual(cleanVote([1e9,2.4,3,4,77,999]),[999,2,3,4,10,15]);
+ assert.equal(voteStats({pos:'ATT'}),'');const text=c=>voteStats(c).replace(/<[^>]*>/g,'|').replace(/[|]+/g,'|');
+ assert.equal(text({pos:'ATT',n:[38,1,0,0,7.7,3]}),'|38 goli| |1 asysta| |ocena 7,70|🏆 |Liga Mistrzów| |mistrzostwo|');
+ assert.equal(text({pos:'GK',n:[0,1,22,131,7.42,0]}),'|22 cz. konta| |131 obron| |ocena 7,42|');assert.ok(!voteStats({pos:'MID',n:[1,2,0,0,7,8]}).includes('🏆'));
  assert.ok(s.ballon.base.length<=16&&s.ballon.base.some(x=>x.you)&&s.ballon.base.findIndex(x=>x.you)+1+(s.ballon.base.find(x=>x.you).skip||0)===s.ballon.rank);
  // The end of a career shows assists in every position, defenders and goalkeepers get clean sheets too.
  for(const [pos,labels] of Object.entries({ATT:['Gole','Asysty'],MID:['Gole','Asysty'],DEF:['Gole','Asysty','Czyste konta'],GK:['Czyste konta','Asysty']})){
@@ -112,7 +119,7 @@ for(const friend of [true,false])for(const [age,bronze] of [[30,true],[22,false]
  const s=finishFlow(G,true);
  G.hist=[{y:s.y,m:12,rt:6.25}];G.p.age=age;
  s.ballon.base=Array.from({length:10},(_,i)=>({name:'Gold'+i,score:105-i,you:i===5,club:'FC'}));
- MP.wl=[{uid:'b',world:'awards',name:'Ela',club:'FC',by:s.y,bscore:friend?200:50,t:Date.now(),marks:[[s.y,5,6.5]]}];
+ MP.wl=[{uid:'b',world:'awards',name:'Ela',club:'FC',by:s.y,bscore:friend?200:50,pos:'DEF',bst:friend===true&&age===30?[3,4,19,0,7.55,1]:['<img>'],t:Date.now(),marks:[[s.y,5,6.5]]}];
  ballonFinal(s);
  assert.equal(!!RV.on,bronze||friend);
  if(bronze){
@@ -122,11 +129,12 @@ for(const friend of [true,false])for(const [age,bronze] of [[30,true],[22,false]
  if(friend){
   assert.ok(RV.on&&!RV.bronze&&s.ballon.rank===7);assert.match(screen.innerHTML,/Z pokoju/);
   G=loadN(1);resumeBallon();assert.ok(RV.on&&!RV.bronze,'the ceremony comes back after a reload');
-  revealPlaces('all');assert.match(screen.innerHTML,/Wygrywa Twój kumpel!/);assert.doesNotMatch(screen.innerHTML,/To Ty|Komu dedykujesz/);
+  assert.doesNotMatch(screen.innerHTML,/voteStats|7,55/,'nothing before the envelope');
+  revealPlaces('all');assert.equal(/19 cz. konta.*ocena 7,55.*Liga Mistrzów/s.test(screen.innerHTML),age===30);assert.doesNotMatch(screen.innerHTML,/<img>/);assert.match(screen.innerHTML,/Wygrywa Twój kumpel!/);assert.doesNotMatch(screen.innerHTML,/To Ty|Komu dedykujesz/);
   advanceGala();assert.equal(G.p.balls,0);
  }
  assert.ok(!RV.on&&!G.sum.ballon.deferred);
- assert.equal(/Plebiscyt Złotej Piłki/.test(sumScr()),friend);
+ assert.equal(/Plebiscyt Złotej Piłki/.test(sumScr()),friend);assert.equal(/ocena 7,55/.test(sumScr()),friend&&age===30);
  assert.equal(sumScr().includes('Brązowa Piłka'),bronze);
 }
 

@@ -21,7 +21,7 @@ function createFriends(sb){
   if(out.w.length<all)out.m=all-out.w.length;
   return out;
  }
- const packed=c=>({...(c.back?{b:packedBack(c.back)}:{}),...(c.pose?{p:c.pose,q:c.nth||0}:{}),...(c.hat?{h:1}:{}),kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
+ const packed=c=>({...(c.back?{b:packedBack(c.back)}:{}),...(c.pose?{p:c.pose,q:c.nth||0}:{}),...(c.hat?{h:1}:{}),...(c.ed?{e:c.ed}:{}),kind:c.kind,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,num:c.who.number,cut:Object.hasOwn(CUTS,c.who.look.hair)?c.who.look.hair:null});
  const year=v=>Number.isInteger(v)&&v>=2000&&v<2200;
  function cleanBack(b){
   if(!b||typeof b!=='object'||!Array.isArray(b.w))return null;
@@ -30,7 +30,7 @@ function createFriends(sb){
  }
  function cleanCard(c){
   if(!c||typeof c!=='object'||!Object.hasOwn(CARD_KINDS,c.kind)||!Array.isArray(c.stats))return null;
-  return {b:cleanBack(c.b),...(typeof c.p==='string'&&Object.hasOwn(POSES,c.p)?{p:c.p,q:num(c.q,99)}:{}),h:c.h===1,kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
+  return {b:cleanBack(c.b),...(typeof c.p==='string'&&Object.hasOwn(POSES,c.p)?{p:c.p,q:num(c.q,99)}:{}),h:c.h===1,e:typeof c.e==='string'&&Object.hasOwn(EDITIONS,c.e)?c.e:'',kind:c.kind,club:text(c.club,40),ovr:num(c.ovr,99),foot:text(c.foot,16),num:cleanNumber(c.num),
    cut:typeof c.cut==='string'&&Object.hasOwn(CUTS,c.cut)?c.cut:null,stats:c.stats.slice(0,6).filter(Array.isArray).map(([v,label])=>[typeof v==='number'?num(v,99999):text(v,7),text(label,14)])};
  }
  // Cards on the table and in the deck also say whose they are.
@@ -46,7 +46,7 @@ function createFriends(sb){
  // Cards from before the poses get one that never changes either.
  function drawn(id,c,n=c.n,pos=c.pos){
   const nth=c.p?c.q:c.kind==='legend'?num(c.stats.find(([,label])=>label==='Złote Piłki')?.[0],99):0;
-  return {id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:backOf(c),nth,hat:c.h,pose:c.p||cardPose(c.kind,pos,n,parseInt(c.foot)||0,nth),who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})};
+  return {id,y:0,kind:c.kind,name:n,pos,club:c.club,ovr:c.ovr,foot:c.foot,stats:c.stats,back:backOf(c),nth,hat:c.h,ed:c.e||'',pose:c.p||cardPose(c.kind,pos,n,parseInt(c.foot)||0,nth,true),who:person(n,{you:false,pos,club:c.club,num:c.num,cut:c.cut})};
  }
  // What friends see: the player, the club and the newest card.
  function myStatus(){
@@ -147,7 +147,7 @@ function createFriends(sb){
   const g=G,id=career();
   for(const c of list){
    // A card taken during the holiday keeps its hat for good.
-   const card={n:c.name,pos:c.pos,...packed(c),...(santaDay()?{h:1}:{})};let answer='kept';
+   const card={n:c.name,pos:c.pos,...packed(c)};let answer='kept';
    if(playerAccount?.active)answer=await call('friend_keep_card',{career_id:id,key:c.id,new_card:card});
    else{const all=guestBox();if(!all.some(x=>x.career===id&&x.key===c.id)){if(all.filter(x=>x.career===id).length>=KEEP)answer='limit';else guestSave([{career:id,key:c.id,card},...all]);}}
    if(answer!=='kept')return answer;
@@ -171,12 +171,12 @@ function createFriends(sb){
   const all=keepable();if(!all.length)return '';
   const mine=all.filter(c=>keptIds().includes(c.id));
   return `<section class="card keepCards"><h3>Karta do ekwipunku</h3>${mine.length?`<div class=keptRow>${mine.map(c=>`<img src="${cardImage(c)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">`).join('')}</div>`:''}
-   <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.'+(santaDay()?' Zabrana dzisiaj zostanie w czapce Mikołaja na zawsze.':''):'Czeka w albumie w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
+   <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.':'Czeka w albumie w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
  }
  function openKeep(leaving=false){
   const list=keepable(),had=keptIds(),room=KEEP-had.length,picked=new Set();let working=false;
   const el=bodyWindow('accountWindow tradeWindow keepWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Karta do ekwipunku"><h2>Karta do ekwipunku</h2>
-   <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.${santaDay()?' Dzisiejsza karta zostanie w czapce Mikołaja na zawsze.':''}</p>
+   <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.</p>
    <div class=deckGrid>${list.map((c,i)=>had.includes(c.id)?tile(c,i,'<small><b>W ekwipunku</b></small>').replace('<button','<button disabled'):tile(c,i)).join('')}</div>
    <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-keep=save disabled>Wybierz kartę</button>${leaving?'<button class="btn s" data-keep=leave>Nie zabieram, nowa kariera</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-keep=save]');
   watchMemories();
@@ -207,24 +207,24 @@ function createFriends(sb){
  const NO_NET_BOX='Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.',EMPTY_BOX='Ekwipunek jest pusty. Gdy skończysz karierę, zabierzesz z niej jedną kartę.';
  const SWAP={sent:f=>'Propozycja wysłana. '+f.login+' zobaczy obie karty i zdecyduje.',gift:f=>'Karta poleciała do gracza '+f.login+' jako prezent.',changed:f=>f.login+' ma już dla Ciebie inną propozycję. Spójrz na nią.',gone:()=>'Tej karty nie masz już w ekwipunku.',taken:f=>f.login+' nie ma już tej karty. Wybierz inną.',missing:()=>'Tego gracza nie ma już wśród znajomych.',full:f=>f.login+' ma pełny ekwipunek.'};
  // ----- Album: jedna kieszonka na każdy rodzaj karty -----
- const ALBUM=[['Trofea',['gold','world','triple','cl','euro','champion']],['Wyjątkowe',['legend','king','record','story','home','tree']],['Sezony',['diamond','goldish','silver','bronze','debut']]],SLOTS=ALBUM.reduce((n,[,k])=>n+k.length,0);
- const stack=kind=>boxList.filter(c=>c.kind===kind).sort((a,b)=>b.fresh-a.fresh||b.ovr-a.ovr);
+ const ALBUM=[['Trofea',['gold','super','world','triple','cl','euro','champion','el','ecl','cup','low']],['Wyczyny',['immortal','perfect','goals','assists','wall','wonder','king','best','xi']],['Wyjątkowe',['legend','record','story','home','saviour','tree']],['Sezony',['diamond','goldish','silver','bronze','debut','transfer','iron','veteran','rough']],['Edycje',Object.keys(EDITIONS).map(id=>'e:'+id)]],SLOTS=ALBUM.reduce((n,[,k])=>n+k.length,0);
+ const fits=(c,kind)=>kind.startsWith('e:')?c.ed===kind.slice(2):c.kind===kind,stack=kind=>boxList.filter(c=>fits(c,kind)).sort((a,b)=>b.fresh-a.fresh||b.ovr-a.ovr);
  let boxView=null,boxList=[],boxPage=0,boxTurn='';
  function pocket(kind){
-  const all=stack(kind),c=all[0],name=CARD_KINDS[kind][0];
+  const all=stack(kind),c=all[0],name=(EDITIONS[kind.slice(2)]||CARD_KINDS[kind])[0];
   if(!c)return `<div class="cardSlot lack"><svg viewBox="0 0 360 504" aria-hidden=true><path d="${CARD_SHAPE}"/></svg><span>${kind==='tree'?'???':name}</span></div>`;
   const tag=all.some(x=>x.fresh)?'Nowa':all.some(x=>x.offered)?'W propozycji':'';
   return `<button class="cardSlot mem card ${all.length>1?'many':''}" data-kind=${kind}><img ${memoryPicture('card',c)} alt="${esc(name+': '+c.name+', '+c.ovr+' OVR'+(all.length>1?', kart: '+all.length:''))}">${all.length>1?`<em aria-hidden=true>×${all.length}</em>`:''}${tag?`<b>${tag}</b>`:''}<span>${name}</span></button>`;
  }
  function albumBook(){
-  const [name,kinds]=ALBUM[boxPage],has=list=>list.filter(k=>boxList.some(c=>c.kind===k)).length,have=has(kinds),all=has(ALBUM.flatMap(([,k])=>k));
+  const [name,kinds]=ALBUM[boxPage],has=list=>list.filter(k=>boxList.some(c=>fits(c,k))).length,have=has(kinds),all=has(ALBUM.flatMap(([,k])=>k));
   return `<div class=binder><div class=binderTabs role=tablist aria-label="Strony albumu">${ALBUM.map(([n,k],i)=>`<button role=tab aria-selected=${i===boxPage} data-page=${i}>${n}<small>${has(k)}/${k.length}</small></button>`).join('')}</div>
    <section class="binderPage ${boxTurn}"><header><h3>${name}</h3><span>${have===kinds.length?'Komplet!':have+' z '+kinds.length}</span></header><div class=cardSlots>${kinds.map(pocket).join('')}</div></section>
    <p>Zebrane rodzaje: <b>${all} z ${SLOTS}</b> · wszystkich kart: <b>${boxList.length}</b></p></div>`;
  }
  function boxBody(note=''){
   const on=playerAccount?.active,guest=on?guestBox().length:0,fresh=boxList.find(c=>c.fresh);
-  return `${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${CARD_KINDS[fresh.kind][1][0]};--b:${CARD_KINDS[fresh.kind][1][1]}"><b>${fresh.gift?'🎁':'?'}</b></div></div></div><p>${fresh.gift?'Prezent od':'Z wymiany od'}: <b>${esc(fresh.from)}</b></p></div>`:''}
+  return `${fresh?`<div class="memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(fresh,2)}" alt="${esc(fresh.name+', '+fresh.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(fresh)[1][0]};--b:${cardTheme(fresh)[1][1]}"><b>${fresh.gift?'🎁':'?'}</b></div></div></div><p>${fresh.gift?'Prezent od':'Z wymiany od'}: <b>${esc(fresh.from)}</b></p></div>`:''}
    <p class=albumNote role=status aria-live=polite>${esc(note)}</p>
    <div class=boxTrades>${data.trades.map(tradeRow).join('')}</div>
    ${guest?`<div class=invite><b>Karty zapisane bez konta: ${guest}</b><p class=mut>Przenieś je na konto, żeby móc się nimi wymieniać.</p><button class=btn data-friend=import>Przenieś na konto</button></div>`:''}
@@ -242,7 +242,7 @@ function createFriends(sb){
   boxView?.querySelector('[data-set=close]')?.click();boxList=[];closeBar();
   const el=boxView=bodyWindow('accountWindow deckWindow boxWindow','<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Ekwipunek"><h2>Ekwipunek</h2><div class=friendBody><p class=mut>Wczytuję karty…</p></div><button class="btn s" data-set=close>Zamknij</button></div>');
   let working=false;
-  const reload=async note=>{boxList=await boxCards(true);const fresh=boxList.find(c=>c.fresh);{const has=ALBUM.map(([,k])=>k.some(kind=>fresh?fresh.kind===kind:boxList.some(c=>c.kind===kind)));if(!has[boxPage])boxPage=Math.max(0,has.indexOf(true));}if(busy)await busy;await refresh();if(boxView===el)paintBox(note);};
+  const reload=async note=>{boxList=await boxCards(true);const fresh=boxList.find(c=>c.fresh);{const has=ALBUM.map(([,k])=>k.some(kind=>fresh?fits(fresh,kind):boxList.some(c=>fits(c,kind))));if(!has[boxPage])boxPage=Math.max(0,has.indexOf(true));}if(busy)await busy;await refresh();if(boxView===el)paintBox(note);};
   const run=async f=>{if(working)return;working=true;el.setAttribute('aria-busy','true');try{await f();}catch{boxView===el&&(boxList.length?paintBox(NO_NET_BOX):el.querySelector('.friendBody').innerHTML=`<p class=mi role=status>${NO_NET_BOX}</p>`);}finally{working=false;el.removeAttribute('aria-busy');}};
   el.addEventListener('click',e=>{
    const p=e.target.closest('[data-kind]'),b=e.target.closest('[data-friend]'),page=e.target.closest('[data-page]'),l=e.target.closest('[data-look]');

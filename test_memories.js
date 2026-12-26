@@ -56,10 +56,10 @@ for(const gift of ['wage','pitch','promise']){
  assert.equal(comesHome(G,root.id),false);
 }
 // ===== CARDS AND COVERS =====
-G=fresh();const at=(y,over={})=>({y,club:'Napoli',lg:'Serie A',m:30,g:12,a:4,rt:7.4,pos:2,ovr:80,...over});
+G=fresh();const at=(y,over={})=>({y,club:'Napoli',lg:'Serie A',m:30,g:12,a:4,rt:7.4,pos:2,ovr:80,v:2,...over});
 G.hist=[at(2026,{ovr:50}),at(2027,{ovr:55}),at(2028,{ovr:70}),at(2029),at(2030,{ovr:91}),at(2031),at(2032),at(2033),at(2034,{m:0})];
 G.cab=[{y:2030,t:'ZŁOTA PIŁKA',i:'🌟'},{y:2030,t:'Liga Mistrzów',i:'🏆'},{y:2031,t:'Liga Mistrzów',i:'🏆'},{y:2032,t:'Mistrzostwo — '+LG.find(l=>l.t>=9).n,i:'🏆'},{y:2033,t:'Mistrzostwo — Klasa B',i:'🏆'}];
-assert.deepEqual(G.hist.slice(0,8).map(seasonKind),['debut','bronze','silver','goldish','gold','cl','champion','goldish']);
+assert.deepEqual(G.hist.slice(0,8).map(seasonKind),['debut','bronze','wonder','wonder','gold','cl','champion','low']);
 assert.equal(cardList().length,8);assert.equal(coverList().length,9);assert.ok(cardList().every((c,i,all)=>!i||all[i-1].y>c.y));
 for(const c of coverList())assert.ok(c.title&&c.lede&&c.strip&&!/undefined|NaN/.test(JSON.stringify(c)));
 for(const c of cardList())assert.ok(c.stats.length>=5&&!/undefined|NaN/.test(JSON.stringify([c.stats,c.back,c.foot])));
@@ -86,10 +86,24 @@ assert.deepEqual(cardWins([{y:2031,t:'Liga Mistrzów'},{y:2030,t:'Liga Mistrzów
 {const keep=G.cab;G.cab=[2026,2027,2028,2029,2030].map(y=>({y,t:'ZŁOTA PIŁKA',i:'🌟'}));const cards=cardList();
  assert.deepEqual(cards.filter(c=>c.kind==='gold').map(c=>[c.pose,c.nth,poseLine(c)]).reverse(),[['count',1,'Pierwszy raz'],['count',2,'2. raz'],['count',3,'3. raz'],['count',4,'4. raz'],['count',5,'5. raz']]);G.cab=keep;}
 for(const pos of ['ATT','MID','DEF','GK']){
- const deck=POSE_DECK[pos],used=deck.map((x,i)=>cardPose('goldish',pos,'Jan Kowalski',i));assert.equal(new Set(used).size,deck.length);assert.ok(deck.every(id=>POSES[id]));assert.equal(cardPose('goldish',pos,'Jan Kowalski',3),used[3]);
+ // Former and new poses take turns, and none comes back too early.
+ const old=POSE_DECK[pos],used=Array.from({length:40},(_,i)=>cardPose('goldish',pos,'Jan Kowalski',i));assert.ok(old.includes(cardPose('goldish',pos,'X',3,0,true)));for(let i=1;i<40;i++)assert.notEqual(old.includes(used[i]),old.includes(used[i-1]));assert.equal(new Set(used.filter(id=>!old.includes(id))).size,20);assert.equal(new Set(used.filter(id=>old.includes(id))).size,Math.min(20,old.length));assert.ok([...old,...SIGMA_DECK].every(id=>POSES[id]));assert.equal(cardPose('goldish',pos,'Jan Kowalski',3),used[3]);
  for(const kind in CARD_KINDS)for(const n of [0,1,2])for(let i=0;i<4;i++)assert.ok(POSES[cardPose(kind,pos,'X',i,n)]);
 }
-for(const [id,[name,o]] of Object.entries(POSES))assert.ok(name&&(o.arms||[]).every(a=>POSE_ARMS[a]||ARMS[a]),id);
+for(const [id,[name,o]] of Object.entries(POSES))assert.ok(name&&(o.arms||[]).every(a=>POSE_ARMS[a]||ARMS[a])&&(o.gear||[]).every(g=>GEAR[g])&&(!o.prop||PROPS[o.prop])&&(!o.back||SCENES[o.back])&&(!o.fx||EFFECTS[o.fx]),id);
+assert.ok(Object.keys(POSES).length>=105);for(const [kind,list] of [...Object.entries(POSE_LISTS),...Object.entries(FORMER)])assert.ok(CARD_KINDS[kind]&&list.length&&list.every(id=>POSES[id]&&(!CUP_POSES.includes(id)||CARD_CUP[kind])),kind);
+// Feats have cards of their own, trophies stay above them.
+{const keep=G,one=(over,cab=[],before={})=>{G=fresh();G.hist=[at(2026,{ovr:50,...before}),at(2027,over)];G.cab=cab.map(t=>({y:2027,t,i:t==='Puchar Polski'?'🏅':'🏆'}));return seasonKind(G.hist[1],1);};
+ assert.deepEqual([one({ovr:95}),one({rt:8.3}),one({g:45}),one({a:30}),one({ovr:75}),one({m:57,ovr:60}),one({rt:6.2,ovr:60}),one({club:'Milan',ovr:60}),one({ovr:60})],['immortal','perfect','goals','assists','wonder','iron','rough','transfer','silver']);
+ assert.deepEqual([one({ovr:95},['ZŁOTA PIŁKA']),one({ovr:95},['SUPER ZŁOTA PIŁKA']),one({},[DECADE_XI]),one({},['Liga Europy']),one({},['Liga Konferencji']),one({ovr:60},['Puchar Polski']),one({ovr:60},['Piłkarz sezonu — Serie A']),one({ovr:60},['Ratunek dla klubu — X'])],['gold','super','xi','el','ecl','cup','best','saviour']);
+ // An edition belongs to the season for ever, and the great trophies never have one.
+ const seen={};for(let i=0;i<4000;i++){const h=at(2030,{g:i%60,a:i/60|0}),e=cardEdition('goldish','Jan',h);assert.equal(cardEdition('goldish','Jan',h),e);seen[e]=(seen[e]||0)+1;assert.equal(cardEdition('gold','Jan',h),'');}
+ assert.equal(Object.keys(seen).length,Object.keys(EDITIONS).length+1);assert.ok(seen['']>2000&&seen['']<2700&&seen.holo<60&&seen.fire>seen.neon&&seen.neon>seen.galaxy);
+ // Seasons from before the great deck keep their old card: old kind, old pose, no edition, no hat.
+ for(const [over,kind] of [[{ovr:95},'diamond'],[{g:45,ovr:80},'goldish'],[{rt:6,ovr:62},'silver'],[{m:57,ovr:40},'bronze']]){assert.equal(one({...over,v:undefined}),kind);const c=seasonCard(1);assert.ok(c.ed===''&&c.hat===false&&POSE_DECK.ATT.concat(POSE_DECK.MID,POSE_DECK.DEF,POSE_DECK.GK).includes(c.pose));assert.equal(c.pose,cardPose(kind,G.p.pos,G.p.name,1,0,true));}
+ // A hat belongs to the season played during the holiday, not to the day of looking.
+ one({ovr:60,hat:1});const real=santaDay;for(const day of [true,false]){santaDay=()=>day;assert.deepEqual([seasonCard(0).hat,seasonCard(1).hat],[false,true]);assert.ok(cardKey(seasonCard(1)).includes('czapka')&&!cardKey(seasonCard(0)).includes('czapka'));}
+ for(const day of [true,false]){G=fresh();santaDay=()=>day;G.S=runSeason(G);finishFlow(G);assert.deepEqual([G.hist[0].v,G.hist[0].hat],[2,day?1:undefined]);}santaDay=real;G=keep;}
 santaDay=()=>false;
 // Every special card shows up once.
 UI.celeb=[];G.hist=G.hist.slice(0,5);revealCard();revealCard();assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('cardReveal'));

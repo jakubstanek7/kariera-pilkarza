@@ -755,7 +755,11 @@ html.noScroll{overflow:hidden}
 .letter img{width:92px;height:92px;border-radius:50%;border:3px solid #d9a63e;object-fit:cover}
 .letter small{margin-top:6px;font-size:14px;color:#7b5c1c;font-weight:700}
 .letter b{font:900 21px/1.1 Georgia,serif;overflow-wrap:anywhere}.letter span{font-size:14px;color:#5c574b}
-.letter.mine{background:#e4ffe9}.letter.friend{background:#e2efff}
+.voteStats{display:block;font-size:14px;line-height:1.35}.voteStats b{display:inline-block;font:800 14px/1.35 system-ui,sans-serif;color:inherit}.voteStats i{display:block;font-style:normal}.voteStats u{display:inline-block;text-decoration:none}.voteStats b:not(:last-of-type):after,.voteStats u:not(:last-child):after{content:"\a0·"}
+.letter .voteStats{margin-top:5px;text-align:center;color:#1d1a14}.letter .voteStats i{color:#7b5c1c}.envelope.tall{height:350px}.tall .letter{bottom:100px;height:242px}.tall .letter{padding-top:8px}.tall .letter img{width:54px;height:54px}.tall .letter small{margin-top:3px}
+.twoFaces .voteStats{margin-top:8px;color:#fff}.twoFaces .voteStats b{display:block;font:800 15px/1.4 system-ui,sans-serif;color:inherit}.twoFaces .voteStats b:after{content:none!important}.twoFaces .voteStats i,.galaWinner .voteStats i,.galaResults .voteStats i{color:#ffda8b}
+.galaWinner .voteStats{margin:0 0 6px;color:#fff}.galaWinner .voteStats b{font-size:17px}.galaResults .voteStats{margin-top:3px;color:#e8eef7}
+.letter.mine{background:#e4ffe9}.letter.fromRoom{background:#e2efff}
 @keyframes letterUp{from{transform:translateY(130px)}to{transform:none}}
 .galaShow .lbtn{display:grid;gap:8px;height:auto}
 canvas.galaStage{display:block;width:100%;height:min(56vh,540px);margin:8px 0 0;border-radius:18px}
@@ -1066,7 +1070,7 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .tradeBody,.tradeBody .tradeDo{display:grid;gap:10px}.tradeBody .tradeDo{position:static;padding:0;background:none}.tradeBody .tradeDo:empty{display:none}.tradeBody h3{margin:6px 0 0}
 /* Album kart: segregator z kieszonkami */
 .binder{padding:10px;border-radius:18px;background:linear-gradient(90deg,#3a0f16,#6d1f2b 7%,#571823 60%,#45121b);box-shadow:inset 0 0 0 2px #b98a3c,0 12px 26px #0008;color:#f7ead0}.binder>p{margin:10px 2px 2px;text-align:center;font-size:14px}
-.binderTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 6px}.binderTabs button{min-height:50px;min-width:0;padding:6px 2px;border:0;border-radius:11px 11px 0 0;background:#8c3a45;color:#ffeede;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.binder .binderTabs small{display:block;color:inherit;font-size:13px;font-weight:600;opacity:.85}.binderTabs [aria-selected=true]{background:#efe5cc;color:#2a2417}
+.binderTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0 6px}.binderTabs button{min-height:50px;min-width:0;padding:6px 2px;border:0;border-radius:11px 11px 0 0;background:#8c3a45;color:#ffeede;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.binder .binderTabs small{display:block;color:inherit;font-size:13px;font-weight:600;opacity:.85}.binderTabs [aria-selected=true]{background:#efe5cc;color:#2a2417}
 .binderPage{position:relative;padding:14px 12px 16px 26px;border-radius:12px;color:#2a2417;background:radial-gradient(circle,#4d1520 4.5px,#0000 5px) 2px 0/16px 33.3% repeat-y,linear-gradient(90deg,#cdbd95,#efe5cc 9%);transform-origin:left center;touch-action:pan-y}
 .binderPage header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.binderPage h3{margin:0;color:#2a2417;font-size:20px;font-weight:900;letter-spacing:-.01em;text-transform:none}.binderPage header span{font-weight:700;color:#6b5528;white-space:nowrap}
 .cardSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.cardSlot{position:relative;margin:0;display:flex;flex-direction:column;align-self:stretch;min-width:0;padding:5px 5px 6px;border:0;border-radius:9px;background:linear-gradient(125deg,#ffffffb8,#ffffff4d 45%,#ffffff8c);box-shadow:inset 0 0 0 1.5px #b9a67699,0 2px 4px #0003;color:#2a2417;font:inherit;text-align:center}
@@ -1075,6 +1079,7 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .binderPage.next{animation:pageNext .42s ease-out both}.binderPage.prev{animation:pagePrev .42s ease-out both}@keyframes pageNext{from{transform:perspective(900px) rotateY(38deg);opacity:.3}}@keyframes pagePrev{from{transform:perspective(900px) rotateY(-70deg);opacity:.3}}@media(prefers-reduced-motion:reduce){.binderPage{animation:none!important}}
 .santaDay{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border-color:#d9192f;background:linear-gradient(120deg,#5a0f1c,#152332 85%)}.santaDay p{margin:4px 0 0}
 .tradeWindow,.deckWindow{align-items:flex-start;overflow-y:auto}
+.binderTabs button{grid-column:span 2}.binderTabs button:nth-child(n+4){grid-column:span 3;border-radius:0}
 .deckGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.deckGrid .mem{min-width:0;padding:4px;border:2px solid transparent;border-radius:12px;color:var(--tx);font:inherit}.deckGrid .mem img{width:100%}.deckGrid .mem small{display:block;margin-top:4px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}.deckGrid .mem small b{color:#ffd766}
 .deckGrid .mem[aria-pressed=true]{border-color:#ffd766;background:#ffd76626}.tradeDo{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,#10281b 18%)}.deckWindow .cardReveal{gap:8px;overflow:hidden}
 .friendsWindow form{grid-template-columns:1fr auto;align-items:end;gap:8px}.friendsWindow form .btn{width:auto;margin:0}.friendsWindow input{min-width:0}.friendSent{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mu)}.friendSent .btn{width:auto;margin:0}
