@@ -20,10 +20,10 @@ const rich=(name='Jan Kos',code='')=>{const G=newCareer(name,'ATT',{},{region:'w
  for(let i=0;i<20;i++)G.own.men.push({n:'A B',p:'ATT',a:18,kind:'solid',y:G.year});assert.equal(ownPlus(G),16);
 }
 {
- // From 30 the own club always calls, also in a year of bidding, and gives a place in the team.
+ // From 40 the own club always calls, also in a year of bidding, and gives a place in the team.
  for(let i=0;i<25;i++){
-  const G=rich();const x=ownMarket(G)[1];buyClub(G,x.cid);G.p.age=i%2?31:27;for(const k in G.p.sk)G.p.sk[k]=88;G.p.ovr=88;G.S=runSeason(G);finishFlow(G);G.offers=genOffers(G);
-  const o=G.offers.findIndex(o=>o.own);if(G.p.age<30){assert.equal(o,-1);continue;}
+  const G=rich();const x=ownMarket(G)[1];buyClub(G,x.cid);G.p.age=i%2?39:38;for(const k in G.p.sk)G.p.sk[k]=88;G.p.ovr=88;G.S=runSeason(G);finishFlow(G);G.offers=genOffers(G);
+  const o=G.offers.findIndex(o=>o.own);if(G.p.age<39){assert.equal(o,-1);continue;}
   assert.ok(o>=0);assert.ok(/gwiazda|podstawowy/.test(G.offers[o].role));assert.equal(canHaggle(G.offers[o]),false);assert.equal(clubRefuses(G,o),false);assert.equal(transferFee(G,G.offers[o]),0);
   applyOffer(G,o);assert.equal(G.cid,x.cid);G.S=runSeason(G);assert.ok(finishFlow(G).own.first);assert.ok(G.cab.some(c=>c.t.startsWith('Prezes na boisku')));
  }

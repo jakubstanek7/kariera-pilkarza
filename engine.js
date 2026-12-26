@@ -1712,7 +1712,7 @@ function genOffers(G){
   if(clubs.length)special(clubs[G.year%clubs.length],'fortune',2);
  }
  if(P.age>=33)special(rootsClub(G),'roots',1);
- if(G.own&&P.age>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
+ if(G.own&&P.age+1>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
  for(const o of list)o.role=promisedRole(G,o.cid,P.age+1,o.role);
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
@@ -2483,9 +2483,9 @@ function settleHome(G,S,sum){
 }
 // ===== WŁASNY KLUB =====
 // Bought once, in the shop. New players make the club stronger for some seasons, the ground earns money.
-const OWN_PRICE={klb:5e6,kla:7e6,okr:10e6,v:13e6,iv:17e6,iii:24e6,ii:32e6},OWN_AGE=30,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
-const OWN_FEE={klb:.6,kla:.9,okr:1.3,v:1.7,iv:2.2,iii:3,ii:4.5,i:6.5,ekl:10},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
-const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',2e6],['Stadion na 3 tysiące',4e6],['Stadion z oświetleniem',7e6],['Arena na 20 tysięcy',11e6],['Wielka arena',16e6]];
+const OWN_PRICE={klb:20e6,kla:26e6,okr:33e6,v:40e6,iv:50e6,iii:65e6,ii:85e6},OWN_AGE=40,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
+const OWN_FEE={klb:1.5,kla:2,okr:2.8,v:3.5,iv:4.5,iii:6,ii:8,i:11,ekl:16},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
+const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',4e6],['Stadion na 3 tysiące',8e6],['Stadion z oświetleniem',14e6],['Arena na 20 tysięcy',22e6],['Wielka arena',32e6]];
 // kind: name, price, points in the following seasons, distance of the rating from the team
 const SIGNINGS={
  talent:['Młody talent',1,[1,2,3,3,3,3,3,3],y=>-3+Math.min(y,4)*2,[17,19]],

@@ -2833,7 +2833,7 @@ function genOffers(G){
   if(clubs.length)special(clubs[G.year%clubs.length],'fortune',2);
  }
  if(P.age>=33)special(rootsClub(G),'roots',1);
- if(G.own&&P.age>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
+ if(G.own&&P.age+1>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
  for(const o of list)o.role=promisedRole(G,o.cid,P.age+1,o.role);
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
@@ -3604,9 +3604,9 @@ function settleHome(G,S,sum){
 }
 // ===== WŁASNY KLUB =====
 // Bought once, in the shop. New players make the club stronger for some seasons, the ground earns money.
-const OWN_PRICE={klb:5e6,kla:7e6,okr:10e6,v:13e6,iv:17e6,iii:24e6,ii:32e6},OWN_AGE=30,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
-const OWN_FEE={klb:.6,kla:.9,okr:1.3,v:1.7,iv:2.2,iii:3,ii:4.5,i:6.5,ekl:10},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
-const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',2e6],['Stadion na 3 tysiące',4e6],['Stadion z oświetleniem',7e6],['Arena na 20 tysięcy',11e6],['Wielka arena',16e6]];
+const OWN_PRICE={klb:20e6,kla:26e6,okr:33e6,v:40e6,iv:50e6,iii:65e6,ii:85e6},OWN_AGE=40,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
+const OWN_FEE={klb:1.5,kla:2,okr:2.8,v:3.5,iv:4.5,iii:6,ii:8,i:11,ekl:16},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
+const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',4e6],['Stadion na 3 tysiące',8e6],['Stadion z oświetleniem',14e6],['Arena na 20 tysięcy',22e6],['Wielka arena',32e6]];
 // kind: name, price, points in the following seasons, distance of the rating from the team
 const SIGNINGS={
  talent:['Młody talent',1,[1,2,3,3,3,3,3,3],y=>-3+Math.min(y,4)*2,[17,19]],
@@ -4623,7 +4623,7 @@ function ownScr(){
   return `<article class="marketItem ${x.done?'owned':''}"><span>${{talent:'🌱',solid:'🧱',star:'🌟'}[x.kind]}</span><div><b>${esc(x.n)}</b><p>${x.label} · ${POS[x.p].n}, ${x.a} l.<br>${{talent:'Siła +1, za rok +2, potem +3',solid:'Siła +'+v[0]+' na '+v.length+' sezonów',star:'Siła +'+v[0]+', ale tylko na '+v.length+' sezony'}[x.kind]}</p><footer><strong>${walletE(x.price)}</strong>${x.done?'<b>✓ Podpisał kontrakt</b>':`<button class=btn data-a=ownman data-k=${x.kind} ${block?'disabled':''}>${block||'Kup'}</button>`}</footer></div></article>`;}).join('')}
  <h3 class=marketGroup>Stadion</h3><article class=marketItem><span>🏟️</span><div><b>${GROUNDS[o.ground][0]}</b><p>Klub zarabia teraz ${walletE(ownIncome(G))} za sezon. W wyższej lidze zarobi więcej.</p>${next?`<footer><strong>${next[0]}<br>${walletE(next[1])}</strong><button class=btn data-a=ownground ${o.built===G.year||money<next[1]?'disabled':''}>${o.built===G.year?'Budowa trwa':money<next[1]?'Brak środków':'Zbuduj'}</button></footer>`:'<footer><b>✓ Największy stadion</b></footer>'}</div></article>
  ${men.length?`<div class=card><h3>Twoje transfery</h3>${men.map(m=>`<p><b>${esc(m.n)}</b> · ${POS[m.p].n}, ${m.a+G.year-m.y} l. · siła +${manPlus(m,G.year)}</p>`).join('')}</div>`:''}
- ${ownHistory()}${G.cid!==c.id&&G.p.age<OWN_AGE?`<p class=mut>Od ${OWN_AGE}. roku życia dostaniesz ofertę gry w swoim klubie w każdym oknie transferowym.</p>`:G.cid!==c.id?'<p class=mut>Oferta gry w swoim klubie czeka w oknie transferowym po sezonie.</p>':''}`;
+ ${ownHistory()}${G.cid!==c.id&&G.p.age+1<OWN_AGE?`<p class=mut>Od ${OWN_AGE}. roku życia dostaniesz ofertę gry w swoim klubie w każdym oknie transferowym.</p>`:G.cid!==c.id?'<p class=mut>Oferta gry w swoim klubie czeka w oknie transferowym po sezonie.</p>':''}`;
 }
 const ownHistory=()=>G.own.hist.length?`<div class=card><h3>Historia klubu</h3>${G.own.hist.slice().reverse().map(h=>`<p>${sy(h.y)} · ${ownLine(h)}</p>`).join('')}</div>`:'';
 function ownSeason(o){
