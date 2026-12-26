@@ -62,5 +62,19 @@ assert.equal(game.p.money,endBalance);
 assert.ok(subscribe(game,'diet'));
 assert.equal(game.p.money,endBalance-1000000);
 assert.equal(activeServices(game).length,1);
+// Chosen services renew by themselves in every new season, but only with enough money.
+{
+ const next=()=>{game.offers=[{cid:game.cid,yrs:1}];applyOffer(game,0);},on=()=>activeServices(game).map(x=>x.id).join();
+ toggleRenewal(game,'diet');toggleRenewal(game,'coach');game.p.money=10000000;next();
+ assert.equal(on(),'coach,diet');assert.equal(game.p.money,6000000);assert.deepEqual(game.renewed,{y:game.year,paid:['coach','diet'],short:[]});
+ // One of each group; switching another on turns the former off.
+ toggleRenewal(game,'clinic');assert.deepEqual(game.autoServices,['coach','clinic']);next();
+ assert.equal(on(),'coach');assert.equal(game.p.money,3000000);assert.deepEqual(game.renewed.short,['clinic']);
+ game.p.money=50000000;next();assert.equal(on(),'coach,clinic');assert.equal(game.p.money,32000000);
+ toggleRenewal(game,'coach');toggleRenewal(game,'clinic');next();assert.equal(on(),'');assert.equal(game.p.money,32000000);assert.ok(!game.renewed);
+ // The clinic waits for the right age, and the last year buys nothing.
+ toggleRenewal(game,'clinic');game.p.age=30;next();assert.equal(on(),'');assert.ok(!game.renewed);game.p.age=32;next();assert.equal(on(),'clinic');
+ const money=game.p.money;game.p.age=44;next();assert.equal(on(),'');assert.equal(game.p.money,money);assert.equal(toggleRenewal(game,'constructor'),false);
+}
 console.log('Services OK');
 `);

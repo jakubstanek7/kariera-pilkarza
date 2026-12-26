@@ -606,11 +606,17 @@ function casinoPlay(){
   if(UI.sub==='shop'&&UI.tab==='game'){UI.sy=window.scrollY;render();}
  },wheel?4600:1150);
 }
+const serviceNames=ids=>ids.map(id=>SERVICES.find(x=>x.id===id).name).join(', ');
+// What the renewals did when this season opened.
+function renewalText(){
+ const r=G.renewed;if(r?.y!==G.year)return '';
+ return [r.paid.length?'Odnowiono: '+serviceNames(r.paid)+' za '+walletE(r.paid.reduce((n,id)=>n+SERVICES.find(x=>x.id===id).price,0)):'',r.short.length?'Zabrakło pieniędzy na: '+serviceNames(r.short):''].filter(Boolean).join('. ');
+}
 function serviceShop(){
  const active=activeServices(G);
  return `<div class="marketHero premiumHero"><small>PREMIUM · ${sy(G.year)}</small>
  <h2>Pakiet na sezon <span>${active.length}/${SERVICE_LIMIT}</span></h2>
- <p>Wybierz po jednej usłudze z każdej grupy. Odnowienie jest ręczne. Limit rozwoju to 50 pkt.</p></div>
+ <p>Wybierz po jednej usłudze z każdej grupy. Włącz „Odnawiaj co sezon”, a gra sama zapłaci na początku każdego sezonu, jeśli masz pieniądze. Limit rozwoju to 50 pkt.</p>${renewalText()?`<p class=renewed role=status>${esc(renewalText())}</p>`:''}</div>
  ${SERVICES.map((x,i)=>{
   const paid=activeService(G,x.id),block=serviceBlock(G,x),short=G.p.money<x.price;
   const desc=G.p.pos==='GK'&&x.id==='tech'?'+1 do chwytu, maks. 85':x.desc;
@@ -618,7 +624,8 @@ function serviceShop(){
   return `${SERVICES[i-1]?.group!==x.group?`<h3 class=marketGroup>${x.group}</h3>`:''}
   <article class="marketItem ${paid?'owned':''}"><span>${x.icon}</span><div><b>${x.name}</b>
   <p>${desc}</p><footer><strong>${walletE(x.price)} <small>/ sezon</small></strong>
-  ${paid?'<b>✓ Aktywne</b>':`<button class=btn data-a=subscribe data-k=${x.id} ${block||short?'disabled':''}>${label}</button>`}</footer></div></article>`;
+  ${paid?'<b>✓ Aktywne</b>':`<button class=btn data-a=subscribe data-k=${x.id} ${block||short?'disabled':''}>${label}</button>`}</footer>
+  <button class=autoPay role=switch aria-checked=${!!G.autoServices?.includes(x.id)} data-a=autoservice data-k=${x.id} aria-label="Odnawiaj co sezon: ${x.name}"><i aria-hidden=true></i><span>Odnawiaj co sezon${x.id==='clinic'&&G.p.age<33?'<small>Pierwszy zakup, gdy skończysz 33 lata</small>':''}</span></button></div></article>`;
  }).join('')}`;
 }
 function permanentShop(){
@@ -1357,7 +1364,7 @@ function sumScr(){const s=G.sum,st=s.st;
  <div class="card seasonNumbers"><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
  <details class="card recapFold"><summary>Zarobki <b>${fmtE(s.sal||0)}</b></summary>
  ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
- ${s.serviceCost?`<p>Usługi wygasły · opłacone przed sezonem <b>${walletE(s.serviceCost)}</b></p>`:''}</details>
+ ${s.serviceCost?`<p>Usługi na ten sezon · opłacone wcześniej <b>${walletE(s.serviceCost)}</b></p>`:''}</details>
  <div class=card><h3>Liga</h3><p>Miejsce <b>${s.pos}.</b> z ${s.sz} · ${s.row.w}Z ${s.row.d}R ${s.row.l}P · ${s.row.pts} pkt${s.row.minus?` <span class=mi>(kara −${s.row.minus})</span>`:''}${s.promo?' · <span class=pl>AWANS ⬆</span>':''}${s.rel?' · <span class=mi>SPADEK ⬇</span>':''}</p><p class=mut>Cel zarządu: ${s.goalTxt} — ${s.goalOk?'✅ wykonany':'❌ niewykonany'}</p>${s.cup?`<p>${s.cup.name}: ${s.cup.won?'🥇 zwycięstwo!':s.cup.out?'odpadasz: '+s.cup.out:'odpadasz'}</p>`:''}${s.eu?`<p>${s.eu.name}: ${s.eu.won?'⭐ zwycięstwo!':s.eu.out?'odpadasz: '+s.eu.out:'udział'}</p>`:''}${s.ntt&&s.nt?ntCard(s.ntt,s.nt):''}${false?`<p>🌍 ${s.nt.name}: ${s.nt.stage}</p>`:s.called?`<p>${flag("PL")} Kadra: ${s.caps} meczów</p>`:''}</div>
  ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''}
  ${s.fans!=null?`<p class=mut>📣 ${fame(G.p)} · ${s.fans>=0?'+':''}${s.fans.toLocaleString('pl-PL')} fanów w sezonie</p>`:''}
@@ -1940,6 +1947,7 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
   G.offers=genOffers(G);const pi=autoPick(G);if(!G.offers[pi].stay)log.push(`${sy(sum.y)}: transfer → ${G.clubs[G.offers[pi].cid].name}`);
   if(G.offers[pi].signBonus)log.push(sy(sum.y)+' · Premia za podpis +'+walletE(G.offers[pi].signBonus));
   const paid=applyOffer(G,pi);if(paid?.record){log.push(sy(paid.y)+' · 🚁 Rekord transferowy świata: '+mln(paid.fee));mpEmit(recordNews(paid));}
+  if(renewalText())log.push(sy(G.year)+' · 🔁 '+renewalText());
   if(homeOpen(G)){giveHome(G,'promise');log.push(sy(G.year)+' · ❤️ Powrót do domu: '+clubOf().name);}
   const lost=watchRecord(G);if(lost)log.push(sy(G.year)+' · 💶 '+recordLostText(lost));
   if(numberClash()){const used=usedNumbers(),n=freeNumber(null,used,G.p.pos);G.p.clubNum=n;(G.p.clubNums??={})[clubOf().name]=n;log.push(sy(G.year)+' · Numer '+ownNumber(G.p)+' jest tu zastrzeżony, grasz z '+n);}
@@ -2053,6 +2061,7 @@ function act(a,d,el){
  case'ownbuy':openOwn(+d.i);return;
  case'ownman':if(UI.sub==='shop'&&!UI.casino&&signOwn(G,d.k)){save();mpPublish();}break;
  case'ownground':if(UI.sub==='shop'&&!UI.casino&&buildGround(G))save();break;
+ case'autoservice':if(UI.sub==='shop'&&!UI.casino&&toggleRenewal(G,d.k))save();break;
  case'subscribe':
    if(UI.sub==='shop'&&!UI.casino&&subscribe(G,d.k)){
      save();
@@ -2108,7 +2117,7 @@ function act(a,d,el){
  case'memory':openMemory(d.k,d.id);return;
  case'pickoff':{UI.neg=null;if(clubRefuses(G,+d.i)){save();break;}
   const bonus=(G.offers[+d.i].signBonus||0)+(G.offers[+d.i].freeBonus||0),hadStyle=G.p.styleSkill,hadSecond=G.p.secondSkill,oldClub=clubOf(),saga=G.offers[+d.i].saga,paid=applyOffer(G,+d.i),home=homeOpen(G);if(saga)mpEmit('kończy sagę transferową: '+oldClub.name+' → '+clubOf().name+' 🖊️');if(home){mpEmit('wraca do domu: '+clubOf().name+' ❤️');UI.celeb.push(homeScene());}UI.welcomeFrom=UI.recordPaid=null;if(paid?.record){mpEmit(recordNews(paid));if(numberClash())UI.recordPaid=paid;else UI.celeb.push(recordScene(paid));}else if(!home&&clubOf().id!==oldClub.id&&isTopClub(clubOf())){if(numberClash())UI.welcomeFrom=oldClub.name;else welcomeScene(oldClub.name);}
-  const style=playStyle(G.p);if(!hadSecond&&G.p.secondSkill)celebrate('Drugi styl · '+stylesFor(G.p.pos)[G.p.secondSkill][0],'Na stałe +0,1 do oceny za '+stylesFor(G.p.pos)[G.p.secondSkill][1],'⚡');else if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');{const lost=watchRecord(G);if(lost)celebrate('Twój rekord pobity',recordLostText(lost),'💶');}if(bonus)lobbyNotice('Premia za podpis +'+walletE(bonus));UI.sub=null;save();mpPublish();mpPresence();break;}
+  const style=playStyle(G.p);if(!hadSecond&&G.p.secondSkill)celebrate('Drugi styl · '+stylesFor(G.p.pos)[G.p.secondSkill][0],'Na stałe +0,1 do oceny za '+stylesFor(G.p.pos)[G.p.secondSkill][1],'⚡');else if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');{const lost=watchRecord(G);if(lost)celebrate('Twój rekord pobity',recordLostText(lost),'💶');}{const news=[bonus?'Premia za podpis +'+walletE(bonus):'',renewalText()].filter(Boolean).join('. ');if(news)lobbyNotice(news);}UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);save();UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
  case'film':showCareerFilm();return;
  case'quit':render();document.querySelector('.quitAsk')?.scrollIntoView({block:'center'});return;

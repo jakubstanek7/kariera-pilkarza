@@ -1191,6 +1191,20 @@ function subscribe(G,id){
  (G.services??={})[id]=G.year;
  return true;
 }
+// Services the player wants every season: one from each group. They are bought when a new season opens and there is money for them.
+function toggleRenewal(G,id){
+ const x=SERVICES.find(s=>s.id===id);if(!x)return false;
+ const list=G.autoServices||[],on=!list.includes(id);
+ G.autoServices=list.filter(k=>k!==id&&!(on&&SERVICES.find(s=>s.id===k)?.group===x.group));
+ if(on)G.autoServices.push(id);
+ return true;
+}
+function renewServices(G){
+ delete G.renewed;if(!G.autoServices?.length)return;
+ const paid=[],short=[];
+ for(const x of SERVICES)if(G.autoServices.includes(x.id)&&!activeService(G,x.id)&&!serviceBlock(G,x))(subscribe(G,x.id)?paid:short).push(x.id);
+ if(paid.length||short.length)G.renewed={y:G.year,paid,short};
+}
 function naturalDev(P,services=[],elite=false,summary=null){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
  if(a>=22&&a<=29&&P.ovr<89&&P.sk[k]<90)d+=.55;
  if(elite&&a<=32)d+=1.5;
@@ -1808,6 +1822,7 @@ function applyOffer(G,i){const o=G.offers[i];
  if(o.lastCL)G.lastCLSigned=true;
  G.cid=o.cid;G.p.clubNum=G.p.clubNums?.[G.clubs[o.cid].name];G.offers=[];G.year++;G.p.age++;lockStyle(G.p);delete G.planChoice;G.S=null;G.sum=null;G.pend=null;G.phase='hub';
  if(home)G.homecoming={y:G.year,cid:G.cid,club:G.clubs[G.cid].name};
+ renewServices(G);
  return paid;}
 const valOf=P=>{const a=P.age,af=a<=18?1.5:a<=21?1.35:a<=24?1.15:a<=28?1:a<=31?.7:a<=34?.4:a<=37?.15:.05;return Math.round(20000*Math.exp((P.ovr-40)/6.5)*af*(P.vmod||1)/1000)*1000;};
 const fmtV=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln €':v>=1e3?Math.round(v/1e3)+' tys. €':v+' €';

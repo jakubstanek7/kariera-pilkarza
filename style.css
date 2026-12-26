@@ -1109,3 +1109,6 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .ownMoney p:not(.mut){display:flex;justify-content:space-between;gap:10px;margin:6px 0}.ownMoney .ownNet{border-top:1px solid var(--ln);padding-top:8px;font-weight:800}
 .galaResults .voteWhy{margin-top:8px}.galaResults .voteWhy p{display:flex;justify-content:space-between;gap:10px;margin:5px 0}.galaResults>p{margin:8px 0}
 .friend.pal{grid-template-columns:10px 1fr auto;align-items:center}.friend.pal>i{margin-top:0}.friend.pal>.btn{width:auto;margin:0;min-width:92px}
+.autoPay{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:4px 0;background:none;border:0;color:#cfe0ec;font:inherit;font-size:14px;text-align:left;cursor:pointer}.autoPay small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.autoPay i{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#2a3d50;border:1px solid #46607a;transition:background .15s}.autoPay i:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#a8bcd0;transition:transform .15s,background .15s}
+.autoPay[aria-checked=true] i{background:#1f8f5f;border-color:#4be08c}.autoPay[aria-checked=true] i:after{transform:translateX(18px);background:#fff}.marketHero .renewed{margin-top:8px;color:#a6ffcf;font-weight:700}
