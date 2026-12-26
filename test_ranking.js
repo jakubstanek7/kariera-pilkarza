@@ -36,6 +36,7 @@ function client(uid,old=[]){
 (async()=>{
   const legacy={name:'Mikołaj Kowal',pos:'ATT',g:50,m:130,peak:70,titles:4,balls:1,clubs:['Test']};
   const a=client('a',[legacy]),b=client('b');
+  a('UI.rankAll=true');b('UI.rankAll=true');
   await tick();refresh();
   assert.ok(b('homeRank()').includes(legacy.name));
   a("MP.list=[{...old[0],uid:'a',ret:true,v:3}];syncCareers()");

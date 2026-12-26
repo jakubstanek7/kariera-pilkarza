@@ -1100,3 +1100,9 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .accountSummary{padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:#071723;line-height:1.75}
 .accountSummary small{display:block}
 .accountWindow[aria-busy=true] button{opacity:.55}
+/* Własny klub i liga tygodnia */
+.ownHero .ownTop{display:flex;align-items:center;gap:12px;margin:8px 0}.ownTop img{width:58px;height:58px}.ownTop h2{margin:0;overflow-wrap:anywhere}.ownTop p{margin:2px 0 0}
+.marketItem>span img{width:38px;height:38px}
+.ownKits{display:flex;flex-wrap:wrap;gap:10px}.ownKits button{width:44px;height:44px;border-radius:50%;border:2px solid #ffffff40;cursor:pointer}.ownKits button[aria-pressed=true]{outline:3px solid #4cf09d;outline-offset:2px}
+.ownCard{border-color:#7a6130}.ownError:empty{display:none}
+.rankTime{margin:8px 0 10px}.weekLast{line-height:1.6}.weekLast b{display:block}.weekPrize{border-color:#19c2ff;background:linear-gradient(135deg,#0d3a66,#0c1929)}

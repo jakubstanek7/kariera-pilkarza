@@ -9,13 +9,13 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 (function(){if(window.claude&&window.claude.use)return;if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase)return;
  const sb=accountClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{detectSessionInUrl:false}});
  let uid=null;try{uid=localStorage.getItem('kp-uid');if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('kp-uid',uid);}}catch(e){uid='u'+Math.random().toString(36).slice(2);}
- const snap=rows=>({docs:(rows||[]).map(r=>({id:r.id,data:()=>r.data}))});
+ const snap=rows=>({docs:(rows||[]).map(r=>({id:r.id,data:()=>r.updated_at?{...r.data,at:Date.parse(r.updated_at)}:r.data}))});
  function query(coll,world){
   const fetchAll=async()=>{
     if(coll==='careers'){
       const data=[];
       for(let offset=0;;offset+=500){
-        const page=await sb.from('docs').select('id,data').eq('coll',coll).order('id').range(offset,offset+499);
+        const page=await sb.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(offset,offset+499);
         if(page.error)return page;
         data.push(...page.data);
         if(page.data.length<500)return {data};
@@ -218,7 +218,8 @@ function refreshRanking(){
 function initCareers(db){
  db.collection('careers').onSnapshot(s=>{
    for(const doc of s.docs){
-     const record=careerRecord({...doc.data(),careerId:doc.id});
+     const data=doc.data(),record=careerRecord({...data,careerId:doc.id});
+     if(data.at&&!record.key.startsWith('old-'))record.week=weekOf(data.at);
      archive.records.set(record.key,record);
    }
    archive.ready=true;archive.error=false;
@@ -242,7 +243,7 @@ async function syncCareers(){
    for(let i=0;i<rows.length;i+=100){
      const batch=rows.slice(i,i+100);
      await MP.db.archiveCareers(batch);
-     for(const row of batch)archive.records.set(row.key,row);
+     for(const row of batch)archive.records.set(row.key,row.key.startsWith('old-')?row:{...row,week:weekOf()});
    }
    archive.error=false;
  }catch{archive.error=true;}
@@ -265,6 +266,51 @@ function hofAdd(c){
  syncCareers();
 }
 window.addEventListener('online',()=>syncCareers());
+// ===== LIGA TYGODNIA =====
+// A finished career counts in the week in which the server saved it. Weeks start on Monday, Polish time.
+const WARSAW=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}),WEEK_FROM='2026-12-21';
+function weekOf(at=Date.now(),shift=0){
+ const d=new Date(WARSAW.format(new Date(at))+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7+shift*7);
+ return d.toISOString().slice(0,10);
+}
+const weekLabel=w=>{const a=new Date(w+'T00:00:00Z'),b=new Date(+a+6*864e5),day=d=>d.getUTCDate()+'.'+String(d.getUTCMonth()+1).padStart(2,'0');return day(a)+' – '+day(b);};
+const weekCareers=(week=weekOf())=>allTimeCareers().filter(x=>x.week===week);
+const rankTabs=()=>`<div class="seg rankTime">${[['','📅 Ten tydzień'],['1','👑 Wszech czasów']].map(([k,label])=>`<button data-a=ranktime data-k="${k}" class="${!!k===!!UI.rankAll?'on':''}" aria-pressed="${!!k===!!UI.rankAll}">${label}</button>`).join('')}</div>`;
+function weekNote(list){
+ const ids=new Set(hofGet().map(c=>c.careerId)),mine=list.findIndex(x=>ids.has(x.key)),last=weekCareers(weekOf(Date.now(),-1)).slice(0,3);
+ return `<p class=mut>Liga tygodnia · ${weekLabel(weekOf())}. Liczą się kariery zakończone w tym tygodniu. W poniedziałek zaczynamy od zera, a najlepsza trójka dostaje kartę „Gwiazda tygodnia”.</p>
+ ${mine>=0?`<p class=pl><b>Twoje najlepsze miejsce w tym tygodniu: ${mine+1}.</b></p>`:''}${last.length?`<p class=weekLast><b>Poprzedni tydzień</b> ${last.map((x,i)=>['🥇','🥈','🥉'][i]+' '+esc(x.name)+' · '+x.sc).join('<br>')}</p>`:''}`;
+}
+// A place among the best three of a finished week, once for each career.
+function weekPrize(){
+ if(!archive.ready)return null;const now=weekOf();
+ for(const c of hofGet()){
+  const week=!c.weekCard&&archive.records.get(c.careerId)?.week;if(!week||week>=now||week<WEEK_FROM)continue;
+  const place=weekCareers(week).slice(0,3).findIndex(x=>x.key===c.careerId)+1;if(place)return {c,week,place};
+ }
+ return null;
+}
+function weekPrizeCard(){
+ const p=weekPrize();return p?`<section class="card weekPrize"><h3>${['🥇','🥈','🥉'][p.place-1]} ${p.place}. miejsce w lidze tygodnia!</h3><p>${esc(p.c.name)} · ${careerScore(p.c)} pkt · ${weekLabel(p.week)}</p><button class="btn g" data-a=weekcard ${UI.weekBusy?'disabled':''}>Odbierz kartę „Gwiazda tygodnia”</button></section>`:'';
+}
+function weekCard({c,week,place}){
+ const club=c.club||c.clubs?.at(-1)||'?';
+ return {id:'tydzien',y:9998,kind:'week',nth:0,ed:'',hat:false,pose:cardPose('week',c.pos,c.name,place),name:c.name,pos:c.pos,club,ovr:c.peak||0,who:person(c.name,{you:false,pos:c.pos,club}),foot:weekLabel(week).replace(/ /g,''),
+  stats:[[c.m||0,'mecze'],...ownNumbers(c.pos,c).slice(0,2),[c.titles||0,'trofea'],[c.caps||0,'w kadrze'],[c.balls||0,'Złote Piłki']],
+  back:{title:place+'. miejsce w lidze tygodnia',line:'Liga tygodnia · '+place+'. miejsce · '+careerScore(c)+' pkt',won:[],clubs:[],text:''}};
+}
+async function claimWeek(){
+ const p=weekPrize();if(!p||UI.weekBusy||!playerFriends)return;UI.weekBusy=true;render();
+ let answer='net';const card=weekCard(p);
+ try{answer=await playerFriends.saveCard('tydzien-'+p.c.careerId,card);}catch{}
+ UI.weekBusy=false;
+ if(answer==='kept'){
+  const h=hofGet().map(c=>c.careerId===p.c.careerId?{...c,weekCard:p.week}:c);
+  if(playerAccount?.active)playerAccount.put('hof',h);else try{localStorage.setItem(KEY+'-hof3',JSON.stringify(h));}catch{}
+  UI.celeb.push({reveal:card});
+ }else{const text=answer==='full'?'Ekwipunek jest pełny. Podaruj komuś kartę i spróbuj ponownie.':'Nie udało się zapisać karty. Spróbuj ponownie.';UI.toast=text;setTimeout(()=>{if(UI.toast===text){UI.toast='';render();}},4000);}
+ render();
+}
 const sy=y=>`${y}/${String(y+1).slice(2)}`;
 const bar=(n,v,d)=>`<div class=sk><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b>${d?`<small class="${d>0?'pl':'mi'}">${d>0?'+':''}${d}</small>`:''}</div>`;
 const clubOf=()=>G.clubs[G.cid];
@@ -587,6 +633,52 @@ function permanentShop(){
  ${bought?'<div class=marketPaid>✓ Kupione</div>':`<button class=btn data-a=buy data-k=${id} ${short?'disabled':''}>${short?'Brak środków':'Kup'}</button>`}</article>`;
  }).join('')}</div>`;
 }
+const shopTab=()=>UI.ownOpen?2:UI.servicesOpen?1:0;
+// ===== WŁASNY KLUB =====
+const OWN_KITS=[['#c81e34','#ffffff'],['#1a56b0','#ffffff'],['#12814b','#ffffff'],['#17171c','#e8b93f'],['#ffffff','#c81e34'],['#5a2d91','#ffffff'],['#f07b1a','#1b1b20'],['#ff4fa0','#17171c']];
+const ownLine=h=>`${LGBY[h.lg].n} · ${h.pos}. miejsce${h.up>0?' · <b class=pl>awans ⬆</b>':h.up<0?' · <b class=mi>spadek ⬇</b>':''}`;
+function ownScr(){
+ const o=G.own,money=G.p.money;
+ if(!o)return `<div class="marketHero ownHero"><small>TWÓJ KLUB</small><h2>Zostań prezesem</h2><p>Kup mały klub i wprowadź go do Ekstraklasy. Sprowadzasz piłkarzy i budujesz stadion, a od ${OWN_AGE}. roku życia możesz sam w nim zagrać. Klub kupujesz raz na karierę.</p></div>
+ <h3 class=marketGroup>Na sprzedaż w tym sezonie</h3>${ownMarket(G).map(({cid,price},i)=>{const c=G.clubs[cid];
+  return `<article class=marketItem><span><img src="${crestImage(c.name)}" alt=""></span><div><b>${esc(c.name)}</b><p>${LGBY[c.lg].n}${rootsClub(G)?.id===cid?' · ❤️ Twój pierwszy klub':''}</p><footer><strong>${walletE(price)}</strong><button class=btn data-a=ownbuy data-i=${cid} ${money<price?'disabled':''}>${money<price?'Brak środków':'Kup'}</button></footer></div></article>`;}).join('')}
+ <p class=mut>Co sezon na sprzedaż trafiają inne kluby.${G.wcode?' W pokoju klub zachowuje nazwę, żeby wszyscy widzieli to samo.':''}</p>`;
+ const c=ownClub(G),plus=ownPlus(G),signed=ownSigned(G),next=GROUNDS[o.ground+1],men=o.men.filter(m=>manPlus(m,G.year)),full=plus>=OWN_MAX;
+ return `<div class="marketHero ownHero"><small>PREZES · OD ${sy(o.since)}</small><div class=ownTop><img src="${crestImage(c.name)}" alt=""><div><h2>${esc(c.name)}</h2><p>${LGBY[c.lg].n}${G.cid===c.id?' · grasz tu':''}</p></div></div>
+ <p>Wzmocnienia: <b>+${plus} do siły drużyny</b> (limit +${OWN_MAX})</p>${meter(plus/OWN_MAX*100,100)}</div>
+ <h3 class=marketGroup>Transfery · ${signed}/${OWN_SIGN} w tym sezonie</h3>
+ ${ownPlayers(G).map(x=>{const v=SIGNINGS[x.kind][2],block=x.done?'':signed>=OWN_SIGN?'Limit':full?'Pełny skład':money<x.price?'Brak środków':'';
+  return `<article class="marketItem ${x.done?'owned':''}"><span>${{talent:'🌱',solid:'🧱',star:'🌟'}[x.kind]}</span><div><b>${esc(x.n)}</b><p>${x.label} · ${POS[x.p].n}, ${x.a} l.<br>${{talent:'Siła +1, za rok +2, potem +3',solid:'Siła +'+v[0]+' na '+v.length+' sezonów',star:'Siła +'+v[0]+', ale tylko na '+v.length+' sezony'}[x.kind]}</p><footer><strong>${walletE(x.price)}</strong>${x.done?'<b>✓ Podpisał kontrakt</b>':`<button class=btn data-a=ownman data-k=${x.kind} ${block?'disabled':''}>${block||'Kup'}</button>`}</footer></div></article>`;}).join('')}
+ <h3 class=marketGroup>Stadion</h3><article class=marketItem><span>🏟️</span><div><b>${GROUNDS[o.ground][0]}</b><p>Klub zarabia teraz ${walletE(ownIncome(G))} za sezon. W wyższej lidze zarobi więcej.</p>${next?`<footer><strong>${next[0]}<br>${walletE(next[1])}</strong><button class=btn data-a=ownground ${o.built===G.year||money<next[1]?'disabled':''}>${o.built===G.year?'Budowa trwa':money<next[1]?'Brak środków':'Zbuduj'}</button></footer>`:'<footer><b>✓ Największy stadion</b></footer>'}</div></article>
+ ${men.length?`<div class=card><h3>Twoje transfery</h3>${men.map(m=>`<p><b>${esc(m.n)}</b> · ${POS[m.p].n}, ${m.a+G.year-m.y} l. · siła +${manPlus(m,G.year)}</p>`).join('')}</div>`:''}
+ ${ownHistory()}${G.cid!==c.id&&G.p.age<OWN_AGE?`<p class=mut>Od ${OWN_AGE}. roku życia dostaniesz ofertę gry w swoim klubie w każdym oknie transferowym.</p>`:G.cid!==c.id?'<p class=mut>Oferta gry w swoim klubie czeka w oknie transferowym po sezonie.</p>':''}`;
+}
+const ownHistory=()=>G.own.hist.length?`<div class=card><h3>Historia klubu</h3>${G.own.hist.slice().reverse().map(h=>`<p>${sy(h.y)} · ${ownLine(h)}</p>`).join('')}</div>`:'';
+function ownSeason(o){
+ if(!o)return '';
+ return `<div class="card ownCard"><h3>🏛️ Twój klub · ${esc(o.club)}</h3><p>${ownLine(o)}</p>${o.champion?'<p class=pl><b>Twój klub jest mistrzem Polski!</b></p>':''}${o.cl?'<p class=pl><b>Twój klub wygrywa Ligę Mistrzów!</b></p>':''}${o.first?'<p>Prezes na boisku! Ten sezon trafia do gabloty.</p>':''}${o.up>0?`<p>Witamy w lidze: ${LGBY[o.now].n}!</p>`:''}<p class=mut>Zysk klubu: +${walletE(o.income)}</p></div>`;
+}
+function ownStory(){
+ const o=G.own;if(!o?.hist.length)return '';const c=ownClub(G),ups=o.hist.filter(h=>h.up>0).length,titles=o.hist.filter(h=>h.lg==='ekl'&&h.pos===1).length;
+ return `<div class="card ownCard"><h3>🏛️ Prezes klubu ${esc(c.name)}</h3><p>${LGBY[o.lg].n} → <b>${LGBY[c.lg].n}</b></p><p>Awanse: <b>${ups}</b> · Mistrzostwa Polski: <b>${titles}</b> · ${GROUNDS[o.ground][0]}</p></div>`;
+}
+function openOwn(cid){
+ const deal=ownMarket(G).find(x=>x.cid===cid);if(!deal||G.phase!=='hub'||G.p.money<deal.price||document.querySelector('.ownWindow'))return;
+ const c=G.clubs[cid],free=ownRename(G,cid),kits=[clubColors(c.name),...OWN_KITS];let kit=0;
+ const el=bodyWindow('accountWindow ownWindow',`<div class="bx accountBox" role=dialog aria-modal=true aria-label="Kupno klubu"><h2>Kupujesz klub</h2><p>${esc(c.name)} · ${LGBY[c.lg].n} · <b>${walletE(deal.price)}</b></p>
+ ${free?`<label>Nowa nazwa klubu<input data-own=name maxlength=24 autocomplete=off placeholder="Zostaw puste, żeby nie zmieniać"></label>`:`<p class=mut>${G.wcode?'W pokoju klub zachowuje nazwę, żeby wszyscy widzieli to samo.':'Ten klub jest częścią Twojej historii, więc zachowuje nazwę.'}</p>`}
+ <p><b>Barwy</b></p><div class=ownKits>${kits.map(([a,b],i)=>`<button type=button data-kit=${i} aria-label="Barwy ${i+1}" aria-pressed=${!i} style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join('')}</div>
+ <p class="mi ownError" role=status aria-live=polite></p><button class="btn g" data-own=buy>Kup klub</button><button class="btn s" data-set=close>Jeszcze nie</button></div>`);
+ el.addEventListener('click',e=>{
+  const k=e.target.closest('[data-kit]');if(k){kit=+k.dataset.kit;el.querySelectorAll('[data-kit]').forEach(b=>b.setAttribute('aria-pressed',b===k));return;}
+  if(!e.target.closest('[data-own=buy]'))return;
+  const name=(el.querySelector('[data-own=name]')?.value||'').trim().replace(/\s+/g,' '),keep=!free||!name,error=keep?'':ownNameError(G,cid,name);
+  if(error){el.querySelector('.ownError').textContent=error;return;}
+  if(!buyClub(G,cid,keep?c.name:name,kits[kit])){el.querySelector('.ownError').textContent='Ten klub nie jest już na sprzedaż.';return;}
+  PHOTOS.clear();SMALL.clear();save();mpPublish();mpEmit('kupuje klub '+ownClub(G).name+' 🏛️');el.querySelector('[data-set=close]').click();
+  celebrate('Masz własny klub!',`<b>${esc(ownClub(G).name)}</b> · ${LGBY[ownClub(G).lg].n}<br>Teraz sprowadź pierwszych piłkarzy.`,'🏛️',true);UI.sy=0;render();window.scrollTo(0,0);
+ });
+}
 function shopScr(){
  const money=G.p.money;
  const header=`<div class=shopBar>
@@ -596,8 +688,8 @@ function shopScr(){
  </div>`;
  if(UI.casino)return header+(G.wager&&!G.wager.hair||moneyInvites().length?wagerPanel()+casinoScr():casinoScr()+wagerPanel());
  return header+`<div class=market><h2>Sklep</h2><div class=seg>
- ${['Na stałe','★ Premium'].map((name,i)=>`<button data-a=services data-i=${i} aria-pressed="${!!i===!!UI.servicesOpen}" class="${!!i===!!UI.servicesOpen?'on':''}">${name}${i?' · '+activeServices(G).length+'/'+SERVICE_LIMIT:''}</button>`).join('')}</div>
- ${UI.servicesOpen?serviceShop():permanentShop()}
+ ${['Na stałe','★ Premium','🏛️ Klub'].map((name,i)=>`<button data-a=services data-i=${i} aria-pressed="${i===shopTab()}" class="${i===shopTab()?'on':''}">${name}${i===1?' · '+activeServices(G).length+'/'+SERVICE_LIMIT:''}</button>`).join('')}</div>
+ ${UI.ownOpen?ownScr():UI.servicesOpen?serviceShop():permanentShop()}
  <button class="btn s" data-a=back>Wróć do kariery</button></div>`;
 }
 function cmpCard(){if(!G)return '';const P=G.p,me={pos:P.pos,name:P.name,club:clubOf().name,age:P.age,ovr:P.ovr,val:valOf(P),m:P.cs.m,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,pv:Math.max(P.pv||0,valOf(P)),ret:G.phase==='retired'};
@@ -641,9 +733,9 @@ function home(){const h=hofGet();return `<header class=hero>
  <rect x="30" y="-35" width="160" height="280"/><path d="M30 105h160M65 245v-46h90v46M88 245v-18h44v18"/><circle cx="110" cy="105" r="32"/></g>
  <g transform="translate(111 116) rotate(-17)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="#ecfff5"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
- <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${santaCard()}${installCard()}${roomCard()}
+ <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}${santaCard()}${installCard()}${roomCard()}${weekPrizeCard()}
  ${[1,2,3].map(n=>{const sv=loadN(n);return `<div class=card><h3>Zapis ${n}</h3>${sv&&sv.p?`<p><b>${esc(sv.p.name)}</b> · ${sv.p.age} l. · ocena ${sv.p.ovr} · sezon ${sy(sv.year)}</p><div class=row><button class=btn data-a=cont data-n=${n}>▶ Kontynuuj</button>${UI.dl===n?`<button class="btn s" data-a=del2 data-n=${n}>Na pewno usunąć?</button>`:`<button class="btn s" data-a=del data-n=${n}>Usuń</button>`}</div>`:`<button class=btn data-a=new data-n=${n}>Nowa kariera</button>`}</div>`;}).join('')}
- ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):'⚽ '+(c.g||0)} · 🅰️ ${c.a||0} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3><div class=card>${homeRank()}</div>`;}
+ ${h.length?`<div class=card><h3>Twoja galeria sław</h3>${h.slice(0,20).map(c=>`<p><b>${esc(c.name)}</b> · ${POS[c.pos].n} · ${c.seasons} sez. · ${c.pos==='GK'?'🧤 '+(c.saves||0):'⚽ '+(c.g||0)} · 🅰️ ${c.a||0} · max ${c.peak}${c.balls?` · 🏆×${c.balls}`:''}</p>`).join('')}</div>`:''}<div class=homeTasks>${dailyCard()}${albumRow()}</div><h3 style="margin-top:18px">🏆 Globalny ranking karier</h3>${rankTabs()}<div class=card>${homeRank()}</div>`;}
 function townHint(t){if(isTrzcianka(t))return UI.cr?.code?'Jeśli wylosujecie Trzciankę, zaczniecie w RKS Autyści.':'Trzcianka · RKS Autyści · Klasa B (start poza akademią)';if(UI.cr?.code)return 'Każdy proponuje miejscowość. Wylosujecie jeden klub dla wszystkich. Pozycje mogą się powtarzać.';t=(t||'').trim();if(!t)return 'Wpisz miejscowość — gra dobierze Ci klub z niej (Klasa B) oraz kluby z okolicy: B, A, okręgówkę i wyżej.';const all=[];Object.entries(REGIONS).forEach(([k,r])=>r.towns.forEach(x=>all.push([x,k])));const ex=all.find(([x])=>x.toLowerCase()===t.toLowerCase());
  if(ex){const r=REGIONS[ex[1]],i=r.towns.indexOf(ex[0]),near=[];for(let d=1;d<=5;d++)near.push(r.towns[(i+d)%r.towns.length]);return '✅ '+ex[0]+' — '+r.n+'. Rywale z okolicy: '+near.join(', ')+'. Klub dostaniesz losowo.';}
  const sg=all.filter(([x])=>x.toLowerCase().startsWith(t.toLowerCase())).slice(0,5).map(([x])=>x);return sg.length?'Podpowiedzi: '+sg.join(', '):'Tej miejscowości nie mam na liście — wpiszę ją jako Twoje miasto, a okolicę dobiorę z wybranego regionu.';}
@@ -1274,7 +1366,7 @@ function sumScr(){const s=G.sum,st=s.st;
 
  ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
  ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.pos==='GK'?'Obrony: '+s.rival.saves:s.rival.g+' goli w karierze'}</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
- ${homeCard(s.home)}${announced?seasonMemories():''}
+ ${ownSeason(s.own)}${homeCard(s.home)}${announced?seasonMemories():''}
  ${sportPaper()}
  ${news.length?`<div class=card><h3>Wieści ze świata</h3>${news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
@@ -1333,14 +1425,14 @@ function favouriteBanner(rank){
  return `<div class=favHead>${trophyArt('Liga Mistrzów')}<div><b>Faworyt Ligi Mistrzów</b><span>${['Najsilniejszy klub','Drugi najsilniejszy klub','Trzeci najsilniejszy klub'][rank]} w rozgrywkach</span></div></div>`;
 }
 function offerTitle(o){
- return o.saga?'📝 Finał sagi transferowej':o.war?'🔥 Wojna o Ciebie':o.extend?'✍️ Klub chce Cię zatrzymać':o.mega?'💎 Kontrakt życia':o.lastCL?'⭐ Ostatnia szansa na Ligę Mistrzów':o.fortune?'🇸🇦 Arabska fortuna':o.roots?'❤️ Powrót do korzeni':o.signBonus?'📞 Oferta od agenta':o.ct?(o.yrs===1?'Ostatni rok kontraktu':'Kontrakt trwa — jeszcze '+o.yrs+' lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':o.freeBonus?'Przychodzisz za darmo':'Nowa oferta';
+ return o.saga?'📝 Finał sagi transferowej':o.war?'🔥 Wojna o Ciebie':o.extend?'✍️ Klub chce Cię zatrzymać':o.mega?'💎 Kontrakt życia':o.lastCL?'⭐ Ostatnia szansa na Ligę Mistrzów':o.fortune?'🇸🇦 Arabska fortuna':o.own?'🏛️ Zagraj w swoim klubie':o.roots?'❤️ Powrót do korzeni':o.signBonus?'📞 Oferta od agenta':o.ct?(o.yrs===1?'Ostatni rok kontraktu':'Kontrakt trwa — jeszcze '+o.yrs+' lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':o.freeBonus?'Przychodzisz za darmo':'Nowa oferta';
 }
 function offerCard(o,i,pools,fav=[]){
  const c=G.clubs[o.cid],L=LGBY[c.lg],raised=(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
  const last=o.ct&&o.yrs===1,rank=o.stay?-1:fav.indexOf(o.cid);
- return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −7 pkt w walce o Złotą Piłkę.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −7 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
- <div class=offerBtns><button class=btn data-a=pickoff data-i=${i}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':'Podpisz kontrakt'}</button>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div></div>`;
+ <div class=offerBtns><button class=btn data-a=pickoff data-i=${i}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'}</button>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div></div>`;
 }
 function warCard(){
  const w=G.war;if(!w)return '';
@@ -1419,7 +1511,7 @@ function retScr(){
  ${letterCard()}${playerFriends?.keepCard()||''}${originCard()}${capsuleCard()}${songCard()}${memoryShelf()}
  ${hist.length?'<button class="btn s" data-a=film>▶ Wspomnienia z kariery</button>':''}
  ${shirtCard(G.retiredShirt)}
- ${danceResult(G.sum?.dance)}${statueCard()}${arenaCard()}
+ ${ownStory()}${danceResult(G.sum?.dance)}${statueCard()}${arenaCard()}
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
  <p class=mut>Mecze ${best.m} · ${endNumbers(c.pos,best).map(([v,label])=>capital(label)+' '+v).join(' · ')}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
@@ -1472,7 +1564,7 @@ function clubScr(){const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,
  return `<h2>Kluby i kadry</h2><select data-a=lgsel2>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><select data-a=clsel style="margin-top:8px">${list.map(x=>`<option value=${x.id} ${x.id===cid?'selected':''}>${x.name}</option>`).join('')}</select>
  <div class=card><h2>${c.name}</h2><p class=mut>${LGBY[c.lg].n} · siła ${Math.round(c.s0)}${c.id===G.cid?' · Twój klub':''}</p>${groundName(c.name)}<table><tr><th></th><th>Zawodnik</th><th>Poz</th><th>Wiek</th><th>OVR</th></tr>${sq.map(p=>`<tr class="${p.you?'me':''}"><td>${p.star?'⭐':p.ghost?'👤':p.rl?'●':''}</td><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.ovr}</td></tr>`).join('')}</table><p class=mut style="margin-top:6px">${c.rks?'● Skład RKS Autyści. Wiek i oceny przypisano na potrzeby gry.':'⭐ gwiazdy światowe, ● prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny orientacyjne; w niższych ligach kadry są generowane.'}</p></div>`;}
 const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🎽 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
-function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${memoryShelf()}${festCard()}${songCard()}${momentAlbum()}${statueCard()}${arenaCard()}${capsuleCard()}${G.fees?.length?recordCard():''}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
+function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${memoryShelf()}${festCard()}${songCard()}${momentAlbum()}${ownStory()}${statueCard()}${arenaCard()}${capsuleCard()}${G.fees?.length?recordCard():''}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
 
  <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th>${ownNumbers(G.p.pos,{}).map(x=>'<th>'+x[2]+'</th>').join('')}<th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td>${ownNumbers(G.p.pos,h).map(x=>'<td>'+x[0]+'</td>').join('')}<td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
 function seasonMarks(game){
@@ -1648,8 +1740,8 @@ ${G&&G.wcode?`<div class=card><h3>🌍 Świat: ${esc(G.wcode)}</h3><p class=mut>
 <div class=card><h3>Wspólna Złota Piłka</h3><p class=mut>Wyniki sezonu znajomych wchodzą do Twojego plebiscytu (ikonka 👤). Wyższa ocena sezonu wygrywa.</p></div>
 <div class=card><h3>Dziennik</h3>${MP.feed.length?MP.feed.map(f=>`<p>📣 <b>${esc(f.n)}</b> ${esc(f.t)}</p>`).join(''):'<p class=mut>Cisza… zagraj sezon!</p>'}<div class=row><button class="btn s sm" data-a=react data-e=👏>👏</button><button class="btn s sm" data-a=react data-e=🔥>🔥</button><button class="btn s sm" data-a=react data-e=😮>😮</button></div></div>`;}
 function worldRank(){
- const list=allTimeCareers();
- return `<h2>🏆 Globalny ranking karier</h2><div class=card><p class=mut>Wszystkie zakończone kariery według liczby punktów.</p>${rankingStatus()}${rankList(list.slice(0,UI.rankLimit||20),'Brak zakończonych karier.')}${moreCareers(list.length,20)}</div>
+ const week=!UI.rankAll,list=week?weekCareers():allTimeCareers();
+ return `<h2>🏆 Globalny ranking karier</h2>${rankTabs()}<div class=card>${week?weekNote(list):'<p class=mut>Wszystkie zakończone kariery według liczby punktów.</p>'}${rankingStatus()}${rankList(list.slice(0,UI.rankLimit||20),week?'W tym tygodniu nikt jeszcze nie skończył kariery.':'Brak zakończonych karier.')}${moreCareers(list.length,20)}</div>
  <div class=card><h3>Ostatni plebiscyt Złotej Piłki</h3>${G&&G.rank?G.rank.map((c,i)=>`<p class="${c.you?'pl':''}">${i+1}. ${esc(c.name)} <span class=mut>${esc(c.club)}</span></p>`).join(''):'<p class=mut>Pierwszy plebiscyt po sezonie.</p>'}</div>`;}
 // ===== RENDER =====
 // Change only what differs. Rebuilding a whole screen many times a second is slow on phones.
@@ -1894,6 +1986,8 @@ function act(a,d,el){
  }
  case'del':UI.dl=+d.n;break;case'del2':delN(+d.n);UI.dl=0;break;
  case'cdel':{const a=custGet();a.splice(+d.i,1);custSet(a);break;}
+ case'ranktime':UI.rankAll=!!d.k;UI.rankLimit=0;break;
+ case'weekcard':claimWeek();return;
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
@@ -1924,7 +2018,7 @@ function act(a,d,el){
   case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
  case'cmp':UI.cmp=!UI.cmp;break;
  case'cmpPlayer':UI.cmpWorld=G.wcode;UI.cmpUid=d.uid;break;
- case'shop':UI.servicesOpen=false;UI.casino=false;UI.sub='shop';UI.roll=null;UI.spinning=false;G.items=G.items||{};break;
+ case'shop':UI.servicesOpen=false;UI.ownOpen=!!d.own;UI.casino=false;UI.sub='shop';UI.roll=null;UI.spinning=false;G.items=G.items||{};break;
  case'wOpen':act('shop',{});openCasino();break;
  case'wStake':UI.stake=+d.n;break;
  case'wOffer':startWager(d.uid);break;
@@ -1936,7 +2030,10 @@ function act(a,d,el){
    break;
  case'token':case'stakeTool':case'field':case'unfield':case'tableTool':casinoStake(a,d);break;
  case'wager':casinoPlay();break;
- case'services':UI.servicesOpen=+d.i===1;UI.sy=0;break;
+ case'services':UI.servicesOpen=+d.i===1;UI.ownOpen=+d.i===2;UI.sy=0;break;
+ case'ownbuy':openOwn(+d.i);return;
+ case'ownman':if(UI.sub==='shop'&&!UI.casino&&signOwn(G,d.k)){save();mpPublish();}break;
+ case'ownground':if(UI.sub==='shop'&&!UI.casino&&buildGround(G))save();break;
  case'subscribe':
    if(UI.sub==='shop'&&!UI.casino&&subscribe(G,d.k)){
      save();
@@ -3538,6 +3635,7 @@ const CLUB_COLORS=[[/Barcelona/,'#a50044','#154284'],[/Real Madryt|Real Madrid/,
 const CLUB_PALETTE=[['#c81e34','#ffffff'],['#1a56b0','#ffffff'],['#12814b','#ffffff'],['#f2c91d','#1b2a5c'],['#17171c','#e8b93f'],['#ffffff','#c81e34'],['#6b1d3c','#8fc4ea'],['#f07b1a','#1b1b20'],['#5a2d91','#ffffff'],['#1693a5','#ffffff'],['#18305f','#e33b45'],['#0f6c4b','#f3cd46']];
 const textHash=s=>Math.floor(seeded(s)()*4294967296);
 function clubColors(name){
+ if(G?.own?.colors&&G.clubs?.[G.own.cid]?.name===name)return G.own.colors;
  const known=CLUB_COLORS.find(([match])=>match.test(name));
  return known?known.slice(1):CLUB_PALETTE[textHash(name+'|barwy')%CLUB_PALETTE.length];
 }
@@ -4843,6 +4941,7 @@ const CARD_KINDS={
  goals:['Maszyna do goli',['#f0452c','#2c0503'],'#ffd23f','#fff6e8','burst',2],assists:['Dyrygent',['#00a3a3','#032a33'],'#b8fff4','#f0fffd','waves',2],wall:['Mur nie do przejścia',['#7f8ea3','#1c2430'],'#ffffff','#ffffff','bricks',2],
  wonder:['Cudowne dziecko',['#ffcf3f','#d6470f'],'#7a1d00','#3a0d00','stars',2],saviour:['Ratownik klubu',['#ff5a5a','#3d0610'],'#fff0c4','#ffffff','rays',1],low:['Mistrz niższej ligi',['#7fbf5a','#1c3a12'],'#f6ffd9','#ffffff','facets',0],
  iron:['Żelazny',['#a9b4c2','#39424f'],'#141a22','#10151c','hex',0],veteran:['Stary mistrz',['#c8a87a','#4a3018'],'#2a1808','#241505','waves',0],transfer:['Nowe barwy',['#3f8cff','#0a1f52'],'#d6ff5a','#ffffff','lines',0],rough:['Trudny sezon',['#4a5260','#12151b'],'#c4ccd8','#eef2f8','cracks',0],
+ week:['Gwiazda tygodnia',['#19c2ff','#0b1f6b'],'#fff27a','#ffffff','burst',1],
  tree:['Choinka',['#0f5a3c','#021410'],'#ffd766','#fffbe8','snow',1],
  debut:['Debiut',['#f1faf3','#8fbfa2'],'#1c6b47','#0f2b1e','net',0],diamond:['Klasa światowa',['#1a5566','#050f16'],'#7be3ff','#f0fcff','facets',0],
  goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0]
@@ -4854,7 +4953,7 @@ const EDITIONS={
  shade:['Sigma',['#3c4048','#050607'],'#f4f6fa','#ffffff','lines',14],retro:['Retro',['#ffb35c','#7a1f5c'],'#fff0c9','#fff7e6','sunset',11],toxic:['Toksyczna',['#b6ff3d','#123a06'],'#0f3a04','#0a2603','cracks',9],
  bloom:['Kwiat wiśni',['#ffe3ee','#d0648f'],'#8a1f4c','#4a0d28','stars',7],galaxy:['Galaktyka',['#5a2fb8','#050214'],'#ffd9ff','#ffffff','galaxy',3.5],holo:['Hologram',['#dff9ff','#9a8cff'],'#2a1f7a','#140d45','holo',1.5]
 };
-const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low)$/,NO_EDITION=/^(gold|legend|tree|super|world|triple|xi|immortal)$/;
+const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low)$/,NO_EDITION=/^(gold|legend|tree|super|world|triple|xi|immortal|week)$/;
 // The season itself decides, so opening the game again never changes the card.
 function cardEdition(kind,name,h){
  if(NO_EDITION.test(kind))return '';
@@ -5147,7 +5246,7 @@ const CUP_POSES=Object.keys(POSES).filter(id=>POSES[id][1].cup||POSES[id][1].cap
 // Every kind has its former poses and the new ones, and both keep turning up.
 const OLD_LISTS={world:['bed','lift','cupHat'],cl:['cupHat','lift','cupHug'],euro:['lift','cupHat','cupHug'],champion:['cupHat','lift','cupHug'],debut:['scarf'],home:['badge'],record:['shirt'],story:['sky','badge','slide'],king:['crown']};
 const FORMER={...OLD_LISTS,super:['lift'],el:['lift','cupHat','cupHug'],ecl:['cupHug','cupHat','lift'],cup:['cupHat','lift','cupHug'],low:['cupHug','cupHat','lift'],saviour:['badge','heart','sky'],wall:['flex','cross','hush'],iron:['flex','roar','cross'],transfer:['scarf','shirt','badge'],rough:['zen','hush','cold']};
-const POSE_LISTS={world:['cupThrone','cupKiss','cupFire'],cl:['cupFire','cupThrone','cupShades'],euro:['cupKiss','cupShades','cupFire'],champion:['cupShades','cupKiss','cupThrone'],debut:['tunnel','hello'],home:['tears','kiss'],record:['rich','boss','car'],story:['tears','film'],king:['throne','lion','goat','emperor'],
+const POSE_LISTS={world:['cupThrone','cupKiss','cupFire'],cl:['cupFire','cupThrone','cupShades'],euro:['cupKiss','cupShades','cupFire'],champion:['cupShades','cupKiss','cupThrone'],debut:['tunnel','hello'],home:['tears','kiss'],record:['rich','boss','car'],story:['tears','film'],king:['throne','lion','goat','emperor'],week:['throne','emperor','goat'],
  super:['throne','emperor','hands'],xi:['suit','film','marble'],el:['cupFire','cupShades'],ecl:['cupKiss','cupShades'],cup:['cupKiss','cupShades'],best:['suit','toast','boss','one'],saviour:['hero','angel','eagle'],immortal:['marble','lasers','aura','storm'],perfect:['magic','cosmos','hands','aura'],goals:['fire','rage','lion','knock'],assists:['magic','dj','cook','guitar'],wall:['viking','eagle'],wonder:['school','seven','popcorn','spin'],veteran:['mug','pirate','cat','cowboy'],iron:['viking','rage'],transfer:['car','hello'],low:['cupShades','cupKiss'],rough:['hood','lone','stare','walk']};
 // Everybody has an own order, and no pose comes back before its whole deck has been used.
 function cardPose(kind,pos,name,at,nth=0,old=false){
@@ -5425,7 +5524,7 @@ function openMemory(kind,id,only=null){
 // A special card turns round by itself right after the season.
 function cardWindow(c){
  const card=c.reveal;
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='tree'?'Karta, w którą nikt nie wierzył. Trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Trafia od razu do Twojego ekwipunku, obok karty z tej kariery.':`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
@@ -5434,7 +5533,7 @@ function revealCard(){
 }
 
 // ===== SAGA TRANSFEROWA: trzy decyzje i dzień zamknięcia okna =====
-const crestImage=name=>memoryImage('herb|'+name,128,128,1,x=>x.drawImage(drawCrest(name),0,0,128,128),'image/png');
+const crestImage=name=>memoryImage('herb|'+name+clubColors(name),128,128,1,x=>x.drawImage(drawCrest(name),0,0,128,128),'image/png');
 const chanceWord=v=>v<.3?'mała':v<.45?'średnia':v<.62?'spora':'duża';
 function sagaScr(){
  const s=G.saga,to=G.clubs[s.cid],own=clubOf(),L=LGBY[to.lg],rival=G.clubs[s.rival]?.name;
@@ -6548,9 +6647,9 @@ function roomCmp(){if(!G.wcode)return cmpCard();const c=G.career,me={name:c.name
  <table class=cmpt><tr><th></th>${ppl.map(p=>`<th>${esc(p.name.split(' ')[0])}</th>`).join('')}</tr>${[['Gole','g'],['Asysty','a'],['Trofea','titles'],['Złote Piłki','balls'],['Super Złote Piłki','superBalls'],['Jedenastki dekady','decadeXI'],['Mecze w kadrze','caps'],['Max ocena','peak']].map(([n,k])=>{const mx=Math.max(...ppl.map(p=>p[k]||0));return `<tr><td>${n}</td>${ppl.map(p=>`<td class="${(p[k]||0)===mx&&mx>0?'pl':''}"><b>${p[k]||0}</b></td>`).join('')}</tr>`;}).join('')}</table></div>`;}
 
 function homeRank(){
- const list=allTimeCareers(),L=list.slice(0,UI.rankLimit||10);
- if(!L.length)return rankingStatus()||'<p class=mut>Jeszcze nikt nie skończył kariery. Bądź pierwszy!</p>';
- return rankingStatus()+'<table class=hrt><tr><th>#</th><th style="text-align:left">Piłkarz</th><th>⚽/🧤</th><th>🏆</th><th>🌟</th><th>pkt</th></tr>'+L.map((x,i)=>'<tr class="'+(i<3?'p'+(i+1):'')+'"><td>'+(i<3?['🥇','🥈','🥉'][i]:i+1)+'</td><td class=hn><b>'+esc(x.name)+'</b><small>'+esc((x.club||'')+(x.pos&&POS[x.pos]?' · '+POS[x.pos].n:''))+'</small></td><td>'+(x.pos==='GK'?'🧤 '+(x.saves||0):x.g||0)+'</td><td>'+(x.titles||0)+'</td><td>'+(x.balls||0)+'</td><td><b>'+x.sc+'</b></td></tr>').join('')+'</table>'+moreCareers(list.length,10);}
+ const week=!UI.rankAll,list=week?weekCareers():allTimeCareers(),L=list.slice(0,UI.rankLimit||10),note=week&&archive.ready?weekNote(list):'';
+ if(!L.length)return note+(rankingStatus()||`<p class=mut>${week?'W tym tygodniu nikt jeszcze nie skończył kariery. Pierwsze miejsce czeka!':'Jeszcze nikt nie skończył kariery. Pierwsze miejsce czeka!'}</p>`);
+ return note+rankingStatus()+'<table class=hrt><tr><th>#</th><th style="text-align:left">Piłkarz</th><th>⚽/🧤</th><th>🏆</th><th>🌟</th><th>pkt</th></tr>'+L.map((x,i)=>'<tr class="'+(i<3?'p'+(i+1):'')+'"><td>'+(i<3?['🥇','🥈','🥉'][i]:i+1)+'</td><td class=hn><b>'+esc(x.name)+'</b><small>'+esc((x.club||'')+(x.pos&&POS[x.pos]?' · '+POS[x.pos].n:''))+'</small></td><td>'+(x.pos==='GK'?'🧤 '+(x.saves||0):x.g||0)+'</td><td>'+(x.titles||0)+'</td><td>'+(x.balls||0)+'</td><td><b>'+x.sc+'</b></td></tr>').join('')+'</table>'+moreCareers(list.length,10);}
 
 // ===== START GRY (na końcu, gdy wszystko jest już zdefiniowane) =====
 migrateTasks();albumFromLink();UI.screen='home';render();startActivity();

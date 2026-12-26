@@ -81,6 +81,7 @@ const past={name:'Past',uid:'other',careerId:'saved',world:G.wcode,ret:true,club
 MP.finished=[past];MP.results=[past];
 archive.records.set('saved',careerRecord(past,'other'));
 assert.equal(roomHistory().length,1);
+UI.rankAll=true;
 assert.ok(!worldRank().includes('Past')&&!roomRank().includes('Past'));
 retire(G);
 assert.ok(roomCmp().includes('Past')&&winnerCard().includes('Past')&&worldRank().includes('Past'));

@@ -198,7 +198,8 @@ const EU=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['PT','Po
 const WCT=[['FR','Francja',90],['ES','Hiszpania',91],['EN','Anglia',90],['BR','Brazylia',89],['AR','Argentyna',89],['PT','Portugalia',88],['DE','Niemcy',87],['NL','Holandia',86],['IT','Włochy',85],['BE','Belgia',82],['HR','Chorwacja',81],['NO','Norwegia',80],['DK','Dania',77],['CH','Szwajcaria',77],['TR','Turcja',76]];
 const ROLEP={gwiazda:.95,podstawowy:.86,rotacja:.5,rezerwa:.2};
 // A great talent has a place in the first team written into the first contract.
-const promisedRole=(G,cid,age,role)=>{const q=G.origin?.promise;return q&&q.cid===cid&&age<=q.to&&/rotacja|rezerwa/.test(role)?'podstawowy':role;};
+// Nobody leaves the owner of the club on the bench.
+const promisedRole=(G,cid,age,role)=>{const q=G.origin?.promise;if(G.own?.cid===cid&&/rotacja|rezerwa/.test(role))return 'podstawowy';return q&&q.cid===cid&&age<=q.to&&/rotacja|rezerwa/.test(role)?'podstawowy':role;};
 const roleOf=(P,C)=>{const d=P.ovr-C.s0;return d>=4?'gwiazda':d>=-3?'podstawowy':d>=-9?'rotacja':'rezerwa';};
 // ===== ŚWIAT =====
 const REGIONS={
@@ -283,6 +284,11 @@ function mkP(G,c,key,pos,a0,off,pool,nm){const y=G.year-2026;let age=a0+y,name=n
  return{name,pos,age,ovr:clamp(Math.round(c.s0+o+devc(age)-devc(base)),25,88),rl:!!(RSQ[c.name]&&name===nm)};}
 // Players sold by a bankrupt club play for their new team.
 function squad0(G,c){
+ const a=soldSquad(G,c),mine=(G.owned||[]).find(o=>o.club===c.name);if(!mine)return a;
+ for(const [name,pos,age,gap] of mine.men)if(!a.some(p=>p.name===name))a.push({name,pos,age:age+G.year-mine.y,ovr:clamp(Math.round(c.s0+gap),25,92)});
+ return a.sort((x,y)=>y.ovr-x.ovr);
+}
+function soldSquad(G,c){
  const a=bornSquad(G,c);if(!G.moves?.length)return a;
  const last=new Map(G.moves.map(m=>[m.name+'|'+m.from,m])),left=a.filter(p=>p.you||p.star||!last.has(p.name+'|'+c.name));
  for(const m of last.values())if(m.to===c.name){
@@ -783,8 +789,10 @@ function teamStrengths(G){
    const club=ghClub(x,G.year),ovr=x.h?.[G.year]?.ovr??x.ovr??0;
    best.set(club,Math.max(best.get(club)||0,ovr));
  }
+ const owners=clubOwners(G);
  return G.clubs.map(c=>{
-   const s0=c.base+c.drift-fallHit(G,c.name),form=gs('f'+G.year+c.name,2.2);
+   let s0=c.base+c.drift-fallHit(G,c.name);const plus=owners.get(c.name)?.plus||0;if(plus)s0=Math.max(s0,Math.min(OWN_CEILING,s0+plus));
+   const form=gs('f'+G.year+c.name,2.2);
    return {s0,form,str:s0+form+Math.max(0,(best.get(c.name)||0)-s0)*.08};
  });
 }
@@ -797,7 +805,7 @@ function buildEurope(G,room,lineups){
    const teamsByClub=lineups||{};
    if(!lineups)for(const p of room||[])(teamsByClub[p.club]??=[]).push(p);
    const rounds=id=>2*(LGBY[G.clubs[id].lg].sz-1);
-   const strength=teamStrengths(room?{...G,p:room.find(p=>p.self)||G.p,ghosts:room}:G),pools=euroPools(G),cups={};
+   const strength=teamStrengths(room?{...G,p:room.find(p=>p.self)||G.p,ghosts:room,ownNow:ownNow(G,room)}:G),pools=euroPools(G),cups={};
    for(const key of Object.keys(EURO_CUPS)){
      const teams=pools[key].map(id=>({id,name:G.clubs[id].name,str:strength[id].str}));
      const games=[];
@@ -941,7 +949,7 @@ function honourShirt(G){
 }
 function clubEntry(G){
  const c=G.clubs[G.cid],paid=(G.falls||[]).find(f=>f.paid&&G.year-f.y<=FALL_HIT.length);
- const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid,duel:G.dduel?.uid||null,saved:paid?{club:paid.club,y:paid.y,stayed:!!paid.stayed}:null};
+ const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid,duel:G.dduel?.uid||null,own:ownShare(G),saved:paid?{club:paid.club,y:paid.y,stayed:!!paid.stayed}:null};
  return {club:c.name,ovr:p.ovr,profile,inj:injuryPlan(G.wcode,G.year,G.p.name,2*(LGBY[c.lg].sz-1),G)};
 }
 // Scouting uses an independent draw so the choice never changes match results.
@@ -995,10 +1003,12 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
  const self=room?.find(x=>x.self);
  const others=room?room.filter(x=>!x.self):G.ghosts||[];
  settleFalls(G,room);
- const strengths=teamStrengths(room?{...G,p:{ovr:self?.ovr??P.ovr},ghosts:others}:G);
+ const world=room?{...G,p:{ovr:self?.ovr??P.ovr},ghosts:others,ownNow:ownNow(G,room)}:G,strengths=teamStrengths(world);
+ G.owned=[...clubOwners(world)].map(([club,o])=>({club,men:o.men,y:G.year}));
  G.clubs.forEach(c=>Object.assign(c,strengths[c.id]));
  (G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr};
  const S={year:G.year,lg:L.id,club:C.id,m:[],st:{m:0,g:0,a:0,saves:0,rs:0,rn:0,cs:0,lgG:0,lgM:0,ntM:0,ntG:0,min:0},hl:[],inj:null,cup:null,eu:null,nt:null,called:false,caps:0};
+ if(G.own)S.ownLg=G.clubs[G.own.cid].lg;
  S.scout=scout;S.crash=crashClubs(G,room);S.risk=scandalClubs(G,room);
  S.hum={};
  if(WS){
@@ -1702,6 +1712,7 @@ function genOffers(G){
   if(clubs.length)special(clubs[G.year%clubs.length],'fortune',2);
  }
  if(P.age>=33)special(rootsClub(G),'roots',1);
+ if(G.own&&P.age>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
  for(const o of list)o.role=promisedRole(G,o.cid,P.age+1,o.role);
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
@@ -1902,7 +1913,7 @@ const WORLD_RECORD={y:2017,name:'Neymar',to:'Paris Saint-Germain',fee:222e6};
 // Only a player with a running contract costs money. The market pays far above the value for the very best.
 function transferFee(G,o){
  // The first club could never pay. The old one lets the player go home.
- if(!o?.buy||o.stay||o.ct||o.roots)return 0;
+ if(!o?.buy||o.stay||o.ct||o.roots||o.own)return 0;
  const p=G.p,to=G.clubs[o.cid].name,rnd=seeded(['kwota',G.wcode,p.name,G.year,to].join('|'));
  const left=clamp((G.cy||2)-1,1,3),elite=clamp(p.ovr-84,0,14);
  const k=(.75+.13*left)*(.92+rnd()*.26)*(1+elite*.38)*(o.mega?1.35:o.war?1.12+.04*(G.war?.round||0):1)*Math.pow(1.015,G.year-2026);
@@ -2302,12 +2313,12 @@ const offerSalary=(G,o)=>Math.round(salaryOf(G.clubs[o.cid],G.p,G.agent)*(o.k||1
 const GREAT_AVG={ATT:7.25,MID:7.06,DEF:7.03,GK:7.07};
 const seasonClass=G=>plainAvg(G.S?.st)-GREAT_AVG[G.p.pos];
 // While clubs fight over a player, everybody else steps aside. His own club can always keep him.
-const onlyBidders=(list,clubs)=>list.filter(o=>o.stay||clubs.includes(o.cid));
+const onlyBidders=(list,clubs)=>list.filter(o=>o.stay||o.own||clubs.includes(o.cid));
 // Offers that come once must not vanish because of a fight.
 const rareOffer=list=>list.some(o=>o.signBonus||o.mega||o.lastCL);
 // A club that said no to one sum says no to every smaller one.
 function dropCheaper(G,fee){
- const out=G.offers.filter(o=>o.buy&&!o.stay&&!o.roots&&transferFee(G,o)<fee);
+ const out=G.offers.filter(o=>o.buy&&!o.stay&&!o.roots&&!o.own&&transferFee(G,o)<fee);
  G.offers=G.offers.filter(o=>!out.includes(o));
  return out.map(o=>G.clubs[o.cid].name);
 }
@@ -2323,10 +2334,10 @@ function contractTerms(G,list){
    const o={cid:own.id,role:running.role,yrs:P.age>=32?2:3,stay:true,extend:true,k:Math.min(1.5,k*(1.1+clamp((shape+.4)*.2,0,.15)))};
    o.sal=offerSalary(G,o);list.splice(list.indexOf(running)+1,0,o);
   }
- }else for(const o of list)if(!o.stay&&!o.signBonus)o.freeBonus=Math.round(o.sal*.3/100)*100;
+ }else for(const o of list)if(!o.stay&&!o.signBonus&&!o.own)o.freeBonus=Math.round(o.sal*.3/100)*100;
  // Two clubs start bidding. Prime only, after a great season.
  if(rareOffer(list))return list;
- const plain=list.filter(o=>!o.stay&&!o.mega&&!o.lastCL&&!o.fortune&&!o.roots&&!o.signBonus).sort((a,b)=>G.clubs[b.cid].s0-G.clubs[a.cid].s0).slice(0,2);
+ const plain=list.filter(o=>!o.stay&&!o.mega&&!o.lastCL&&!o.fortune&&!o.roots&&!o.own&&!o.signBonus).sort((a,b)=>G.clubs[b.cid].s0-G.clubs[a.cid].s0).slice(0,2);
  if(plain.length===2&&shape>=0&&G.S.st.m>=20&&inPeak(P)&&P.ovr>=68&&G.year-(G.warYear??-9)>=4&&rand()<.6){
   G.warYear=G.year;G.war={clubs:plain.map(o=>o.cid),round:0};
   plain.forEach(o=>{o.war=true;o.k=1.1;o.sal=offerSalary(G,o);list.splice(list.indexOf(o),1);});
@@ -2349,7 +2360,7 @@ function raiseWar(G){
  w.over=w.round>=5;
  w.note=`${G.clubs[low.cid].name} podnosi stawkę.${w.over?' To ostatnie słowo obu klubów.':''}`;
 }
-const canHaggle=o=>!o.ct&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
+const canHaggle=o=>!o.ct&&!o.own&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
 const HAGGLE={some:{k:.15,yes:.72,mid:.07,midChance:.6},all:{k:.4,yes:.22,mid:.15,midChance:.45}};
 // The more a club wants the player, the more it accepts. One try per offer.
 function haggle(G,i,how){
@@ -2365,7 +2376,7 @@ function haggle(G,i,how){
 // A running contract lets the club say no, at most once per window.
 function clubRefuses(G,i){
  const o=G.offers[i];
- if(!o?.buy||o.saga||o.mega||o.war||o.roots||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
+ if(!o?.buy||o.saga||o.mega||o.war||o.roots||o.own||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
  const chance={gwiazda:.35,podstawowy:.2}[roleOf(G.p,G.clubs[G.cid])]||0;
  if(rand()>=chance)return false;
  const fee=transferFee(G,o);
@@ -2470,6 +2481,93 @@ function settleHome(G,S,sum){
  if(h.gift==='wage'&&G.pay?.cid===G.cid)delete G.pay;
  sum.home={...h};
 }
+// ===== WŁASNY KLUB =====
+// Bought once, in the shop. New players make the club stronger for some seasons, the ground earns money.
+const OWN_PRICE={klb:5e6,kla:7e6,okr:10e6,v:13e6,iv:17e6,iii:24e6,ii:32e6},OWN_AGE=30,OWN_CEILING=91,OWN_MAX=16,OWN_SIGN=2;
+const OWN_FEE={klb:.6,kla:.9,okr:1.3,v:1.7,iv:2.2,iii:3,ii:4.5,i:6.5,ekl:10},OWN_INCOME={klb:.15,kla:.25,okr:.4,v:.5,iv:.7,iii:1,ii:1.6,i:2.5,ekl:5};
+const GROUNDS=[['Łąka z bramkami',0],['Trybuna na 500 miejsc',2e6],['Stadion na 3 tysiące',4e6],['Stadion z oświetleniem',7e6],['Arena na 20 tysięcy',11e6],['Wielka arena',16e6]];
+// kind: name, price, points in the following seasons, distance of the rating from the team
+const SIGNINGS={
+ talent:['Młody talent',1,[1,2,3,3,3,3,3,3],y=>-3+Math.min(y,4)*2,[17,19]],
+ solid:['Solidny ligowiec',1.4,[2,2,2,2,2,2,2,2],()=>3,[23,27]],
+ star:['Stara gwiazda',1.2,[3,3,3],()=>6,[33,35]]
+};
+const manPlus=(m,year)=>SIGNINGS[m.kind]?.[2][year-m.y]||0;
+const ownPlus=G=>G.own?Math.min(OWN_MAX,G.own.men.reduce((n,m)=>n+manPlus(m,G.year),0)):0;
+const ownClub=G=>G.own?G.clubs[G.own.cid]:null;
+// The rest of the room gets this together with the line-up, so everybody plays the same leagues.
+const ownShare=G=>G.own?{club:ownClub(G).name,plus:ownPlus(G),men:G.own.men.filter(m=>manPlus(m,G.year)).slice(-12).map(m=>[m.n,m.p,m.a+G.year-m.y,SIGNINGS[m.kind][3](G.year-m.y)])}:null;
+function ownNow(G,room){const self=room.find(x=>x.self);return self?self.profile?.own||null:ownShare(G);}
+const OWN_NAME=/^[\p{L}\p{N} .\-]{3,24}$/u;
+function clubOwners(G){
+ const all=new Map(),add=o=>{
+  if(!o||typeof o.club!=='string'||!Number.isFinite(o.plus))return;
+  const plus=clamp(Math.round(o.plus),0,OWN_MAX),old=all.get(o.club);if(old&&old.plus>=plus)return;
+  all.set(o.club,{plus,men:(Array.isArray(o.men)?o.men:[]).slice(0,12).filter(m=>Array.isArray(m)&&/^[\p{L} .'\-]{2,40}$/u.test(m[0])&&Object.hasOwn(POS,m[1])&&Number.isFinite(m[2])&&Number.isFinite(m[3])).map(m=>[m[0],m[1],m[2],clamp(m[3],-10,10)])});
+ };
+ if(G.wcode)for(const x of G.ghosts||[])if(!x.self)add((x.profile||x.h?.[G.year]?.profile)?.own);
+ add(G.ownNow!==undefined?G.ownNow:ownShare(G));
+ return all;
+}
+// The first club, when it plays low enough, and one club from each of the lowest leagues.
+function ownMarket(G){
+ if(G.own)return [];
+ const taken=new Set((G.wcode?G.ghosts||[]:[]).map(x=>x.h?.[G.year]?.profile?.own?.club).filter(Boolean)),free=c=>OWN_PRICE[c.lg]&&!taken.has(c.name);
+ const rnd=seeded(['prezes',G.wcode,G.p.name,G.year].join('|')),root=rootsClub(G),list=root&&free(root)?[root]:[];
+ for(const lg of ['klb','kla','okr']){const pool=G.clubs.filter(c=>c.lg===lg&&free(c)&&!list.includes(c)&&!c.rks);if(pool.length)list.push(pool[Math.floor(rnd()*pool.length)]);}
+ return list.map(c=>({cid:c.id,price:OWN_PRICE[c.lg]}));
+}
+// In a room everybody has to see the same name. A club from the player's own history keeps it too.
+const ownRename=(G,cid)=>{const c=G.clubs[cid];return !G.wcode&&!c.rks&&G.cid!==cid&&!G.hist.some(h=>h.club===c.name);};
+function ownNameError(G,cid,name){
+ if(name===G.clubs[cid].name)return '';
+ if(!ownRename(G,cid))return 'Ten klub zachowuje swoją nazwę.';
+ if(!OWN_NAME.test(name))return 'Nazwa: od 3 do 24 znaków, tylko litery, cyfry, spacje, kropki i myślniki.';
+ return G.clubs.some(c=>c.name.toLowerCase()===name.toLowerCase())?'Taki klub już istnieje.':'';
+}
+function buyClub(G,cid,name,colors){
+ const deal=G.phase==='hub'&&ownMarket(G).find(x=>x.cid===cid);if(!deal||!(G.p.money>=deal.price))return false;
+ const c=G.clubs[cid];name=String(name||c.name).trim().replace(/\s+/g,' ');if(ownNameError(G,cid,name))return false;
+ G.p.money-=deal.price;
+ if(name!==c.name){
+  for(const m of G.moves||[]){if(m.to===c.name)m.to=name;if(m.from===c.name)m.from=name;}
+  if(G.rival?.club===c.name)G.rival.club=name;
+  for(const s of G.stars)if(s.club===c.name)s.club=name;
+  c.name=name;
+ }
+ G.own={cid,since:G.year,lg:c.lg,colors:Array.isArray(colors)&&colors.length===2&&colors.every(x=>/^#[0-9a-f]{6}$/i.test(x))?colors:null,ground:0,men:[],hist:[],earned:0};
+ return true;
+}
+function ownPlayers(G){
+ if(!G.own)return [];
+ const rnd=seeded(['transfery',G.wcode,G.p.name,G.own.cid,G.year].join('|')),one=l=>l[Math.floor(rnd()*l.length)],fee=(OWN_FEE[ownClub(G).lg]||10)*1e6;
+ return Object.entries(SIGNINGS).map(([kind,[label,k,,,[from,to]]])=>{
+  const pool=NM[kind==='star'?one(['ES','PT','IT','FR','DE']):'PL']||NM.PL;
+  return {kind,label,n:one(pool.f)+' '+one(pool.l),p:one(['ATT','ATT','MID','MID','DEF','GK']),a:from+Math.floor(rnd()*(to-from+1)),price:Math.round(fee*k/1e5)*1e5,done:G.own.men.some(m=>m.kind===kind&&m.y===G.year)};
+ });
+}
+const ownSigned=G=>G.own?G.own.men.filter(m=>m.y===G.year).length:0;
+function signOwn(G,kind){
+ const x=G.phase==='hub'&&ownPlayers(G).find(p=>p.kind===kind);
+ if(!x||x.done||ownSigned(G)>=OWN_SIGN||ownPlus(G)>=OWN_MAX||!(G.p.money>=x.price))return false;
+ G.p.money-=x.price;G.own.men.push({n:x.n,p:x.p,a:x.a,kind,y:G.year});G.own.men=G.own.men.slice(-30);return true;
+}
+function buildGround(G){
+ const next=G.phase==='hub'&&G.own&&GROUNDS[G.own.ground+1];if(!next||!(G.p.money>=next[1])||G.own.built===G.year)return false;
+ G.p.money-=next[1];G.own.ground++;G.own.built=G.year;return true;
+}
+const ownIncome=(G,lg=ownClub(G).lg)=>Math.round((OWN_INCOME[lg]||0)*1e6*(1+G.own.ground*.4));
+function settleOwn(G,S,sum){
+ const o=G.own,c=ownClub(G),lg=S.ownLg,tab=lg&&G.tables[lg];if(!o||!tab)return;
+ const pos=tab.findIndex(r=>r.id===c.id)+1;if(!pos)return;
+ const up=LGBY[c.lg].t-LGBY[lg].t,champion=lg==='ekl'&&pos===1,income=ownIncome(G,lg)+(champion?5e6:0),win=(t)=>G.cab.push({y:S.year,t:t+' · '+c.name,i:'🏛️'});
+ G.p.money+=income;o.earned+=income;
+ if(champion)win('Prezes mistrza Polski');
+ if(G.euro?.cl===c.id)win('Prezes zdobywcy Ligi Mistrzów');
+ const first=S.club===c.id&&!o.played;if(first){o.played=S.year;win('Prezes na boisku');}
+ const row={y:S.year,lg,pos,up:Math.sign(up)};o.hist.push(row);
+ sum.own={...row,club:c.name,sz:tab.length,now:c.lg,income,champion,cl:G.euro?.cl===c.id,first,here:S.club===c.id};
+}
 // ===== FORMA SEZONU I UPGRADE =====
 // Skill points lead to about 90 OVR. Only a super season takes a player higher.
 // Strikers have better numbers, so the numbers of other positions weigh more.
@@ -2547,7 +2645,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
