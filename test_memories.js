@@ -60,7 +60,7 @@ G=fresh();const at=(y,over={})=>({y,club:'Napoli',lg:'Serie A',m:30,g:12,a:4,rt:
 G.hist=[at(2026,{ovr:50}),at(2027,{ovr:55}),at(2028,{ovr:70}),at(2029),at(2030,{ovr:91}),at(2031),at(2032),at(2033),at(2034,{m:0})];
 G.cab=[{y:2030,t:'ZŁOTA PIŁKA',i:'🌟'},{y:2030,t:'Liga Mistrzów',i:'🏆'},{y:2031,t:'Liga Mistrzów',i:'🏆'},{y:2032,t:'Mistrzostwo — '+LG.find(l=>l.t>=9).n,i:'🏆'},{y:2033,t:'Mistrzostwo — Klasa B',i:'🏆'}];
 assert.deepEqual(G.hist.slice(0,8).map(seasonKind),['debut','bronze','wonder','wonder','gold','cl','champion','low']);
-assert.equal(cardList().length,8);assert.equal(coverList().length,9);assert.ok(cardList().every((c,i,all)=>!i||all[i-1].y>c.y));
+assert.deepEqual(cardList().filter(isPhoto).map(c=>c.id),['flow2033','fchampion2032','fcl2031','fcl2030']);assert.equal(cardList().length,12);assert.equal(coverList().length,9);assert.ok(cardList().every((c,i,all)=>!i||all[i-1].y>=c.y));assert.equal(new Set(cardList().map(c=>c.id)).size,12);
 for(const c of coverList())assert.ok(c.title&&c.lede&&c.strip&&!/undefined|NaN/.test(JSON.stringify(c)));
 for(const c of cardList())assert.ok(c.stats.length>=5&&!/undefined|NaN/.test(JSON.stringify([c.stats,c.back,c.foot])));
 assert.deepEqual([1,2,5,12,22,25].map(n=>counted(n,'gole')),['gol','gole','goli','goli','gole','goli']);assert.equal(counted('7,4','ocena'),'ocena');
@@ -113,8 +113,42 @@ assert.ok(Object.keys(POSES).length>=105);for(const [kind,list] of [...Object.en
  one({ovr:60,hat:1});const real=santaDay;for(const day of [true,false]){santaDay=()=>day;assert.deepEqual([seasonCard(0).hat,seasonCard(1).hat],[false,true]);assert.ok(cardKey(seasonCard(1)).includes('czapka')&&!cardKey(seasonCard(0)).includes('czapka'));}
  for(const day of [true,false]){G=fresh();santaDay=()=>day;G.S=runSeason(G);finishFlow(G);assert.deepEqual([G.hist[0].v,G.hist[0].hat],[2,day?1:undefined]);}santaDay=real;G=keep;}
 santaDay=()=>false;
+// ===== PHOTOS FROM THE FINALS =====
+{const keep=[G.cab,G.hist,UI.celeb,G.cardSeen];G.hist=Array.from({length:20},(_,i)=>at(2026+i));const top='Mistrzostwo — '+LG.find(l=>l.t>=7).n,win=(y,t,i='🏆')=>({y,t,i});
+ G.cab=[win(2029,'Mistrzostwa Świata 2030 — mistrzostwo','🌍'),win(2033,'Mistrzostwa Świata 2034 — mistrzostwo','🌍'),win(2031,'Euro 2032 — mistrzostwo','🛡️'),win(2030,'Liga Mistrzów'),win(2027,top),win(2028,top),win(2026,'Mistrzostwo — Klasa B'),win(2028,'Puchar Polski','🏅'),win(2032,'Puchar Polski','🏅'),win(2028,'Liga Europy'),win(2034,'Liga Konferencji')];
+ for(const [y,f] of [[2037,'world'],[2041,'world'],[2035,'euro'],[2036,'cl']])G.hist.find(h=>h.y===y).fin=[f];
+ const all=cardList().filter(isPhoto),show=c=>[c.id,c.kind,c.club,c.foot].join();
+ assert.deepEqual(all.map(show).sort(),['fchampion2027,ftitle,Napoli,I liga 2028','fchampion2028,ftitle,Napoli,I liga 2029','fcl2030,fcl,Napoli,Finał 2031','fcl2036,lcl,Napoli,Finał 2037','fcup2028,fcup,Napoli,Polska 2029','fcup2032,fcup,Napoli,Polska 2033','fecl2034,feuropa,Napoli,Finał 2035','fel2028,feuropa,Napoli,Finał 2029','feuro2031,feuro,Polska,Euro 2032','feuro2035,leuro,Polska,Euro 2036','flow2026,flow,Napoli,Klasa B 2027','fworld2029,fworld,Polska,Mundial 2030','fworld2033,fworld,Polska,Mundial 2034','fworld2037,lworld,Polska,Mundial 2038','fworld2041,lworld,Polska,Mundial 2042']);
+ // The first lost final is always the walk past the cup, and no picture comes back before its whole set.
+ for(const id of ['feuro2035','fcl2036','fworld2037'])assert.equal(all.find(c=>c.id===id).pose,'phPassBy');for(const [p,q] of [['fworld2029','fworld2033'],['fworld2037','fworld2041'],['fchampion2027','fchampion2028'],['fel2028','fecl2034'],['fcup2028','fcup2032']])assert.notEqual(all.find(c=>c.id===p).pose,all.find(c=>c.id===q).pose);
+ for(const kind in PHOTO_POSES){const n=PHOTO_POSES[kind].length,seen=Array.from({length:n},(_,i)=>cardPose(kind,'ATT','Jan Kowalski',0,i+1));assert.equal(new Set(seen).size,n);assert.equal(cardPose(kind,'ATT','Jan Kowalski',0,n+1),seen[0]);for(const id of seen)assert.ok(isLost({kind})||FINAL_CUPS[kind.slice(1)]?.text||PHOTO_TEXT[id],id);}
+ assert.ok(new Set(Array.from({length:40},(_,i)=>cardPose('ftitle','ATT','Gracz '+i,0,1))).size>4);
+ // Each country has a cup and a banner of its own.
+ for(const l of LG){const t='Mistrzostwo — '+l.n,foot=photoPlace({t})+' 2031',c={kind:l.t>=7?'ftitle':'flow',foot};assert.ok(foot.length<=16&&!foot.includes('undefined')&&PHOTO_CUPS[photoCupKey(c)],l.n);assert.ok(titleWords(c).startsWith('MISTRZ'));}
+ assert.deepEqual(['Premier League','La Liga','Ekstraklasa','I liga'].map(n=>{const c={kind:'ftitle',foot:photoPlace({t:'Mistrzostwo — '+n})+' 2031'};return titleWords(c)+photoCupKey(c);}),['MISTRZ ANGLIIpLEN','MISTRZ HISZPANIIpLES','MISTRZ POLSKIpLPL','MISTRZ!pLPL']);for(const id in CUPN)assert.ok(!photoPlace({t:CUPN[id],i:'🏅'}).includes('undefined'));
+ for(const c of all){assert.ok(c.foot.length<=16&&c.id.length<=24&&!c.ed&&!c.hat&&CARD_CUP[c.kind]&&PHOTO_CUPS[CARD_CUP[c.kind]]&&c.back.text&&!/undefined|NaN/.test(JSON.stringify(c)),c.id);assert.ok(cardBack(c));}
+ assert.ok(all.filter(isLost).length===4&&all.find(c=>c.id==='fworld2037').back.line.startsWith('Przegrany finał'));
+ // The photo replaces the ordinary special card of the same trophy and shows up once.
+ G.hist=G.hist.slice(0,4);G.cardSeen=0;UI.celeb=[];revealCard();revealCard();assert.deepEqual(UI.celeb.map(c=>c.reveal.kind),['fworld']);assert.ok(overlay().includes('Noc mistrzów świata!')&&overlay().includes('Na koniec kariery możesz wybrać'));
+ G.hist=[at(2028)];G.cardSeen=0;UI.celeb=[];revealCard();assert.deepEqual(UI.celeb.map(c=>[c.reveal.kind,c.more]),[['ftitle',2]]);assert.ok(overlay().includes('czekają jeszcze 2 zdjęcia'));
+ G.hist=[at(2037,{fin:['world']})];G.cab=[];G.cardSeen=0;UI.celeb=[];revealCard();assert.ok(UI.celeb.some(c=>c.reveal.kind==='lworld'));UI.celeb=UI.celeb.filter(c=>c.reveal.kind==='lworld');assert.ok(overlay().includes('Tak blisko mundialu<'));
+ // Lost finals come from the season itself, also after penalties.
+ assert.deepEqual([lostFinals({}),lostFinals({nt:{name:'Euro 2032',stage:'Finał',won:false}}),lostFinals({nt:{name:'Mistrzostwa Świata 2030',stage:'Finał'},eu:{code:'CL',out:'Finał'}}),lostFinals({nt:{name:'Euro 2032',stage:'MISTRZ!',won:true},eu:{code:'EL',out:'Finał'}})].map(x=>x.join()),['','euro','world,cl','']);
+ assert.ok(!Object.keys(PHOTO_POSES).some(k=>PHOTO_POSES[k].some(id=>SIGMA_DECK.includes(id)||!POSES[id])));[G.cab,G.hist,UI.celeb,G.cardSeen]=keep;}
+// ===== THE MEDIA BEFORE THE LAST TOURNAMENT =====
+{const keep=G,cup=(age,name,over={})=>{G=fresh();G.p.age=age;G.p.fans=1000000;G.year=2037;Object.assign(G,over);G.S={year:2037,caps:7,nt:{name,stage:'Finał',won:false},m:[{comp:'L',label:'Kolejka 1',me:'A',opp:'B',min:90},{comp:'N',label:'Eliminacje',me:'Polska',opp:'X',min:90},{comp:'N',label:name+' — grupa A',me:'Polska',opp:'Y',min:90},{comp:'N',label:name+' — Finał',me:'Polska',opp:'Z',min:90}]};UI.celeb=[];UI.screen='game';UI.tab='game';return buzzMatch(G,G.S);},WC='Mistrzostwa Świata 2038';
+ assert.equal(cup(33,WC),-1,'too young');assert.equal(cup(34,WC),2);assert.equal(cup(36,WC,{cab:[{y:2029,t:'Mistrzostwa Świata 2030 — mistrzostwo'}]}),-1,'already won');assert.equal(cup(36,'Euro 2038',{cab:[{y:2029,t:'Mistrzostwa Świata 2030 — mistrzostwo'}]}),2);
+ const before=[{y:2033,wc:true}];assert.equal(cup(38,WC,{buzz:before}),-1,'once for each cup');assert.equal(cup(38,'Euro 2038',{buzz:before}),2);assert.equal(cup(42,WC,{buzz:before}),2,'the very last one');G.S.nt=null;assert.equal(buzzMatch(G,G.S),-1);
+ for(const [tone,stage,won,sign] of [['bold','MISTRZ!',true,1],['bold','Ćwierćfinał',false,-1],['calm','Finał',false,1],['silent','odpadasz w grupie',false,-1],[null,'MISTRZ!',true,1]]){
+  cup(42,WC,{buzz:before.slice()});Object.assign(G.S.nt,{stage,won});assert.equal(offerBuzz(1),false);assert.equal(offerBuzz(2),true);assert.equal(offerBuzz(2),false);assert.equal(nextBig(0),3);
+  const html=overlay();assert.ok(html.includes('Media znowu to samo')&&html.includes('ostatni mundial. Tym razem naprawdę')&&!/undefined|NaN|null/.test(html));act('buzz',{k:'zle'});assert.equal(G.S.buzz.tone,null);
+  if(tone){act('buzz',{k:tone});act('buzz',{k:'calm'});assert.equal(G.S.buzz.tone,tone);assert.ok(overlay().includes('Jadę na mundial'));}
+  const fans=G.p.fans,sum={};settleBuzz(G,G.S,sum);settleBuzz(G,G.S,sum);assert.equal(Math.sign(G.p.fans-fans),sign,tone+stage);assert.equal(G.buzz.length,2);assert.equal(sum.buzz.tone,tone||'silent');
+  UI.celeb=[{buzzEnd:sum.buzz}];assert.ok(!/undefined|NaN|null/.test(overlay()));assert.equal(overlay().includes('Przepraszamy!'),won);assert.equal(coverList().some(c=>c.title==='Przepraszamy!'),won);
+ }
+ G=keep;UI.celeb=[];}
 // Every special card shows up once.
-UI.celeb=[];G.hist=G.hist.slice(0,5);revealCard();revealCard();assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('cardReveal'));
+UI.celeb=[];G.hist=G.hist.slice(0,5);revealCard();revealCard();assert.equal(UI.celeb.length,2);assert.ok(overlay().includes('cardReveal'));
 UI.celeb=[];G.hist=G.hist.slice(0,4);revealCard();assert.equal(UI.celeb.length,0);
 retire(G);G.phase='retired';assert.equal(cardList()[0].kind,'legend');assert.ok(retScr().includes('data-id="legenda"'));
 G=fresh();assert.equal(memoryShelf(),'');assert.equal(seasonMemories(),'');revealCard();

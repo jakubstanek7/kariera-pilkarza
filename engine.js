@@ -1292,6 +1292,8 @@ function seasonRace(G,S,L,goalBar){
  const race={t:title+' — '+L.n,i,unit,decimals,won,rows:rows.slice(0,3)};
  return race.rows.length===3&&race.rows.some(x=>x.you)?race:null;
 }
+// Finals that hurt most. They are remembered, because a lost final leaves nothing in the cabinet.
+const lostFinals=S=>[...(S.nt&&!S.nt.won&&S.nt.stage==='Finał'?[/^Mistrzostwa Świata/.test(S.nt.name)?'world':'euro']:[]),...(S.eu?.code==='CL'&&!S.eu.won&&S.eu.out==='Finał'?['cl']:[])];
 function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY[S.lg],st=S.st,avg=st.rn?Math.round(st.rs/st.rn*100)/100:0,plain=avg&&avg-(st.lift||0);
  const row=S.table.find(r=>r.id===S.club);
  const sum={y:S.year,club:C.name,lg:L.n,lgId:L.id,pos:S.pos,sz:L.sz,row,avg,st,tro:[],aw:[],hl:S.hl.slice(0,7),inj:S.inj,nt:S.nt,ntt:S.ntt||null,called:S.called,caps:S.caps,cup:S.cup,eu:S.eu,role:S.role,goalTxt:S.goalTxt,goalOk:S.pos<=S.goalPos,ovr0:P.ovr};
@@ -1377,7 +1379,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
   const record=((G.duels??={})[id]??=[0,0,0]);
   record[m.gf===m.ga&&!m.pen?1:m.gf>m.ga||m.pen==='k+'?0:2]++;
  }
- G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr,v:2,...(santaDay()?{hat:1}:{})});P.peak=Math.max(P.peak,P.ovr);
+ G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr,v:2,...(lostFinals(S).length?{fin:lostFinals(S)}:{}),...(santaDay()?{hat:1}:{})});P.peak=Math.max(P.peak,P.ovr);
  sum.ovr1=P.ovr;
  // awans/spadek, dryf klubów, starzenie gwiazd
  const mv={};for(let k=0;k<PLS.length-1;k++){const lo=G.tables[PLS[k]],up=G.tables[PLS[k+1]];lo.slice(0,2).forEach(r=>mv[r.id]=PLS[k+1]);up.slice(-2).forEach(r=>mv[r.id]=PLS[k]);}
@@ -2700,7 +2702,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleBuzz(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
@@ -2878,6 +2880,29 @@ function settlePress(G,S,m,press,result){
  const share=press.tones.reduce((n,t)=>n+PRESS_FANS[result][t],0)*(bigFinal(m)?1.5:1),bold=press.tones.filter(t=>t==='bold').length,calm=press.tones.filter(t=>t==='calm').length;
  const pts=Math.min(PRESS_TOP-(S.pressPts||0),calm+(result==='win'?bold*2:0));
  press.done=result;press.fans=fanChange(G.p,Math.sign(share)*Math.max(200,(G.p.fans||0)*Math.abs(share)));press.pts=Math.max(0,pts);S.pressPts=(S.pressPts||0)+press.pts;return press;
+}
+// ===== NAGONKA PRZED OSTATNIM TURNIEJEM =====
+// The papers start it before a World Cup or a Euro which the player has never won and may never play again.
+// From the age of 34 once for each of the two, and once more when there really cannot be another one.
+const BUZZ_AGE=34,tournamentWins=wc=>wc?/^Mistrzostwa Świata/:/^(Euro\b|Mistrzostwa Europy)/;
+function buzzMatch(G,S){
+ if(!S?.nt||S.buzz||S.year!==G.year)return -1;
+ const wc=/^Mistrzostwa Świata/.test(S.nt.name),age=G.p.age,last=age+4>DANCE_AGE||G.dance?.y===S.year;
+ if(age<BUZZ_AGE||(G.cab||[]).some(c=>tournamentWins(wc).test(c.t))||!last&&(G.buzz||[]).some(b=>b.wc===wc))return -1;
+ return S.m.findIndex(m=>m.comp==='N'&&String(m.label).startsWith(S.nt.name));
+}
+// What an answer is worth: [title, silver, early exit], as a share of all fans.
+const BUZZ_FANS={bold:[.16,.01,-.07],calm:[.08,.03,-.015],silent:[.11,.015,-.03]};
+function startBuzz(G,S){
+ const wc=/^Mistrzostwa Świata/.test(S.nt.name);
+ return S.buzz={wc,name:S.nt.name,age:G.p.age,last:G.p.age+4>DANCE_AGE||G.dance?.y===S.year,again:(G.buzz||[]).some(b=>b.wc===wc),tone:null};
+}
+// Without an answer the papers write that the player keeps silent.
+function settleBuzz(G,S,sum){
+ const b=S.buzz;if(!b||b.done)return;
+ b.done=S.nt.won?'won':S.nt.stage==='Finał'?'final':'out';b.stage=S.nt.stage;b.tone??='silent';
+ const share=BUZZ_FANS[b.tone][['won','final','out'].indexOf(b.done)];b.fans=fanChange(G.p,Math.sign(share)*Math.max(300,(G.p.fans||0)*Math.abs(share)));
+ (G.buzz??=[]).push({y:S.year,wc:b.wc,name:b.name,tone:b.tone,done:b.done});sum.buzz={...b};
 }
 // ===== WIECZNY RYWAL =====
 function rivalPickClub(G,ovr,avoid){const P=G.p,pool=G.clubs.filter(c=>c.lg!=='u17'&&c.name!==avoid&&c.id!==G.cid&&(LGBY[c.lg].c==='PL'||ovr>=70));
