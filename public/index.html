@@ -1249,6 +1249,656 @@ body:has(.kickoff,.roomWait){padding-bottom:env(safe-area-inset-bottom,0px)}
 .keepLine{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0f3d2c;color:#dff7ea;font-size:14px}.keepLine b{display:block;color:#8ff0c0}.keepLine strong{color:#ffd97f}.keepLine.poor{background:#3a2a12;color:#f7e8cf}.keepLine.poor b{color:#ffc46b}
 .accountDone{display:grid;place-items:center;width:72px;height:72px;margin:4px auto 0;border-radius:50%;background:linear-gradient(#c6ff70,#57edb9)}.accountDone svg{width:42px;fill:none;stroke:#07281c;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.accountDone~p{text-align:center;margin:0}
 
+/* Career screens, results and transfer presentations */
+.careerUI{--soft:#bcd0dc;--green:#80f6c1;--gold:#ffda83;--rim:#2b4555;--light:#eff7fd;--side:14px;color:var(--light);font:15px/1.3 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.careerUI{margin:0 auto;width:min(100%,560px);padding:16px var(--side) 146px}
+.careerUI *{box-sizing:border-box}
+.careerUI :where(.switches button,.shortcuts button,.bid,.ghost,.advisor,.topSpecial button){display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:transparent;color:inherit;margin:0;padding:0;border:0;text-align:left;font:inherit;line-height:1.3;min-height:44px}
+#app:has(.careerUI) nav button{-webkit-tap-highlight-color:transparent}
+#app:has(.careerUI) nav{height:62px;bottom:8px;max-width:530px;background:#0b1a27;border-color:#2d4858;border-radius:20px;align-items:stretch}
+#app:has(.careerUI) nav button{font:600 13px/1.37 "Segoe UI",sans-serif;padding:4px 0;color:#c0d3e1;border-radius:15px}
+#app:has(.careerUI) nav button.on{background:#1c473e;color:#a6ffd4}
+.careerUI .action{position:fixed;z-index:5;bottom:78px;width:min(calc(100% - var(--side)*2),524px);left:50%;transform:translateX(-50%);background:linear-gradient(transparent,#07101a 20%);padding-top:8px}
+.careerUI .action .btn{width:100%;min-height:52px;border-radius:15px;font-size:17px;font-weight:800;gap:10px;color:#052116;text-align:center;background:linear-gradient(110deg,#baff69,#54edb7);box-shadow:0 6px 24px #66f4a61c,inset 0 1px #ffffff42;letter-spacing:0}
+.careerUI svg,:where(.careerUI) .emblem{display:block;flex-shrink:0}
+.careerUI .pane{display:block;background:linear-gradient(128deg,#152b3a,#0f1f2e 80%);border:1px solid var(--rim);border-radius:18px;width:100%}
+
+.careerUI .label{font-weight:700;font-size:13px;letter-spacing:1px;color:var(--green);text-transform:uppercase}
+.careerUI .big{font-size:26px;line-height:1.17;letter-spacing:-.7px;font-weight:800}
+.careerUI .sub{font-size:14px;color:var(--soft)}
+:where(.careerUI) .hflex,:where(.careerUI) .identity,:where(.careerUI) .clubname,:where(.careerUI) .goalhead,:where(.careerUI) .objective,:where(.careerUI) .goalPrize,:where(.careerUI) .figures,:where(.careerUI) .resultshead,:where(.careerUI) .tablehead,:where(.careerUI) .europe,:where(.careerUI) .thumbs{display:flex;align-items:center}
+:where(.careerUI) .hflex{gap:10px}
+.careerUI .green{color:var(--green)}.careerUI .gold{color:var(--gold)}
+.careerUI .figures{text-align:center;border-top:1px solid #adcfe12b;padding:12px 0 0}
+:where(.careerUI) .figures>div{flex:1}
+:where(.careerUI) .figures>div+div{border-left:1px solid #adcfe133}
+.careerUI .figures b{font-size:23px;font-weight:800;line-height:1.12;display:block}
+:where(.careerUI) .figures span{font-size:13px;color:var(--soft);display:block;margin-top:3px}
+:where(.careerUI) .figures b span{display:inline;font-size:17px}
+:where(.careerUI) .meter{height:7px;overflow:hidden;border-radius:8px;background:#040e18ad}
+:where(.careerUI) .meter div{height:100%;border-radius:8px;background:linear-gradient(100deg,#43deae,#baff69)}
+.careerUI .lineitem{display:flex;align-items:center;width:100%;min-height:49px;gap:10px;padding:0 14px}
+:where(.careerUI) .lineitem+.lineitem,:where(.careerUI) .result+.result{border-top:1px solid #a9cad025}
+:where(.careerUI) .lineitem svg:first-child,:where(.careerUI) .goalhead svg,:where(.careerUI) .formgoal svg:first-child,:where(.careerUI) .advisor svg:first-child{color:var(--green)}
+:where(.careerUI) .lineitem svg:last-child,:where(.careerUI) .yearrow svg,:where(.careerUI) .formgoal svg:last-child,:where(.careerUI) .advisor svg:last-child,:where(.careerUI) .mementos svg{color:var(--soft)}
+:where(.careerUI) .lineitem strong{flex:1;font-size:15px}
+:where(.careerUI) .lineitem b{font-size:15px}
+:where(.careerUI) .layout{display:grid;grid-template-areas:"profile" "prepare" "opponent" "shortcuts" "career";gap:10px}
+.careerUI .profile,.careerUI .seasonPodium{position:relative;grid-area:profile;padding:16px 13px 14px;background:repeating-linear-gradient(110deg,#ffffff03 0 17px,transparent 17px 35px),linear-gradient(120deg,#14514a,#103543 56%,#0e2537);border-color:#34746b;overflow:hidden}
+:where(.careerUI) .identity{gap:16px;position:relative;min-height:83px}
+:where(.careerUI) .portrait{width:78px;height:78px;position:relative;flex:none}
+:where(.careerUI) .portrait img{width:100%;height:100%;border:2px solid #8ccbc3;border-radius:20px}
+:where(.careerUI) .portrait b{position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:35px;height:35px;color:#2e1d00;background:linear-gradient(155deg,#ffea9d,#edaf31);box-shadow:0 0 0 3px #11413f;border-radius:9px 9px 15px 15px;font-size:20px;font-weight:900}
+:where(.careerUI) .bio .big{margin:3px 0 6px}
+:where(.careerUI) .bio .label{font-size:13px;letter-spacing:.5px}
+:where(.careerUI) .clubname{gap:6px;font-size:14px;font-weight:600}
+:where(.careerUI) .clubname span{color:#d2e8ef}
+.careerUI .gearicon{width:44px;position:absolute;top:-12px;right:-9px;color:#e3faf4}
+:where(.careerUI) .profile .figures{margin-top:16px}
+:where(.careerUI) .profile .figures b{font-size:16px}
+:where(.careerUI) .profile .figures>div:nth-child(2) b{color:var(--gold)}
+.careerUI .prepare{grid-area:prepare;padding:0 15px 14px}
+.careerUI .yearrow{justify-content:space-between;width:100%;padding:13px 0;border-bottom:1px solid var(--rim)}
+:where(.careerUI) .yearrow .big{font-size:22px;margin-bottom:4px}
+:where(.careerUI) .goalhead{gap:7px;font-size:16px;font-weight:700;margin:12px 0 9px}
+:where(.careerUI) .switches{display:flex;padding:3px;background:#081822;border-radius:13px;border:1px solid #2a4352}
+.careerUI .switches button{flex:1;font-size:14px;font-weight:650;color:#d4e4ef}
+.careerUI .switches .chosen{background:#204b43;color:#a4ffd5;box-shadow:inset 0 0 0 1px #347463;border-radius:10px}
+:where(.careerUI) .objective{justify-content:space-between;margin:10px 0 8px;font-size:14px}
+:where(.careerUI) .objective strong,:where(.careerUI) .formgoal b{font-size:17px;color:var(--green)}
+:where(.careerUI) .goalPrize{font-size:14px;gap:7px;color:var(--soft);margin-top:9px}:where(.careerUI) .goalPrize b,:where(.careerUI) .goalPrize svg{color:var(--gold)}
+.careerUI .opponent{grid-area:opponent;padding:11px 14px;display:flex;align-items:center;gap:12px}
+:where(.careerUI) .opponent .label{color:#c7d7e3;letter-spacing:.6px}
+:where(.careerUI) .opponent strong{display:block;margin-top:3px;font-size:16px}
+:where(.careerUI) .diff{margin-left:auto;text-align:right;color:#ffaba1}
+:where(.careerUI) .diff b,:where(.careerUI) .diff span{display:block}:where(.careerUI) .diff b{font-size:21px;line-height:1.1}:where(.careerUI) .diff span{font-size:13px}
+:where(.careerUI) .shortcuts{grid-area:shortcuts;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.careerUI .shortcuts button{font-weight:650;font-size:15px;justify-content:flex-start;padding:0 14px;gap:10px;background:#112330;border:1px solid var(--rim);border-radius:13px;min-height:48px}
+:where(.careerUI) .shortcuts svg{color:var(--green)}:where(.careerUI) .shortcuts button:nth-child(-n+2) svg{color:var(--gold)}
+.careerUI .career{grid-area:career}
+:where(.careerUI) .career .lineitem b{font-size:14px;color:var(--soft);font-weight:500}
+
+.careerUI .formhead{padding:14px 14px 16px;background:linear-gradient(120deg,#15473f,#0e2836);border-color:#34746b}
+.careerUI .ghost{margin-left:auto;padding:0 11px;background:#0a1e2b9c;border:1px solid #3c6069;border-radius:13px;font-size:14px;font-weight:650}
+:where(.careerUI) .formhead .meter{margin:14px 0 2px}
+.careerUI .formhead .figures{border-top:0}
+.careerUI .formgoal{padding:13px 15px;margin-top:10px}
+:where(.careerUI) .formgoal .hflex strong{font-size:16px;margin-right:auto}
+:where(.careerUI) .formgoal .meter{margin:9px 0}
+:where(.careerUI) .formgoal .meter div{background:#6dcfff}
+:where(.careerUI) .resultshead,:where(.careerUI) .tablehead{justify-content:space-between;padding:18px 5px 10px}
+:where(.careerUI) .resultshead strong{font-size:18px}:where(.careerUI) .resultshead span,:where(.careerUI) .tablehead{font-size:14px;color:var(--soft)}
+.careerUI .result{width:100%;justify-content:flex-start;gap:11px;padding:11px 12px;min-height:84px}
+:where(.careerUI) .result .sub,:where(.careerUI) .pitchtime{font-size:13px;color:var(--soft)}
+:where(.careerUI) .result.Z{--tone:#8af9be;--wash:#1a493e}:where(.careerUI) .result.R{--tone:#ffda87;--wash:#473e29}:where(.careerUI) .result.P{--tone:#ffafa6;--wash:#503036}
+:where(.careerUI) .result .badge{color:var(--tone);background:var(--wash);width:29px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:15px}
+:where(.careerUI) .teams{font-size:15px;margin:3px 0;font-weight:600}
+:where(.careerUI) .teams b{margin:0 3px;font-size:17px;color:#fff}
+:where(.careerUI) .pitchtime,:where(.careerUI) .pitchtime b{display:flex;align-items:center;gap:12px}
+:where(.careerUI) .pitchtime b{color:var(--gold);gap:5px}
+:where(.careerUI) .result .grade{margin-left:auto;text-align:center;border:1px solid #335262;background:#0a1926;min-width:42px;padding:6px 3px;color:#e9f4fd;border-radius:11px;font-size:17px}
+:where(.careerUI) .result .best{color:var(--gold);background:#453c29;border-color:#766440}
+
+:where(.careerUI) .offhead{margin:2px 3px 13px}:where(.careerUI) .offhead .big{margin-top:3px}
+.careerUI .advisor,.careerUI .bid,.careerUI .fulfilled,.careerUI .mementos{display:flex}
+.careerUI .advisor{height:48px;gap:7px;border-radius:14px;padding:0 12px;font-weight:650}
+:where(.careerUI) .advisor span{margin-left:auto;color:var(--soft);font-size:13px;font-weight:500}
+:where(.careerUI) .tablehead{padding:13px 5px 7px;font-weight:600}
+:where(.careerUI) .bids{display:grid;gap:7px}
+.careerUI .bid{padding:0 10px;justify-content:flex-start;gap:8px;height:70px;border-radius:15px}
+.careerUI .bid.selected{background:linear-gradient(115deg,#15463f,#112d33);border-color:#71efb8;box-shadow:inset 0 0 0 .4px #71efb8}
+:where(.careerUI) .bid .radio{width:19px;height:19px;border-radius:50%;border:1.5px solid #6f8b9b;display:grid;place-items:center}
+:where(.careerUI) .bid.selected .radio{background:var(--green);border-color:transparent;color:#0a3328}
+:where(.careerUI) .radio svg{stroke-width:3}
+:where(.careerUI) .clubcopy strong,:where(.careerUI) .pay b{display:block;font-size:16px;letter-spacing:-.25px}
+:where(.careerUI) .clubcopy span,:where(.careerUI) .pay span{display:block;font-size:13px;color:var(--soft);margin-top:4px}
+:where(.careerUI) .pay{text-align:right;margin-left:auto}
+:where(.careerUI) .pay b{color:var(--gold)}
+.careerUI .terms{padding:13px 14px 0;margin-top:11px}
+:where(.careerUI) .terms .hflex{justify-content:space-between}:where(.careerUI) .terms .hflex strong{font-size:19px}:where(.careerUI) .terms .hflex b{font-size:14px;color:var(--green)}
+:where(.careerUI) .europe{font-weight:650;color:var(--gold);gap:5px;font-size:14px;margin:7px 0 10px}:where(.careerUI) .europe span{font-weight:400;color:var(--soft)}
+:where(.careerUI) .bonus{padding:10px 0 6px;border-top:1px solid var(--rim);font-size:14px}:where(.careerUI) .bonus b{color:var(--green)}
+:where(.careerUI) .terms .sub{line-height:1.4}
+.careerUI .detailslink{color:var(--green);font-weight:600;font-size:14px;width:100%;justify-content:space-between}
+
+.careerUI .seasonPodium{padding:17px}
+:where(.careerUI) .seasonPodium .hflex{margin:13px 0 15px}
+:where(.careerUI) .seasonPodium .place{margin-left:auto;font-size:42px;line-height:1;color:var(--gold);font-weight:800}
+:where(.careerUI) .place span{font-weight:600;font-size:18px;color:var(--soft)}
+:where(.careerUI) .seasonPodium .sub{margin-top:4px}
+.summaryView>section+section,.careerUI .fulfilled,.careerUI .mementos,.careerUI .otherrows{margin-top:10px}
+.careerUI .fulfilled{padding:13px;display:block;background:#10342f;border-color:#2c6351;color:#abffd6}
+:where(.careerUI) .fulfilled .hflex svg:last-child{margin-left:auto}
+:where(.careerUI) .fulfilled .hflex strong{font-size:16px}
+:where(.careerUI) .fulfilled .hflex+div{font-size:14px;color:#d5eee3;margin-top:6px}
+.careerUI .mementos{padding:13px;justify-content:space-between;gap:10px}
+:where(.careerUI) .mementos strong{font-size:16px}:where(.careerUI) .mementos .sub{font-size:13px;margin-top:5px}
+:where(.careerUI) .thumbs img{width:44px;border-radius:3px;box-shadow:0 3px 9px #0005;transform:rotate(-6deg)}
+:where(.careerUI) .thumbs img+img{transform:rotate(5deg);margin-left:-13px}
+
+
+.hubView .profile{padding-top:13px;padding-bottom:12px}
+.hubView .profile .figures{margin-top:13px;padding-top:10px}
+.hubView .yearrow{padding:10px 0}
+.hubView .goalhead{margin:9px 0 7px}
+.hubView .prepare{padding-bottom:11px}
+.hubView .layout{gap:9px}
+.careerUI .result{min-height:91px}
+.careerUI .seasonPodium{padding:15px}
+.summaryView .lineitem{min-height:47px}
+.summaryView .mementos{padding:11px 12px}
+.summaryView .fulfilled{padding:11px 13px}
+
+
+.matchView{padding:0 0 104px;width:100%;max-width:none}
+:where(.careerUI) .arena{position:relative;isolation:isolate;text-align:center;padding:22px 10px 0;height:343px}
+:where(.careerUI) .stadium{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+:where(.careerUI) .rivalry{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gold);font-size:15px;font-weight:650}
+:where(.careerUI) .scoreboard{max-width:530px;margin:50px auto 0;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center}
+:where(.careerUI) .scoreboard>div{display:grid;justify-items:center;gap:8px;font-size:18px;font-weight:750;text-shadow:0 2px 6px #000b}
+:where(.careerUI) .scoreboard .emblem{filter:drop-shadow(0 5px 8px #000a)}
+:where(.careerUI) .scoreboard .finalscore{display:flex;justify-content:center;align-items:center;gap:6px;line-height:1;font-weight:850;font-size:68px;letter-spacing:-2px;color:#fff;align-self:start;margin-top:3px}
+:where(.careerUI) .finalscore i{font-weight:500;font-size:.73em;font-style:normal;color:#b1c8cc;margin-top:-5px}
+:where(.careerUI) .matchOutcome{margin:21px auto 0;font-size:33px;font-weight:850;line-height:1.2;color:var(--green);text-shadow:0 2px 12px #05131e}
+:where(.careerUI) .matchOutcome .label{letter-spacing:2px;color:#d4e5e8;margin-bottom:3px}
+:where(.careerUI) .events{max-width:630px;width:calc(100% - 28px);margin:0 auto}
+:where(.careerUI) .eventheader,:where(.careerUI) .event{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);align-items:center}
+:where(.careerUI) .eventheader{font-weight:700;font-size:15px;padding:0 0 14px;border-bottom:1px solid #33515b;margin-bottom:7px}
+:where(.careerUI) .eventheader span{display:flex;align-items:center;gap:7px}
+:where(.careerUI) .eventheader div{text-align:center;color:#bcd3de;font-weight:600}
+:where(.careerUI) .eventheader span:last-child{justify-content:flex-end}
+:where(.careerUI) .event{position:relative;min-height:82px}
+:where(.careerUI) .event:before{content:'';position:absolute;left:calc(50% - 1px);width:2px;inset-block:0;background:#30515c}
+:where(.careerUI) .event:nth-child(2):before{top:50%}:where(.careerUI) .event:last-child:before{bottom:50%}
+:where(.careerUI) .event>b{position:relative;grid-area:1/2;justify-self:center;display:grid;place-items:center;background:#142b38;border:1px solid #345160;color:#f5fbff;width:44px;height:34px;border-radius:20px;font-size:15px}
+:where(.careerUI) .scorer{grid-area:1/1;border-left:3px solid #5ae9b1;background:linear-gradient(90deg,#164137,#132d32);padding:10px 7px 10px 10px;border-radius:5px 12px 12px 5px;line-height:1.3}
+:where(.careerUI) .scorer strong{font-size:15px;letter-spacing:-.3px}
+:where(.careerUI) .scorer>div{display:flex;gap:6px;align-items:center;color:var(--green);font-weight:700;font-size:15px;margin-top:4px}
+:where(.careerUI) .right .scorer{grid-area:1/3;text-align:right;background:linear-gradient(90deg,#142837,#1b3447);border:0;border-right:3px solid #a8c4de;border-radius:12px 5px 5px 12px;padding:10px 10px 10px 5px}
+:where(.careerUI) .right .scorer>div{flex-direction:row-reverse;color:#c5ddec}
+.matchView .action{bottom:22px;background:transparent}
+@media(min-width:850px){
+
+.hubView{width:min(1060px,94%);padding-top:42px}
+.hubView .layout{grid-template-columns:1.1fr 1fr;grid-template-areas:"profile profile" "prepare opponent" "prepare shortcuts" "prepare career";gap:16px 20px}
+.hubView .profile{display:flex;align-items:center;justify-content:space-between;padding:27px 28px}
+.hubView .portrait{width:111px;height:111px}
+.hubView .portrait b{width:46px;height:46px;font-size:24px}
+.hubView .identity{gap:26px;position:static}
+.hubView .label{font-size:14px;letter-spacing:1.4px}
+.hubView .big{font-size:35px}
+.hubView .clubname{font-size:17px}
+.hubView .profile .figures{border-top:none;padding:0;width:50%;margin:0 12px 0 0}
+.hubView .figures b{font-size:23px}
+.hubView .figures span{font-size:15px;margin-top:8px}
+.hubView .gearicon{right:7px;top:6px}
+.hubView .prepare{padding:0 24px 23px}
+.hubView .yearrow{padding:19px 0}
+:where(.careerUI) .yearrow .big{font-size:28px}
+:where(.careerUI) .yearrow .sub,:where(.careerUI) .objective,:where(.careerUI) .goalPrize,:where(.careerUI) .diff span,:where(.careerUI) .career .lineitem b{font-size:16px}
+.hubView .goalhead{margin:17px 0 13px;font-size:18px}
+.hubView .goalPrize{margin-top:15px;font-size:16px}
+.hubView .switches button{min-height:49px;font-size:16px}
+.hubView .objective{margin:18px 0 12px}
+.hubView .opponent{padding:16px 21px;gap:16px}
+:where(.careerUI) .opponent .emblem{width:55px;height:55px}
+:where(.careerUI) .opponent strong,:where(.careerUI) .diff b{font-size:21px}
+.hubView .shortcuts{gap:12px}
+.hubView .shortcuts button{font-size:17px;gap:13px;padding:0 21px;min-height:58px}
+.hubView .shortcuts svg{width:23px;height:23px}
+.hubView .career{display:flex}
+.hubView .lineitem{padding:0 21px}
+.hubView .lineitem strong{font-size:17px}
+.hubView .action{bottom:96px;width:min(520px,60%);background:transparent}
+.hubView .action .btn,.matchView .action .btn{height:56px;font-size:19px}
+#app:has(.hubView) nav{bottom:16px;max-width:660px}
+#app:has(.hubView) nav button{max-width:140px;font-size:14px}
+:where(.careerUI) .arena{height:365px;padding-top:27px}
+:where(.careerUI) .rivalry{font-size:18px}
+:where(.careerUI) .scoreboard{margin-top:27px;max-width:680px}
+:where(.careerUI) .scoreboard>div{font-size:21px;gap:8px}
+:where(.careerUI) .scoreboard .emblem{width:104px;height:104px}
+:where(.careerUI) .scoreboard .finalscore{font-size:103px;gap:13px;margin-top:0}
+:where(.careerUI) .matchOutcome{margin-top:-17px;font-size:34px}
+:where(.careerUI) .matchOutcome .label{font-size:14px}
+:where(.careerUI) .events{max-width:648px}
+:where(.careerUI) .eventheader,:where(.careerUI) .event{grid-template-columns:1fr 100px 1fr}
+:where(.careerUI) .eventheader{font-size:17px;padding-bottom:11px}
+:where(.careerUI) .eventheader span{gap:11px}
+:where(.careerUI) .eventheader .emblem{width:32px;height:32px}
+:where(.careerUI) .event{min-height:55px}
+:where(.careerUI) .event>b{width:52px;font-size:16px}
+:where(.careerUI) .scorer,:where(.careerUI) .right .scorer{display:flex;align-items:center;justify-content:space-between;padding:10px 15px}
+:where(.careerUI) .right .scorer{flex-direction:row-reverse}
+:where(.careerUI) .scorer strong,:where(.careerUI) .scorer>div{font-size:17px;margin:0}
+.matchView .action{bottom:29px;max-width:416px}
+}
+
+
+.summaryView{padding-top:13px}
+.careerUI .seasonPodium{padding:13px 15px}
+:where(.careerUI) .seasonPodium .hflex{margin:9px 0 11px}
+:where(.careerUI) .seasonPodium .figures{padding-top:10px}
+.summaryView>section+section,.careerUI .fulfilled,.careerUI .mementos,.careerUI .otherrows{margin-top:8px}
+.summaryView .lineitem{min-height:46px}
+:where(.careerUI) .injury{display:flex;align-items:center;gap:6px;color:#ffb6ac;font-size:14px;font-weight:600;margin:11px 1px 0}
+
+:where(.careerUI) .stadium{mask-image:linear-gradient(#000 84%,transparent 100%)}
+@media(min-width:850px){
+:where(.careerUI) .arena{margin-bottom:5px}
+.hubView .yearrow .sub{font-size:16px}
+}
+
+:where(.careerUI) .sceneSpecial{position:absolute;inset:0 auto auto 0;width:100%;z-index:-1}
+:where(.careerUI) .topSpecial{display:flex;align-items:center;justify-content:space-between;padding:9px 16px 0;color:#e3edf8;font-weight:650;font-size:15px}
+:where(.careerUI) .topSpecial button svg{transform:rotate(180deg)}
+:where(.careerUI) .topSpecial span{font-size:14px;color:#d4e4ff}
+:where(.careerUI) .specialArt{height:177px;display:grid;place-items:center}
+:where(.careerUI) .trophyPair{display:grid;place-items:center;position:relative;filter:drop-shadow(0 6px 6px #0006)}
+:where(.careerUI) .trophyPair .trophy{width:151px;height:161px;filter:drop-shadow(0 0 12px #fff5b678);transform:translate(-15px,0)}
+:where(.careerUI) .trophyPair img{position:absolute;bottom:-6px;right:-30px;transform:rotate(7deg);filter:drop-shadow(0 5px 8px #000a)}
+:where(.careerUI) .auraTitle,:where(.careerUI) .transferLabel{font-size:16px;text-transform:uppercase;letter-spacing:1.55px;font-weight:850;color:#ffe08b;text-shadow:0 2px 6px #080f19}
+:where(.careerUI) .auraTitle{display:flex;gap:8px;align-items:center;justify-content:center}
+:where(.careerUI) .auraTitle:before,:where(.careerUI) .auraTitle:after{content:'';width:24px;height:1.5px;background:linear-gradient(90deg,transparent,#ffd565)}
+:where(.careerUI) .auraTitle:after{transform:scaleX(-1)}
+:where(.careerUI) .specialName,:where(.careerUI) .amountGold{font-size:44px;font-weight:850;line-height:1.17;letter-spacing:-1.6px;margin:4px 0 6px}
+:where(.careerUI) .amountGold{color:#ffda7c;background:linear-gradient(#fff9d1 10%,#ffe39a 44%,#ffb840 87%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 12px #ffbf503c)}
+:where(.careerUI) .specialCopy,:where(.careerUI) .pastFee{font-size:15px;color:#d7e5f2}
+:where(.careerUI) .dealBody{padding:21px 14px 0}
+:where(.careerUI) .dealBox{text-align:left;background:linear-gradient(130deg,#142c40,#101f31);border:1px solid #3c5378;border-radius:20px;padding:16px 14px 0;box-shadow:0 6px 23px #0002,inset 0 1px #fff1}
+:where(.careerUI) .recordDemo .dealBox{border-color:#655340}
+:where(.careerUI) .dealHeading,:where(.careerUI) .dealTerms,:where(.careerUI) .dealBottom,:where(.careerUI) .tinyCup,:where(.careerUI) .route{display:flex;align-items:center;gap:10px}
+:where(.careerUI) .dealHeading strong,:where(.careerUI) .dealHeading span,:where(.careerUI) .dealTerms strong,:where(.careerUI) .dealTerms span{display:block}
+:where(.careerUI) .dealHeading strong{font-size:20px;letter-spacing:-.4px}
+:where(.careerUI) .dealHeading span,:where(.careerUI) .dealTerms span{font-size:13px;color:var(--soft);margin-top:3px}
+:where(.careerUI) .tinyCup{margin-left:auto;font-size:13px;color:var(--gold);line-height:1.2;font-weight:650;gap:4px}
+:where(.careerUI) .tinyCup .trophy{width:29px;height:34px}
+:where(.careerUI) .dealTerms,:where(.careerUI) .dealBottom{justify-content:space-between;border-top:1px solid #a5cee62e}
+:where(.careerUI) .dealTerms{padding:12px 0 16px;margin-top:14px}
+:where(.careerUI) .dealTerms strong{font-size:15px;margin-top:5px}
+:where(.careerUI) .dealTerms>div:first-child strong{font-size:17px;color:var(--green)}
+:where(.careerUI) .dealBottom{height:49px;color:#d8e6f4}:where(.careerUI) .dealBottom b{color:var(--gold);font-size:17px}
+.careerUI .moreDeal,.careerUI .negotiate{width:100%;height:50px;font-weight:650}
+.careerUI .moreDeal{justify-content:space-between;padding:0 12px;color:#c7dce9;margin:6px 0 8px}
+.careerUI .negotiate{background:#132836;border:1px solid #345365;border-radius:14px}
+
+.soundQuick{font:650 14px/1.3 "Segoe UI",sans-serif;min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:8px;border:1px solid #397363;padding:0 12px;border-radius:15px;background:#133e38;color:#a6ffd4;cursor:pointer}
+.soundQuick svg{width:21px;height:21px}
+.soundQuick[aria-pressed=false]{border-color:#52677b;background:#182b3b;color:#e6edf6}
+.soundQuick[aria-pressed=false] .volumeWave,.soundQuick[aria-pressed=true] .volumeX{display:none}
+.musicRow{display:flex;align-items:center;justify-content:space-between;font:750 18px/1.3 "Segoe UI",system-ui,sans-serif;margin:0 2px 10px}
+.musicRow .soundQuick{font-size:14px}
+:where(.careerUI) .topSpecial{background:linear-gradient(#071425bb,transparent);text-shadow:0 1px 5px #031427}
+:where(.careerUI) .dealHeading{gap:7px}:where(.careerUI) .dealHeading img{flex:none;width:41px;height:41px}
+:where(.careerUI) .tinyCup{flex:none;gap:3px}:where(.careerUI) .dealHeading strong{font-size:18px}
+:where(.careerUI) .dealHeading span{letter-spacing:-.3px}:where(.careerUI) .tinyCup .trophy{width:24px}
+.offersView .rareOffer{position:relative;display:grid;justify-content:stretch;isolation:isolate;overflow:hidden;text-align:left;background:#122536;border:1px solid #2e4759;border-radius:16px;padding:12px 12px;gap:9px}
+.offersView .rare{height:104px}
+:where(.careerUI) .rareOffer .rareHead{font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#ffe4a0;line-height:20px}
+.offersView .clStar{border-color:#a2e8ff;box-shadow:inset 0 0 0 1px #8cd0ff;background:#17265c}
+.offersView .worldStar{background:#402334;border-color:#946a50}
+:where(.careerUI) .rareOffer .specialBg{position:absolute;top:-35px;right:-5px;width:175px;z-index:-1;mask-image:linear-gradient(90deg,transparent 0%,black 45%)}
+:where(.careerUI) .rareOffer.clStar .specialBg{top:-48px}
+:where(.careerUI) .rareOffer:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 30%,#061228ad 65%,#060f20e6)}
+:where(.careerUI) .rareOffer:not(.rare):after{display:none}
+:where(.careerUI) .rareOffer .trophy{position:absolute;right:35px;top:3px;width:53px;height:55px;filter:drop-shadow(0 0 6px #bdefff)}
+
+/* Career controls and narrow screens */
+#app:has(.careerUI){padding:0!important;max-width:none}
+#app:has(.careerUI) main{padding-top:env(safe-area-inset-top,0px)}
+body:has(#app .careerUI){padding-bottom:0}
+.careerUI{overflow-wrap:anywhere;--safe:env(safe-area-inset-bottom,0px);padding-bottom:calc(146px + var(--safe))}
+.careerUI .meter{display:block;width:100%;margin:0}
+.careerUI .figures>div{min-width:0}
+.careerUI .figures span:first-letter{text-transform:uppercase}
+.careerUI .action{bottom:calc(78px + var(--safe));z-index:4}
+.careerUI .action .btn{display:flex;align-items:center;justify-content:center;position:static;min-height:52px;height:auto;margin:0;padding:12px;line-height:1.26;white-space:normal}
+.careerUI .action .btn:disabled{opacity:.55}
+.careerUI .action .btn svg{flex:none}
+#app:has(.careerUI) nav{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#app:has(.careerUI) nav button{min-width:0;min-height:46px}
+.careerUI :is(.yearrow,.lineitem,.mementos,.moreDeal,.result){display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+.careerUI :is(.formgoal>summary,summary.lineitem,summary.mementos,summary.yearrow,summary.moreDeal){list-style:none;cursor:pointer}
+.careerUI summary::-webkit-details-marker{display:none}
+.careerUI details[open]>summary>svg:last-child{transform:rotate(180deg)}
+.careerUI .foldBody{font-size:14px;padding:8px 13px 15px;line-height:1.45}
+.careerUI .foldBody:empty{display:none}
+.careerUI .fold+.fold,.careerUI .scores>*+*{border-top:1px solid #a9cad025}
+.careerUI .bio,.careerUI .clubname,.careerUI .clubcopy,.careerUI .resultcopy,.careerUI .hflex>div,.careerUI .opponent>div{min-width:0}
+.careerUI .bio{padding-right:34px}
+.careerUI .clubname{font-size:13px;gap:4px;flex-wrap:wrap}
+.careerUI .bio .big{font-size:24px}
+.careerUI .bio .label{letter-spacing:.1px}
+.careerUI .identity .gear{top:-9px;right:-8px}
+.careerUI .identity .soundQuick{position:absolute;bottom:-6px;right:-8px;justify-content:center;padding:0;width:44px;background:transparent;border:none}
+.careerUI .identity .soundQuick svg{padding:7px;width:36px;height:36px;background:#0a1826d9;border:1px solid #53edb266;border-radius:50%}
+.careerUI .rivalSlot{grid-area:opponent;min-width:0}
+.careerUI .rivalSlot:empty{display:none}
+.careerUI .opponent{height:100%}
+.careerUI .diff{flex:none}
+.careerUI .shortcuts button:last-child:nth-child(odd){grid-column:span 2}
+.careerUI .career{align-items:center}
+.careerUI .career details{width:100%}
+.careerUI .foldBody>.card{margin:0 0 6px}
+.careerUI .careerExtras>*{margin-top:10px}
+.careerUI .shortcuts button{padding:6px 12px}
+.careerUI .layout{grid-template-columns:minmax(0,1fr)}
+.careerUI .pitchtime{flex-wrap:wrap;gap:4px 10px}
+.careerUI .badge{flex:none}
+.careerUI .formgoal .meter{margin:9px 0}
+.careerUI .formhead .meter{margin:14px 0 2px}
+.careerUI .result{cursor:default}
+.careerUI summary.result{cursor:pointer}
+.careerUI .grade{flex:none}
+.careerUI .formhead .ghost{white-space:nowrap;flex:none}
+.careerUI .formhead .big{font-size:22px}
+.careerUI .formhead .hflex{flex-wrap:wrap}
+.careerUI .formhead .hflex>div{flex:1;min-width:108px}
+.careerUI .planResult{padding:12px 14px;margin-top:8px}
+.careerUI .planResult.achieved{border-color:#2c6351;background:#10342f;color:#abffd6}
+.careerUI .planResult p{font-size:14px;color:#e3f0fa}
+.careerUI .progressrows .foldBody>p{display:flex;justify-content:space-between;gap:8px}
+.careerUI .progressrows .foldBody>p b{white-space:nowrap}
+.careerUI .souvenirs{margin-top:8px}
+.careerUI .souvenirs .mementos{margin:0;justify-content:space-between}
+.careerUI .seasonPodium .mi{font-size:14px;color:#ffb6ac}
+.careerUI .fold .card{padding:10px}
+.careerUI .souvenirs>.paper{margin-inline:5px}
+.careerUI .bid{height:auto;min-height:68px;display:grid;justify-content:stretch;gap:4px;padding-block:9px}
+.careerUI .bidInfo{display:flex;align-items:center;gap:7px;width:100%}
+.careerUI .bidInfo .radio,.careerUI .bidInfo .pay{flex:none}
+.careerUI .bidInfo .pay{max-width:34%}
+.careerUI .bid.rareOffer{height:auto;min-height:105px;border-color:#956841}
+.careerUI .bid.clStar{border-color:#779aff}
+.careerUI .bid.selected{border-color:#71efb8;box-shadow:inset 0 0 0 1px #71efb8}
+.careerUI .bid .tipText{font-size:13px;color:var(--green)}
+.careerUI .rareOffer .rareHead{max-width:74%;text-shadow:0 1px 5px #071126}
+.careerUI .rareOffer .trophy{top:0;right:13px}
+.careerUI .rareOffer .specialBg{top:-36px;right:-8px}
+.careerUI .bid .specialBg{z-index:-2}
+.careerUI .offerTerms{margin-top:12px;padding:14px 14px 4px;scroll-margin:12px 0 150px}
+.careerUI .offerTerms .dealHeading strong{font-size:19px}
+.careerUI .offerTerms .dealTerms{margin-top:10px;gap:5px;padding:8px 0;flex-wrap:wrap}
+.careerUI .dealTerms b{color:var(--green)}
+.careerUI .offerTerms .kv{margin:1px 0 5px;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.careerUI .offerTerms .kv b{justify-self:end;text-align:right}
+.careerUI .loyalty{color:#8cf0c6;font-size:14px}
+.careerUI .offerTerms .moreDeal{padding:0 2px;margin:0;min-height:44px;height:auto}
+.careerUI .offerTerms .haggle{scroll-margin-bottom:150px}
+.careerUI .offerTerms .btn.s{min-height:46px;margin:4px 0 10px}
+.careerUI .specialHero{text-align:center;isolation:isolate;position:relative;margin:-16px -14px 0;overflow:hidden;padding-bottom:13px}
+.careerUI .specialHero .sceneSpecial{height:412px;width:100%;object-fit:cover;mask-image:linear-gradient(black 68%,transparent 86%)}
+.careerUI .specialIntro{padding:0 10px}
+.careerUI .specialName{font-size:35px}
+.careerUI .topSpecial button{min-height:44px}
+.careerUI .specialArt{height:177px}
+.careerUI .trophyPair .trophy{width:148px;height:154px}
+.retireSettings{border-top:1px solid var(--ln);margin-top:20px;padding-top:10px}
+.retireSettings button.btn.s{color:#ffb1ab}
+.lv.matchView{background:#071421;display:block;text-align:center;padding:0 0 calc(110px + var(--safe));margin:0;max-height:100dvh;overscroll-behavior:contain}
+.lv.matchView .arena{padding-top:calc(20px + env(safe-area-inset-top,0px));min-height:343px;height:auto;padding-bottom:45px}
+.lv.matchView .arena .meter{max-width:320px;margin:12px auto 0}
+.lv.matchView .scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin-top:44px}
+.lv.matchView .scoreboard>div{min-width:0}
+.lv.matchView .finalscore{font-size:clamp(43px,15vw,80px)}
+.lv.matchView .matchOutcome .label{font-size:15px}
+.lv.matchView .eventheader span{flex-wrap:wrap}
+.lv.matchView .scorer{min-width:0;flex-wrap:wrap}
+.lv.matchView .scorer small{font-size:13px;display:block;width:100%;margin-top:4px;color:#e1eaf2}
+.lv.matchView .scorer,.lv.matchView .right .scorer{text-align:left}
+.lv.matchView .right .scorer{text-align:right}
+.lv.matchView .event{padding-block:5px}
+.lv.matchView .noGoal .scorer{background:#402634;border-color:#ff9b96}
+.lv.matchView .action{bottom:0;padding:16px 0 calc(19px + var(--safe));background:linear-gradient(transparent,#071421 17%);z-index:5}
+.lv.matchView .loss .matchOutcome,.lv.matchView.loss .matchOutcome{color:#ffb7ab}
+.lv.matchView.draw .matchOutcome{color:#ffe09e}
+@media(min-width:850px){
+ .careerUI.hubView .layout{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .careerUI .identity .gear{right:7px;top:15px}
+ .careerUI .identity .soundQuick{right:7px;bottom:15px}
+ .careerUI .bio .big{font-size:32px}
+ .careerUI .bio{padding-right:0}
+ .careerUI .clubname{font-size:16px}
+ .careerUI .profile .figures{min-width:44%}
+ .careerUI .profile .figures b{font-size:21px}
+ .lv.matchView .scoreboard{margin-top:25px}
+ .lv.matchView .finalscore{font-size:84px}
+ .lv.matchView .arena{min-height:320px;padding-bottom:34px}
+ .lv.matchView .matchOutcome{margin-top:6px}
+}
+@media(max-width:375px){
+ .careerUI{--side:9px}
+ .careerUI .identity{gap:10px}
+ .careerUI .portrait{width:60px;height:60px}
+ .careerUI .bio .big{font-size:21px}
+ .careerUI .profile .figures b,.careerUI .shortcuts button,.careerUI .clubcopy strong,.careerUI .pay b{font-size:14px}
+ .careerUI .shortcuts button{padding:5px 8px;gap:6px}
+ .careerUI .bidInfo{gap:5px}
+ .careerUI .formhead .ghost{font-size:13px;padding:0 7px}
+ .careerUI .figures b{font-size:18px}
+ .careerUI .eventheader{font-size:13px}
+ .careerUI .lineitem{padding:0 8px}
+ .careerUI .opponent{padding:9px;gap:7px}
+}
+
+
+.careerUI .specialHero{margin-inline:calc(-1 * var(--side))}
+.careerUI .offerTerms .dealTerms{padding-block:5px;margin-top:8px}
+.careerUI .offerTerms{margin-top:9px;padding-top:10px}
+.careerUI .bid:not(.rareOffer){min-height:64px;padding-block:7px}
+.careerUI .bid.rareOffer .pay b{text-shadow:0 1px 5px #020913,0 1px 3px #020913}
+.careerUI .bid.rareOffer .trophy{height:44px;width:44px}
+.careerUI .bid.rareOffer:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 35%,#061228ad 63%,#060f20e6)}
+.careerUI .bid.rareOffer .specialBg{right:0}
+.careerUI .bid.worldStar .specialBg{width:142px;top:-25px}
+.careerUI .offerTerms .kv{gap:3px 8px}
+.careerUI .shortcuts button,.careerUI .switches button{min-height:44px}
+.careerUI .switches button{padding:5px;line-height:1.2}
+.careerUI .switches{flex-wrap:wrap}
+.careerUI .switches button{min-width:80px}
+.careerUI .goalPrize{flex-wrap:wrap}
+.careerUI .seasonPodium .place{flex:none}
+.careerUI .profile .identity{min-height:88px}
+.careerUI .action{background:linear-gradient(transparent,#07101a 20%);box-shadow:0 95px 0 15px #07101a}
+.careerUI .action .btn{overflow-wrap:anywhere}
+.careerUI .careerCompare{scroll-margin-bottom:150px}
+.sceneBox:has([data-scene=record]){background:linear-gradient(#0d142c,#0b2232)!important;border-color:#ffc85d!important;box-shadow:0 0 48px #ffc05133}
+.sceneBox .recordRoute{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;font-weight:700;gap:6px;margin:6px 0 10px}
+.sceneBox .recordRoute+strong{color:var(--go)}
+@media(max-height:700px){.sceneBox.entrance canvas[data-scene=record]{height:47dvh}}
+@media(min-width:850px){.hubView .action{bottom:calc(95px + var(--safe));background:none;box-shadow:none}}
+
+/* League table, squads and collection */
+.careerUI.sideView{padding-bottom:calc(102px + var(--safe));min-height:100dvh}
+.sideView .panelTitle,.sideView .panelHero,.sideView .leaguePicker,.sideView .clubPicker,.sideView .tableReturn,.sideView .findPlayer,.sideView .viewSwitch,.sideView .clubLink{display:flex;align-items:center}
+.sideView button{cursor:pointer;font:inherit;color:inherit}
+.sideView .panelTitle{justify-content:space-between;margin:0 2px 12px;gap:12px}
+.sideView h2{color:var(--tx);font-size:27px;font-weight:800;letter-spacing:-.7px;line-height:1.2;margin:0}
+.panelTitle>span{font-size:15px;font-weight:650;color:var(--green)}
+.sideView .leaguePicker,.sideView .clubPicker{position:relative;min-width:0}
+.sideView select{font:650 15px/1.3 "Segoe UI",system-ui,sans-serif;appearance:none;cursor:pointer;background:#0c1c2a;border:1px solid #335363;border-radius:13px;width:100%;min-width:0;text-overflow:ellipsis;min-height:46px;color:var(--tx);padding:10px 31px 10px 12px}
+.sideView .leaguePicker select{padding-left:42px}
+.sideView label>svg:last-child{position:absolute;right:11px;pointer-events:none;color:var(--soft)}
+.sideView .leaguePicker>.flag{pointer-events:none;position:absolute;left:12px}
+.sideView .panelHero{width:100%;border:1px solid #327469;gap:11px;padding:15px 13px;border-radius:18px;text-align:left;background:repeating-linear-gradient(110deg,#ffffff03 0 17px,transparent 17px 35px),linear-gradient(115deg,#14514a,#103543 56%,#0e2537);margin-top:11px}
+.sideView .panelHero .emblem{filter:drop-shadow(0 3px 4px #0005);flex:none}
+.sideView .heroCopy{flex:1;min-width:0}
+.heroCopy>*{display:block}
+.heroCopy strong{font-size:21px;letter-spacing:-.45px;font-weight:800;line-height:1.16;margin:3px 0 5px}
+.heroCopy>span:last-child{font-size:14px;color:#d4e4ef}
+.heroNumber{font-size:30px;font-weight:850;letter-spacing:-.8px;color:var(--gold);line-height:1.1;text-align:center;min-width:40px}
+.heroNumber small{display:block;font-size:13px;letter-spacing:0;font-weight:600;color:#dce7ed;margin-top:3px}
+.zoneKey{display:flex;align-items:center;gap:10px;padding:12px 3px;font-size:13px;color:var(--soft);flex-wrap:wrap}
+.zoneKey .zoneUp,.zoneKey .zoneDown{display:flex;align-items:center;gap:6px;color:var(--tx);font-weight:600}
+.zoneUp{--zone:#74f6bd}.zoneDown{--zone:#ff918d}
+.zoneKey .zoneUp:before,.zoneKey .zoneDown:before{content:"";width:4px;height:14px;background:var(--zone);border-radius:4px}
+.sideView .leagueBoard{border-radius:16px;min-width:0}
+.leagueBoard table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.leagueBoard td,.leagueBoard th{padding:0 2px;text-align:center;font-size:14px;line-height:1.2}
+.leagueBoard th{color:#c1d5e0;font-size:13px;background:#102534;position:sticky;top:env(safe-area-inset-top,0px);z-index:2;height:37px;box-shadow:0 1px #385263;width:27px}
+.leagueBoard th:first-child{width:30px;border-radius:16px 0 0 0}
+.leagueBoard th:last-child{width:43px;border-radius:0 16px 0 0}
+.leagueBoard :is(th,td):nth-child(2){width:auto;text-align:left}
+.leagueBoard td{border-top:1px solid #a9cad01a}
+.leagueBoard td:first-child{color:#b9cddd;font-weight:650;box-shadow:inset 3px 0 var(--zone,transparent)}
+.leagueBoard td:last-child b{font-weight:800;font-size:16px}
+.leagueBoard td:last-child small{display:block;font-size:13px;color:#ffaba4}
+.leagueBoard tbody tr:last-child td:first-child{border-bottom-left-radius:15px}
+.leagueBoard tbody tr:last-child td:last-child{border-bottom-right-radius:15px}
+.leagueBoard .me td{color:#acffda}
+.leagueBoard .me td:last-child{color:var(--green)}
+.leagueBoard .clubLink{width:100%;min-height:44px;border:0;background:none;text-align:left;padding:5px 0;gap:7px;line-height:1.2;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.leagueBoard .clubLink img{flex:none}
+.leagueBoard .clubLink span{min-width:0}
+.leagueBoard .clubLink .groundTag{font-size:13px;margin-top:3px}
+.leagueBoard tr:first-child:not(.me) td:last-child{color:var(--gold)}
+.leagueBoard .wideStat{display:none}
+.sideView .tableReturn,.sideView .findPlayer{min-height:44px;background:none;border:0;color:var(--green);gap:7px;font-size:14px;font-weight:650;padding:0 3px}
+.tableReturn svg{transform:rotate(180deg)}
+.sideView .findPlayer{width:100%;justify-content:center;margin:3px 0 0}
+.squadSelectors{display:grid;grid-template-columns:45% minmax(0,1fr);gap:8px}
+.squadSelectors select{font-size:14px}
+.squadBody,.squadView .panelTop,.leagueView .panelTop{min-width:0}
+.sideView .viewSwitch{border:1px solid #2b4658;border-radius:15px;background:#071926;padding:3px;gap:2px;margin:12px 0}
+.sideView .viewSwitch button{display:block;text-align:center;padding:5px 7px;min-height:44px;min-width:44px;flex:1;border:0;border-radius:11px;background:none;font-weight:650;font-size:14px;color:#cadce7}
+.sideView .viewSwitch button[aria-pressed=true]{background:#204b43;box-shadow:inset 0 0 0 1px #347463;color:#a6ffd4}
+.squadBody .viewSwitch button:first-child{flex:1.65}
+.squadBody .roster{overflow:hidden}
+.teamLegend,.teamPlayer{display:grid;grid-template-columns:minmax(0,1fr) 44px 40px 49px;align-items:center;text-align:center;font-size:14px;padding:0 9px;gap:3px}
+.teamLegend{font-size:13px;min-height:36px;color:var(--soft);font-weight:650;background:#0e202e}
+.teamLegend>span:first-child{text-align:left;padding-left:4px}
+.teamPlayer{min-height:51px;border-top:1px solid #adcede1f;padding-block:6px}
+.teamPlayer.mine{color:#abffda;background:#174038;box-shadow:inset 3px 0 var(--green)}
+.teamPlayer .playerID{display:flex;align-items:center;text-align:left;gap:9px;font-weight:650;min-width:0}
+.playerID img{width:35px;height:35px;border-radius:50%;border:1px solid #658896;flex:none}
+.playerID>span{min-width:0}
+.playerID b,.guestLabel,.realDot{font-size:13px;color:var(--green);margin-left:2px}
+.guestLabel,.realDot{color:var(--soft)}
+.playerPos{font-size:13px;border-radius:7px;font-weight:700;padding:3px 2px}
+.posGK{background:#473e29;color:#ffdf92}.posDEF{background:#173853;color:#9adaff}
+.posMID{background:#19423d;color:#90f3c5}.posATT{background:#4b2d42;color:#ffbad1}
+.playerRating{font-size:17px;font-weight:800;color:#f5fbff}
+.teamPlayer.mine .playerRating{color:var(--green)}
+.rosterNote,.sideView .emptyNote{font-size:14px;color:var(--soft);line-height:1.45;padding:13px}
+.rosterNote{font-size:13px}
+@media(min-width:850px){
+ .careerUI.sideView{width:min(1080px,95%);padding-top:38px}
+ .careerUI.leagueView,.careerUI.squadView{display:grid;grid-template-columns:minmax(310px,.82fr) minmax(0,1.52fr);gap:24px;align-items:start}
+ .sideView .panelTop{position:sticky;top:24px}
+ .sideView h2{font-size:32px}
+ .sideView .panelTitle{margin-bottom:20px}
+ .sideView .panelHero{padding:19px 15px;margin-top:16px}
+ .sideView .squadSelectors{grid-template-columns:1fr}
+ .sideView .squadSelectors select{font-size:16px}
+ .squadBody .viewSwitch{margin-top:0}
+ .teamLegend,.teamPlayer{grid-template-columns:minmax(0,1fr) 65px 66px 61px;padding-inline:18px}
+ .teamPlayer{min-height:56px;font-size:16px}
+ .teamPlayer img{width:41px;height:41px}
+ .playerPos{margin:auto;min-width:44px}
+ .leagueBoard .wideStat{display:table-cell}
+ .leagueBoard th{width:36px;height:44px;font-size:14px}
+ .leagueBoard th:first-child{width:42px}
+ .leagueBoard th:last-child{width:58px}
+ .leagueBoard th:nth-last-child(3){width:70px}
+ .leagueBoard th:nth-last-child(2){width:50px}
+ .leagueBoard td,.leagueBoard .clubLink{font-size:15px}
+ .leagueBoard .clubLink{min-height:48px;gap:10px}
+ .leagueBoard .clubLink img{width:32px;height:32px}
+ .leagueBoard .clubLink:hover,.sideView .tableReturn:hover,.sideView .findPlayer:hover{color:#baff76}
+ .lv.matchView .action .btn{font-size:17px;height:50px;min-height:50px}
+}
+@media(max-width:375px){
+ .sideView .panelHero{gap:7px;padding:12px 9px}
+ .sideView .panelHero .emblem{width:46px;height:46px}
+ .sideView .heroCopy strong{font-size:19px}
+ .sideView .heroCopy>span:last-child,.squadSelectors select{font-size:13px}
+ .sideView .viewSwitch button{font-size:13px;padding:4px}
+ .teamLegend,.teamPlayer{grid-template-columns:minmax(0,1fr) 40px 33px 41px;padding-inline:6px}
+ .playerID img{width:30px;height:30px}
+ .teamPlayer .playerID{gap:5px}
+ .leagueBoard th{width:23px}
+ .leagueBoard th:first-child{width:26px}
+ .leagueBoard th:last-child{width:36px}
+ .leagueBoard .clubLink{gap:4px;font-size:13px}
+ .leagueBoard .clubLink img{width:23px;height:23px}
+}
+/* Trophy gallery */
+.cabinetView .cabHero{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;padding:18px 17px;border-radius:20px;min-height:144px;border:1px solid #85704a;background:radial-gradient(ellipse at 85% 13%,#9b682c80,transparent 58%),linear-gradient(120deg,#153443,#102332 48%,#261f20)}
+.cabHero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(110deg,#ffffff06 0 15px,transparent 15px 34px)}
+.cabHero .label{color:#ffda8b;font-size:13px;letter-spacing:1.6px}
+.cabHero h2{margin:5px 0 14px;font-size:32px;letter-spacing:-1px}
+.cabHero .cabNumbers{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:#d9e8ed}
+.cabNumbers b{color:#fff;font-size:17px;margin-left:2px}
+.cabSpot{position:relative;flex:none;width:110px;text-align:center;isolation:isolate;filter:drop-shadow(0 1px 10px #ffc96777)}
+.cabSpot:before{content:'';position:absolute;z-index:-1;inset:-40% -18% -3%;background:linear-gradient(180deg,#fff3b87c,#ffbd4214);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%)}
+.cabSpot:after{content:'';position:absolute;bottom:-3px;left:-4%;right:-4%;height:9px;border-radius:50%;background:#ffdfa4;box-shadow:0 5px 0 #c98932,0 11px 20px #0006;z-index:-1}
+.cabSpot .trophy{display:block;width:100%;height:107px;filter:drop-shadow(0 4px 5px #0005)}
+.waitingCup .cabSpot .trophy{filter:grayscale(1) brightness(.42)}
+.waitingCup .cabSpot{opacity:.68}
+.trophyGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch}
+.trophyGrid.count2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.trophyGrid.count1{grid-template-columns:1fr}
+.trophyTile{display:flex;align-items:center;flex-direction:column;text-align:center;min-width:0;padding:9px 5px 12px;border:1px solid #54493b;border-radius:15px;background:linear-gradient(160deg,#2c3032,#101f2a 75%);box-shadow:inset 0 1px #fff1}
+.trophyTile strong{font-size:14px;line-height:1.25}
+.trophyTile>span,.trophyTile details{font-size:13px;color:#d3dfe7;margin-top:6px;line-height:1.35}
+.trophyTile summary{list-style:none;color:var(--gold);cursor:pointer;min-height:44px;display:flex;align-items:center;gap:2px;justify-content:center}
+.trophyStand{position:relative;display:grid;place-items:center;isolation:isolate;width:100%;min-height:94px;margin-bottom:12px}
+.trophyStand:before{content:'';position:absolute;bottom:2px;width:90%;height:8px;z-index:-1;background:linear-gradient(90deg,#846436,#ffe1a0,#846436);border-radius:50%;box-shadow:0 4px 0 #795129}
+.trophyStand .trophy{width:80px;height:85px;max-width:90%;filter:drop-shadow(0 2px 9px #ffd26b40)}
+.trophyStand b{position:absolute;right:0;top:-3px;color:#382100;background:#ffda84;font-size:13px;font-weight:800;border-radius:12px;padding:3px 6px}
+.cabinetView .emptyAwards{display:flex;align-items:center;gap:13px;padding:17px 14px}
+.emptyAwards svg{color:var(--gold)}
+.emptyAwards p{color:var(--soft);font-size:14px;margin-top:5px}
+.cabinetView .awardProgress,.cabinetView .cabExtras{margin-top:11px}
+.awardProgress summary{cursor:pointer;list-style:none;padding:15px}
+.awardProgress summary span{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700}
+.awardProgress summary b{margin-left:auto;color:var(--green)}
+.awardProgress summary svg:first-child{color:var(--gold)}
+.careerUI .awardProgress .meter{margin-top:12px}
+.awardProgress>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 12px 12px}
+.awardProgress>div>div{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:3px;background:#0b1c29;color:var(--soft);border-radius:10px;padding:9px 7px}
+.awardProgress>div>.earned{background:#154338;color:#b9ffda}
+.cabinetView .seasonArchive>div:first-child,.yearRecord summary{display:flex;align-items:center;gap:9px;padding:0 14px}
+.cabinetView .seasonArchive>div:first-child{justify-content:space-between;color:var(--soft);font-size:14px;min-height:43px;padding-right:37px}
+.yearRecord{border-top:1px solid var(--rim)}
+.yearRecord summary{cursor:pointer;list-style:none;min-height:60px;font-size:15px}
+.yearRecord summary>span{font-size:13px;color:var(--soft)}
+.yearRecord summary>b{margin-left:auto;color:var(--gold);font-size:18px}
+.yearRecord>div{padding:0 12px 17px}
+.yearRecord p{color:var(--soft);margin-bottom:10px}
+.cabinetView .memStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:visible}
+.cabinetView .mem img{width:100%;object-fit:contain;aspect-ratio:5/7}
+.cabinetView .mem.cover img{aspect-ratio:3/4}
+.cabinetView .memStrip button{min-width:0}
+.cabinetView .memories{padding:13px}
+.cabinetView .memories h3{margin-bottom:6px}
+@media(max-width:375px){
+ .cabinetView .cabHero{padding:13px 10px;min-height:132px}
+ .cabSpot{width:86px}
+ .cabSpot .trophy{height:88px}
+ .cabHero .cabNumbers{gap:9px}
+ .trophyGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .yearRecord summary{gap:6px;padding-inline:9px}
+ .cabinetView .memStrip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:650px){
+ .careerUI.cabinetView{width:min(920px,95%)}
+ .cabinetView .cabHero{padding:20px 34px}
+ .cabHero h2{font-size:37px}
+ .cabSpot{width:130px;margin-right:24px}
+ .cabSpot .trophy{height:124px}
+ .cabinetView .trophyGrid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+ .trophyTile{padding:16px}
+ .trophyTile strong{font-size:16px}
+ .trophyStand{min-height:114px}
+ .trophyStand .trophy{width:98px;height:100px}
+ .trophyStand:before{max-width:157px}
+ .cabinetView .memStrip{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:16px}
+ .awardProgress>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .awardProgress>div>div{font-size:15px;padding:10px 12px}
+ .cabinetView .album,.cabinetView .statue{max-width:500px;margin-inline:auto}
+}
+
 </style></head><body><div id="app"></div>
 <script>
 // Składy: prawdziwi zawodnicy (Wikipedia, jesień 2026). Format 'Imię Nazwisko|poz' (G/D/M/F). Oceny w grze są orientacyjne.
@@ -5200,7 +5850,7 @@ function home(){
   ${UI.dl===n?`<div class=saveCheck>Usunąć zapis ${n}?<button data-a=del data-n=0>Anuluj</button><button data-a=del2 data-n=${n}>Tak, usuń</button></div>`:`<button data-a=del data-n=${n} aria-label="Usuń zapis ${n}">Usuń</button>`}`:
   `<button data-a=new data-n=${n}>+ Nowa kariera</button>`}</div>`).join('');
  const room=roomCard(),invite=UI.join||UI.room;
- return `<div class=kickoff>
+ return `<div class=musicRow>Menu główne${musicButton()}</div><div class=kickoff>
  ${invite?room:''}
  <section class="seasonLead ${live?'resume':''}"><header class=hero>
  <h1>Kariera<br><em>Piłkarza</em></h1>
@@ -5803,29 +6453,269 @@ function retireControl(){
  <p class=mut>Zobaczysz podsumowanie i mecz pożegnalny. Nie da się tego cofnąć.</p>
  <div class=row><button class="btn s" data-a=stay>Gram dalej</button><button class="btn s quitYes" data-a=retire>Tak, kończę</button></div></div>`;
 }
-function hub(){const C=clubOf(),L=LGBY[C.lg],P=G.p;const rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
- return `${waitBanner()}${card()}${hairButton()}${myFest()?'':'<button class="btn s" data-a=fest>Ułóż swoją cieszynkę</button>'}${G.wcode&&(G.wager&&!G.wager.hair||moneyInvites().length)?`<button class="btn s" data-a=wOpen>🎲 ${G.wager?'Zakład z '+esc(G.wager.name):'Zaproszenie do zakładu'} · Kasyno</button>`:''}${friendCards()}${originCard()}${danceBanner()}<div class=card><h3>Sezon ${sy(G.year)}</h3><p><b>${C.name}</b> · ${L.n} · siła klubu ${rank}. w lidze</p>${stayLine()}${moveLine()}${groundName(C.name)}<p class=mut>Kolejek: ${2*(L.sz-1)}${L.t>=8?' · puchary europejskie możliwe':''}</p>
- ${traitBadges(P)}${profileExtras()}${recordLine([])}${curseLine()}${pathCard()}${sigCard()}${secretCard()}${planCard()}${scoutReport(selectedScout(G),[])}${primeCard(G.primeGoal)}<button class=btn data-a=play ${needsVeteran()?'disabled':''}>${preseasonChoice()||(mpWait()?'⏳ Czekasz na '+esc(mpWait().name.replace(/ 👤$/,''))+' · '+cd(mpWait().end)+' s':'▶ Zagraj sezon')}</button><button class="btn s" data-a=cmp>⚖️ Porównaj z graczami</button>${UI.cmp?cmpCard():''}<button class="btn wallet" data-a=shop><span>Sklep i kasyno</span><strong>${walletE(P.money)} ›</strong></button>${retireControl()}</div>${albumRow()}${stats()}`;}
+const careerIcons={
+ sliders:'M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+ next:'M9 5l7 7-7 7', arrow:'M4 12h16m-7-7 7 7-7 7',down:'M5 9l7 7 7-7',
+ play:'M6 4l13 8-13 8Z',skip:'M4 5l10 7L4 19zm14 0v14',
+ bag:'M4 7h16l1 14H3L4 7zm5 2V6a3 3 0 0 1 6 0v3',
+ book:'M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-2 15h15M9 3v15m4-11h3',
+ dance:'M12 3a2 2 0 1 0 .01 0M3 5l5 5h8l5-5M9 10v5l-3 6m9-11v5l3 6m-9-6h6',
+ compare:'M3 7h17l-4-4M21 17H4l4 4',goal:'M20 11a8.5 8.5 0 1 1-7-7M15 12a3.5 3.5 0 1 1-3-3m0 3 9-9m-4 4h4m-4 0V3',
+ cup:'M6 3h12v5c0 11-12 11-12 0zm0 2H2c0 5 1 7 6 7m10-7h4c0 5-1 7-6 7m-4 4v5m-5 0h10',
+ up:'M3 17l6-6 4 4 8-10m-7 0h7v7',
+ duel:'M3 3l4 1 12 16m-4-2 4-4m-9-2L3 5zM21 3l-4 1-3 4m7-5v3l-5 5M5 20l5-6m-6 0 5 5',
+ star:'M12 2l3 6.5 7 .9-5.3 5 1.4 7-6.1-3.5-6.1 3.5 1.4-7-5.3-5 7-.9Z',
+ check:'M4 12l5 5L20 6', career:'M4 20v-6h3v6zm7 0V9h3v11zm7 0V4h3v16z',
+ user:'M12 3a4 4 0 1 0 .01 0M4 21a8 7 0 0 1 16 0z',
+ wallet:'M20 8V5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V9H5L3 7m18 6h-5a2 2 0 1 0 0 4h5z',
+ clock:'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',
+ file:'M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h4',
+ ball:'M12 2a10 10 0 1 0 .01 0M12 8l4 3-1.6 4.5H9.6L8 11zM12 8V3M8 11 3 9m18 0-5 2m-6 5-3 4m7-4 3 4'
+};
+const ic=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${k==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${careerIcons[k]}"/></svg>`;
+const careerCrest=(c,s)=>`<img class="emblem" width="${s}" height="${s}" src="${crestImage(c)}" alt="">`;
+const careerFigures=items=>`<div class="figures">${items.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`;
+const careerMeter=(v,all)=>`<div class="meter"><div style="width:${Math.min(100,v/Math.max(1,all)*100)}%"></div></div>`;
+const line=(k,title,val,cl='')=>`<button class="lineitem">${ic(k)}<strong>${title}</strong><b class="${cl}">${val}</b>${ic('down',16)}</button>`;
+// Shared career panels. Keep actions and saved preferences in the existing game handlers.
+function musicButton(compact=false){
+ const on=musicOn(),text=on?'Wycisz muzykę':'Włącz muzykę';
+ return `<button class="soundQuick" data-a=musicQuick type=button aria-label="Muzyka w tle" title="${text}" aria-pressed="${on}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="volumeWave" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="volumeX" d="M16 9l6 6m0-6-6 6"/></svg>${compact?'':text}</button>`;
+}
+function toggleMusic(){
+ writePref('-muzyka',musicOn()?0:1);
+ musicOn()?startMusic():stopMusic();
+ const btn=app.querySelector('[data-a=musicQuick]');
+ if(btn){
+  const compact=!!btn.closest('.identity');
+  btn.outerHTML=musicButton(compact);
+  app.querySelector('[data-a=musicQuick]')?.focus({preventScroll:true});
+ }
+}
+function careerFold(icon,title,value,content,color='',extra=''){
+ return `<details class="fold ${extra}"><summary class="lineitem">${ic(icon)}<strong>${title}</strong><b class="${color}">${value}</b>${ic('down',16)}</summary><div class="foldBody">${content}</div></details>`;
+}
+function careerGoal(matches){
+ const plan=seasonPlan(G);
+ if(!plan)return '';
+ if(G.p.age>=33)return matches?'':planCard();
+ const [chosen,label]=chosenPlan(G,plan),goal=SEASON_GOALS[chosen],value=planProgress(chosen,matches||[]);
+ const progress=`<strong>${value} / ${goal.target}</strong>`,prize=`<div class="goalPrize">${ic('cup',17)} ${value>=goal.target?'Cel osiągnięty':'Nagroda'} <b>${goal.prize}</b></div>`;
+ if(matches)return `<details class="pane formgoal"><summary><div class="hflex">${ic('goal')}<strong>Cel ${label.toLowerCase()}</strong>${progress}${ic('down',17)}</div>${careerMeter(value,goal.target)}<div class=sub>${goal.text}</div></summary>${prize}</details>`;
+ return `<div class="goalhead">${ic('goal')} ${plan.stage.replace(/^🎯\s*/, '')}</div>
+ <div class="switches">${plan.options.map(([id,text])=>`<button data-a=plan data-k="${id}" class="${chosen===id?'chosen':''}" aria-pressed="${chosen===id}">${text}</button>`).join('')}</div>
+ <div class="objective"><div>${goal.text}</div>${progress}</div>${careerMeter(value,goal.target)}${prize}`;
+}
+function hub(){
+ const C=clubOf(),L=LGBY[C.lg],P=G.p,rank=G.clubs.filter(c=>c.lg===L.id).sort((a,b)=>b.s0-a.s0).findIndex(c=>c.id===C.id)+1;
+ const role=promisedRole(G,C.id,P.age,roleOf(P,C)),wait=preseasonChoice()?null:mpWait();
+ const extra=`${hairButton()}${G.wcode&&(G.wager&&!G.wager.hair||moneyInvites().length)?`<button class="btn s" data-a=wOpen>🎲 ${G.wager?'Zakład z '+esc(G.wager.name):'Zaproszenie do zakładu'} · Kasyno</button>`:''}${originCard()}${danceBanner()}${moveLine()}${recordLine([])}${curseLine()}${pathCard()}${sigCard()}${secretCard()}${scoutReport(selectedScout(G),[])}${primeCard(G.primeGoal)}`;
+ const links=[['bag','Sklep i kasyno','shop'],['book','Album zadań','tasksopen'],...myFest()?[]:[['dance','Cieszynka','fest']],['compare','Porównaj','cmp']];
+ return `${waitBanner()}<section class="careerUI hubView"><div class="layout">
+ <section class="profile pane"><div class="identity"><div class="portrait">${photoTag(person(P.name,{you:true}),'face')}<b aria-label="Ocena ${P.ovr}">${P.ovr}</b></div>
+ <div class="bio"><div class="label">${POS[P.pos].n} · ${P.age} ${P.age>20&&[2,3,4].includes(P.age%10)?'lata':'lat'}</div><div class="big">${esc(withNick(P.name,P.nick))}</div><div class="clubname">${careerCrest(C.name,25)}${esc(C.name)} <span>· nr ${shirtNumber(P)}</span> · ${esc(role)}</div></div>
+ ${gearButton()}${musicButton(true)}</div>
+ ${careerFigures([[fmtV(valOf(P)),'Wartość'],[fmtE(P.money),'Na koncie'],[(P.fans||0).toLocaleString('pl-PL'),'Fanów']])}</section>
+ <section class="prepare pane"><details><summary class="yearrow"><div><div class="big">Sezon ${sy(G.year)}</div><div class="sub">${L.n} · ${2*(L.sz-1)} kolejek · siła klubu ${rank}. w lidze</div></div>${ic('down',18)}</summary>
+ <div class="foldBody">${flag(L.c)} ${esc(C.name)}${stayLine()}${groundName(C.name)}${L.t>=8?'<p>Puchary europejskie możliwe</p>':''}</div></details>
+ ${careerGoal()}</section>
+ <div class="rivalSlot">${friendCards()}</div>
+ <div class="shortcuts">${links.map(([k,t,a])=>`<button data-a=${a}>${ic(k)}${t}</button>`).join('')}</div>
+ <div class="career pane">${careerFold('career','Moja kariera','Mecze · '+P.cs.m,traitBadges(P)+profileExtras()+stats()+albumRow())}</div>
+ </div>${extra?`<div class=careerExtras>${extra}</div>`:''}
+ ${UI.cmp?`<div class=careerCompare>${cmpCard()}</div>`:''}
+ ${UI.quit?retireControl():`<template id="retireChoice">${retireControl()}</template>`}
+ <div class="action"><button class="btn" data-a=play ${needsVeteran()?'disabled':''}>${preseasonChoice()||(wait?'⏳ Czekasz na '+esc(wait.name.replace(/ 👤$/,''))+' · '+cd(wait.end)+' s':ic('play',18)+'Zagraj sezon')}</button></div></section>`;
+}
+function resultRow(m,key,S){
+ const out=m.pen?(m.pen==='k+'?'Z':'P'):m.gf>m.ga?'Z':m.gf<m.ga?'P':'R';
+ const label={R:'Remis',P:'Porażka',Z:'Zwycięstwo'}[out],goal=m.g?`<b>${ic('ball',15)} ${m.g===1?'Gol':'Gole · '+m.g}${m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′)':''}</b>`:'';
+ const extra=playReport(m)+mateGoals(m)+(m.min?sigNote(m):'');
+ const status=m.inj?'🩹 '+esc(S.inj?.name||'Kontuzja'):m.min?`${m.min} min ${goal}${m.a?' · Asysty '+m.a:''}${G.p.pos==='GK'?' · Obrony '+(m.saves||0)+(m.cs?' · Czyste konto':''):''}${m.style?' ⚡':''}`:'Nie grasz';
+ const tag=extra?'summary':'div',row=`<${tag} class="result ${out}"><span class="badge" aria-label="${label}">${out}</span><div class="resultcopy">
+ <div class="sub">${m.back==='ovation'?'👏 Szpaler dla Ciebie · ':m.whistles?'📢 Gwizdy trybun · ':''}${esc(m.label)}</div>
+ <div class="teams">${esc(m.hn||m.me)} <b>${m.gh??m.gf}:${m.ga2??m.ga}</b> ${esc(m.an||m.opp)}${m.pen?' (karne)':''}</div>
+ <div class="pitchtime">${status}</div></div><b class="grade ${m.g?'best':''}">${m.min?m.r.toFixed(1).replace('.',','):'–'}</b>${extra?ic('down',15):''}</${tag}>`;
+ return extra?`<details data-k=${key}>${row}<div class=foldBody>${extra}</div></details>`:`<article data-k=${key}>${row}</article>`;
+}
+function playScr(){
+ const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,played=ms.slice(0,i),vis=played.slice(-9).reverse();
+ let g=0,a=0,r=0,n=0,saves=0,cs=0;
+ for(const m of played){g+=m.g;a+=m.a;saves+=m.saves||0;cs+=Number(!!m.cs);if(m.min){r+=m.r;n++;}}
+ return `<section class="careerUI seasonView"><section class="pane formhead"><div class="hflex">${careerCrest(C.name,48)}<div><div class="label">Sezon ${sy(S.year)}</div><div class="big">${esc(C.name)}</div></div><button data-a=cmp class="ghost">${ic('compare',18)} Porównaj</button></div>
+ ${careerMeter(i,ms.length)}${careerFigures([[i+'<span>/'+ms.length+'</span>','Mecze'],...ownNumbers(G.p.pos,{g,a,saves,cs}),[n?(r/n).toFixed(1).replace('.',','):'–','Śr. ocena']])}</section>
+ ${danceBanner(played)}${curseLine()}${recordLine(played)}${careerGoal(played)}${scoutReport(S.scout,played)}${primeCard(G.primeGoal,played)}${UI.cmp?`<div class=careerCompare>${cmpCard()}</div>`:''}
+ <div class="resultshead"><strong>Ostatnie mecze</strong><span>Twoja ocena</span></div>
+ <section class="pane scores">${vis.map((m,j)=>resultRow(m,i-j,S)).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</section>
+ <div class="action">${i<ms.length?`<button class=btn data-a=skip>${ic('skip')} Pomiń do końca sezonu</button>`:'<button class=btn data-a=sum>Podsumowanie sezonu →</button>'}</div></section>`;
+}
+
+// Keep a reference to the offer, never a sorted index. Two variants can belong to the same club.
+function offerOverview(pools,fav){
+ const priority=o=>4*!!o.saga+2*!!o.war+Number(!o.stay&&fav.includes(o.cid));
+ const sorted=G.offers.map((o,i)=>({o,i,rank:o.stay?-1:fav.indexOf(o.cid),record:beatsRecord(G,o)}))
+ .sort((a,b)=>priority(b.o)-priority(a.o)||Number(b.record)-Number(a.record));
+ if(!sorted.length)return '<p class=mut>Brak ofert</p>';
+ const active=sorted.find(v=>v.o===UI.offerFocus)||sorted[0];
+ const special=active.record||active.rank>=0,full=UI.offerFocus===active.o&&special;
+ const rows=sorted.map(({o,i,rank,record})=>{
+  const c=G.clubs[o.cid],rare=record||rank>=0,selected=active.o===o;
+  const type=o.extend?'Przedłużenie':o.stay?'Zostajesz':LGBY[c.lg].n;
+  const highlight=record?`Pobijesz rekord świata · ${mln(transferFee(G,o))}`:rank>=0?'Faworyt Ligi Mistrzów':'';
+  return `<button class="bid pane ${selected?'selected':''} ${rare?'rareOffer rare':''} ${rank>=0?'favOffer clStar':''} ${record?'worldStar':''}" data-a=offerView data-i=${i} aria-pressed="${selected}">
+  ${rare?`<img alt="" class="specialBg" src="${transferSky(record?'record':'fav',c.name)}">${!record?trophyArt('Liga Mistrzów'):''}<span class=rareHead>${highlight}</span>`:''}
+  <span class=bidInfo><span class=radio>${selected?ic('check',15):''}</span>${careerCrest(c.name,36)}
+  <span class=clubcopy><strong>${esc(c.name)}</strong><span>${type} · ${esc(o.role)}</span></span>
+  <span class=pay><b>${fmtE(o.sal)}</b><span>${o.yrs} ${o.yrs===1?'rok':'lata'}</span></span></span>
+  ${o.tip||G.assistantClub===c.id?`<span class=tipText>${assistantLabel()}</span>`:''}</button>`;
+ }).join('');
+ const {o,i,rank,record}=active,c=G.clubs[o.cid];
+ const list=`<div class="offhead"><div class=label>Sezon ${sy(G.year+1)}</div><div class=big>Okno transferowe</div></div>
+ ${G.offerNote?`<p class="card offerNote">${esc(G.offerNote)}</p>`:''}
+ ${!G.asstUsed&&G.offers.length>1?`<button class="advisor pane" data-a=asst>${ic('user')} Zapytaj asystenta <span>raz w karierze</span>${ic('next',16)}</button>`:''}
+ ${warCard()}<div class=tablehead><span>Klub i rola</span><span>Pensja za sezon</span></div><section class=bids>${rows}</section>`;
+ const heading=full?`<div class="specialHero"><img class=sceneSpecial alt="" src="${transferSky(record?'record':'fav',c.name)}">
+ <div class=topSpecial><button data-a=offerBack>${ic('arrow')} Wszystkie oferty</button><span>${sy(G.year+1)}</span></div>
+ <div class=specialArt>${record?'':`<div class=trophyPair>${trophyArt('Liga Mistrzów')}${careerCrest(c.name,92)}</div>`}</div>
+ <div class=specialIntro><div class=auraTitle>${record?'Możesz pobić rekord świata':'Faworyt Ligi Mistrzów'}</div>
+ ${record?`<div class=amountGold>${mln(transferFee(G,o))}</div><div class=specialCopy>Obecny rekord · ${mln(transferRecords(G,G.year+1).at(-1).fee)}</div>`:`<div class=specialName>${esc(c.name)}</div><div class=specialCopy>${favouriteStrength(rank)}</div>`}</div></div>`:list;
+ const focus=UI.offerFocus===o,firstStep=!focus&&(sorted.length>4||sorted.some(v=>v.record||v.rank>=0));
+ const call=firstStep?`<div class=action><button class=btn data-a=offerView data-i=${i}>Zobacz ofertę · ${esc(c.name)} →</button></div>`:'';
+ // Non-selected terms are inert, available to the renderer without mounting extra controls.
+ const details=sorted.map(v=>{
+  const html=offerCard(v.o,v.i,pools,fav);
+  return v===active&&!firstStep?html:`<template>${html}</template>`;
+ }).join('');
+ return `<section class="careerUI offersView ${full?'fullOffer':''}">${heading}${details}${call}</section>`;
+}
+function favouriteStrength(rank){
+ return ['Najsilniejszy klub','Drugi najsilniejszy klub','Trzeci najsilniejszy klub'][rank]+' w rozgrywkach';
+}
+function liveEvents(L){
+ let h=0,a=0;
+ return L.ev.slice(0,L.shown).map(e=>{
+  const denied=e.checked&&e.review==='denied';
+  if(!denied){if(e.side==='h')h++;else a++;}
+  const who=esc(e.who);
+  return `<div class="event ${e.side==='a'?'right':''} ${denied?'noGoal':''}">
+  <div class=scorer><strong>${denied?'<s>'+who+'</s>':who}</strong><div>${ic('ball',16)} ${h}:${a}</div>${e.as?`<small>Asysta · ${esc(e.as)}</small>`:''}${e.sig?`<small>✨ ${esc(sigLabel())}</small>`:''}${e.checked?`<small>VAR · gol ${denied?'anulowany':'uznany'}</small>`:''}</div>
+  <b>${e.min}′</b></div>`;
+ }).join('');
+}
+
+function matchSky(){
+ if(!window.innerWidth||!document.createElement)return '';
+ const W=Math.min(1920,innerWidth),H=innerWidth<850?343:365;
+ if(UI.sky?.w===W)return UI.sky.img;
+ const cv=document.createElement('canvas'),ctx=cv.getContext('2d');cv.width=W*2;cv.height=H*2;ctx.scale(2,2);
+ const rnd=seeded('trybuny');
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ [[0,'#06101c'],[.46,'#103a49'],[.79,'#196267'],[1,'#0c252c']].forEach(([p,c])=>sky.addColorStop(p,c));
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const path=(coords,col,stroke=false,width=1)=>{ctx.beginPath();coords.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(stroke){ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}};
+ const bowl=(x,y,n=43)=>y-n*Math.pow((x-W/2)/(W/2),2);
+ const layer=(y,n,c)=>{ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,y-n);ctx.quadraticCurveTo(W/2,y+n,W,y-n);ctx.lineTo(W,H);ctx.fillStyle=c;ctx.fill()};
+ layer(209,46,'#0a1c2a');layer(213,46,'#367077');layer(215,46,'#0a1e2c');
+ for(let i=0;i<Math.round(W*3.1);i++){
+  const x=rnd()*W,y=rnd()*51+215;
+  ctx.fillStyle=['#7bbfd4','#329eda','#c5fddf','#e3edf8','#fff3b1'][Math.floor(rnd()*5)];
+  ctx.globalAlpha=rnd()*.55+.08;ctx.fillRect(x,bowl(x,y,46-(y-215)*.55),rnd()*2+.4,rnd()*1.5+.7);
+ }
+ ctx.globalAlpha=1;
+ layer(238,32,'#39616b66');layer(240,32,'#08162244');layer(265,18,'#0f2231');layer(269,17,'#41b29885');layer(272,17,'#071a27');
+ for(const sign of [-1,1]){
+  const x=sign===-1?W*.065:W*.935,y=H*.21;
+  ctx.save();ctx.translate(x,y);ctx.rotate(sign*-.26);
+  ctx.strokeStyle='#7393ab50';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-sign*23,100);ctx.stroke();
+  const glow=ctx.createRadialGradient(0,0,4,0,0,117);glow.addColorStop(0,'#e1ffffc9');glow.addColorStop(.24,'#9bdeee42');glow.addColorStop(1,'#45e7da00');ctx.fillStyle=glow;ctx.fillRect(-120,-120,240,240);
+  ctx.fillStyle='#fcffffda';ctx.shadowColor='white';ctx.shadowBlur=8;
+  for(let i=-4;i<=4;i++)for(let j=-1;j<=1;j++)ctx.fillRect(i*5,j*5,3.8,3.5);
+  ctx.restore();
+  path([[x-22,y],[x+22,y],[x-sign*180,242],[x-sign*35,233]],'#cbffff09');
+ }
+ const turf=ctx.createLinearGradient(0,272,0,H);turf.addColorStop(0,'#176250');turf.addColorStop(1,'#081523');ctx.fillStyle=turf;ctx.fillRect(0,272,W,100);
+ for(let i=-10;i<10;i+=2){const z=W/16;path([[W/2+i*z,272],[W/2+(i+1)*z,272],[W/2+(i+1)*z*1.95,H],[W/2+i*z*1.95,H]],'#a1ffcf0a')}
+ path([[0,284],[W,284]],'#d9ffec60',true);path([[W/2,284],[W/2,H]],'#d9ffec60',true);ctx.beginPath();ctx.ellipse(W/2,306,Math.min(130,W*.18),15,0,0,Math.PI*2);ctx.strokeStyle='#d9ffec50';ctx.stroke();
+ const dim=ctx.createRadialGradient(W/2,135,13,W/2,135,Math.min(370,W*.48));dim.addColorStop(0,'#041120a8');dim.addColorStop(.55,'#03142570');dim.addColorStop(1,'#03142508');ctx.fillStyle=dim;ctx.fillRect(0,0,W,H);
+ const fade=ctx.createLinearGradient(0,230,0,H);fade.addColorStop(0,'#07142100');fade.addColorStop(1,'#071421');ctx.fillStyle=fade;ctx.fillRect(0,230,W,H);
+ const img=`<img alt="" class="stadium" src="${cv.toDataURL('image/webp',.94)}">`;
+ UI.sky={w:W,img};return img;
+};
+function transferSky(kind,club){
+ const fav=kind==='fav',H=412,W=390;
+ return memoryImage('transfer|'+kind+'|'+(fav?'':club),W,H,1.5,x=>{
+ const r=seeded('aura-'+kind);
+ const sky=x.createLinearGradient(0,0,0,H);
+ (fav?['#060e22','#142b69','#3056b2','#682f9a','#0d1738','#071420','#071420']:['#0b1325','#33204f','#a44754','#ffae54','#461e41','#101b2c','#071420']).forEach((col,i)=>sky.addColorStop(i/6,col));
+ x.fillStyle=sky;x.fillRect(0,0,W,H);
+ const glow=(a,b,d,col)=>{const g=x.createRadialGradient(a,b,0,a,b,d);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');x.fillStyle=g;x.fillRect(a-d,b-d,d*2,d*2)};
+ const line=(a,b,u,v,col,l=1)=>{x.beginPath();x.moveTo(a,b);x.lineTo(u,v);x.strokeStyle=col;x.lineWidth=l;x.stroke()};
+ const star=(a,b,d,col)=>{glow(a,b,d*2,col+'77');x.fillStyle=col;x.beginPath();for(let j=0;j<8;j++){const h=j%2?d*.18:d;x.lineTo(a+Math.cos(j*Math.PI/4)*h,b+Math.sin(j*Math.PI/4)*h*1.35)}x.fill()};
+ const beam=(a,b,u,v,radius,col)=>{const l=x.createLinearGradient(a,b,u,v);l.addColorStop(0,col);l.addColorStop(1,col.slice(0,7)+'00');x.fillStyle=l;x.beginPath();x.moveTo(a-4,b);x.lineTo(a+4,b);x.lineTo(u+radius,v);x.lineTo(u-radius,v);x.fill()};
+ const mid=210;
+ glow(195,mid-42,185,fav?'#8acefff0':'#ffb354e0');
+ for(let i=0;i<145;i++){
+   const a=r()*390,b=r()*mid;
+   if(i%20===0)star(a,b,1+r()*3,'#fff6ca');else{x.fillStyle='#fffbca99';x.fillRect(a,b,.5+r(),.5+r())}
+ }
+ if(fav){
+  x.save();x.translate(195,148);x.globalCompositeOperation='screen';
+  for(let i=0;i<65;i++){x.rotate(r()*2);x.fillStyle=i%2?'#92bcff13':'#ebf2ff0a';x.beginPath();x.moveTo(-2,0);x.lineTo(120+r()*120,-r()*22);x.lineTo(161,r()*5);x.fill()}
+  for(let i=0;i<3;i++){x.beginPath();x.ellipse(0,0,133+i*7,55+i*5,-.33,0,Math.PI*2);x.lineWidth=i===0?1.9:.7;x.strokeStyle=i===0?'#abccffbc':'#bdeeff65';x.stroke()}
+  x.restore();star(75,201,8,'#ffffff');star(311,93,7,'#fff4c3');
+ }else{
+  for(let i=0;i<47;i++){const a=r()*W,b=mid-45+r()*72,w=r()*69+15;x.fillStyle='#ffcf8930';x.fillRect(a,b,w,.4+r()*2)}
+  for(let i=0;i<28;i++){
+   const a=i*15-8,b=mid+10-r()*38,w=12+r()*16;x.fillStyle='#492b47';x.fillRect(a,b,w,90);if(i%3===0)line(a+6,b,a+6,b-11,'#492b47',2);
+   for(let j=0;j<10;j++){x.fillStyle='#ffcca794';x.fillRect(a+r()*w,b+r()*31,1.8,2)}
+  }
+ }
+ const crowdY=235;
+ const bowl=(a,b)=>b-39*((a-195)/195)**2;
+ for(let a=0;a<390;a++){x.fillStyle='#10192e';x.fillRect(a,bowl(a,crowdY),1.5,145);x.fillStyle=fav?'#68acfc':'#e7a761';x.fillRect(a,bowl(a,crowdY),1.5,2)}
+ for(let i=0;i<2350;i++){const a=r()*W,b=bowl(a,crowdY+5+r()*98);x.globalAlpha=.22+r()*.73;x.fillStyle=['#ffffff','#67bbf7','#ffcf81','#6792f4'][i%4];x.fillRect(a,b,.8+r()*2,1.1+r()*1.5);if(i%88===0)star(a,b,3,'#fffde1')}
+ x.globalAlpha=1;
+ for(const side of [1,-1]){
+   const a=195+side*179,b=crowdY-72;
+   beam(a,b,a-side*126,b+124,62,'#fffddb80'); glow(a,b,61,'#fffbe6ac');
+   x.save();x.translate(a,b);x.rotate(-side*.28);x.fillStyle='#fffef5';for(let i=-5;i<=5;i++)for(let j=0;j<3;j++)x.fillRect(i*4,j*4,3.2,3.2);x.restore();
+ }
+ if(!fav){
+  const a=174,b=137,s=.91;
+  beam(a-48,b+23,195,290,85,'#fff6cfc9');
+  x.save();x.translate(a,b);x.rotate(-.11);x.scale(s,s);drawHelicopter(x,.804,clubColors(club));glow(164,-34,10,'#fb3636fc');glow(-56,28,21,'#fffcdaad');x.restore();
+ }
+ for(let i=0;i<(66);i++){
+  const a=r()*390,b=54+r()*(205);
+  if(a>75&&a<315&&b<(255))continue;
+  x.save();x.translate(a,b);x.rotate(Math.PI*r());x.fillStyle=['#ffd05f','#fff3b1','#ffb549','#88cdff'][i%4];x.fillRect(-1,-3,1.5+r()*1.5,2+r()*6);x.restore()
+ }
+ const fade=x.createLinearGradient(0,193,0,354);fade.addColorStop(0,'#07142000');fade.addColorStop(.4,'#071420d6');fade.addColorStop(1,'#071420');x.fillStyle=fade;x.fillRect(0,193,W,H);
+ },'image/webp');
+};
+
 function playReport(m){
  const plays=m.plays||m.stops;
  if(!plays?.length)return '';
  const labels={GK:'🧤 Parada',DEF:'🛡️ Blok',ATT:'⚽ Wykończenie',MID:'🎯 Kluczowe podanie'};
  return '<div class=mut>'+plays.map(x=>labels[x.pos]+' · '+esc(x.name)).join(' · ')+'</div>';
 }
-function playScr(){const S=G.S,C=clubOf(),ms=S.m,i=UI.play.i,vis=ms.slice(Math.max(0,i-9),i).reverse();let g=0,a=0,r=0,n=0,saves=0,cs=0;for(let k=0;k<i;k++){const m=ms[k];g+=m.g;a+=m.a;saves+=m.saves||0;cs+=Number(!!m.cs);if(m.min){r+=m.r;n++;}}
- return `<h2>Sezon ${sy(S.year)} · ${C.name}</h2><div class=pg><u style="width:${i/ms.length*100}%"></u></div><div class=grid><div><b>${i}/${ms.length}</b><small>mecze</small></div>${matchNumbers({g,a,saves,cs})}<div><b>${n?(r/n).toFixed(1):'–'}</b><small>ocena</small></div></div>
- ${danceBanner(ms.slice(0,i))}${curseLine()}${recordLine(ms.slice(0,i))}${planMeter(ms.slice(0,i))}${scoutReport(S.scout,ms.slice(0,i))}${primeCard(G.primeGoal,ms.slice(0,i))}${UI.cmp?cmpCard():''}<button class="btn s sm" data-a=cmp>⚖️ Porównaj</button><div class="card feed">${vis.map((m,j)=>`<div data-k=${i-j} class="${m.g?'g':''}"><small>${m.back==='ovation'?'👏 Szpaler dla Ciebie · ':m.whistles?'📢 Gwizdy trybun · ':''}${m.label}</small><br>${m.hn||m.me} <b>${m.gh??m.gf}–${m.ga2??m.ga}</b> ${m.an||m.opp}${m.pen?` (k.${m.pen==='k+'?'wygr.':'przegr.'})`:''}<br>${playReport(m)}${mateGoals(m)}${m.inj?'🩹 '+(S.inj?.name||'kontuzja'):m.min?`${m.min}' · ${m.g?'⚽'.repeat(m.g)+(m.goalMinutes?.length?' ('+m.goalMinutes.join('′, ')+'′) ':''):''}${m.a?'🅰️'.repeat(m.a):''} ${G.p.pos==='GK'?'🧤 '+(m.saves||0)+(m.cs?' · czyste konto':'')+' · ':''}ocena ${m.r.toFixed(1)}${m.style?' ⚡':''}${sigNote(m)}`:'<small>nie grasz</small>'}</div>`).join('')||'<p class=mut>Gwizdek rozpoczyna sezon…</p>'}</div>
- ${i<ms.length?`<button class=btn data-a=skip>⏭ Pomiń do końca sezonu</button>`:`<button class=btn data-a=sum>Podsumowanie sezonu →</button>`}`;}
+
 function sumScr(){const s=G.sum,st=s.st;
  const announced=!s.ballon.pending&&!s.ballon.deferred&&!RV.on;
  const awards=[...s.tro,...s.aw].filter(t=>announced||!(t.gold||/^Złota Piłka — miejsce/.test(t.t)));
  const news=(s.news||[]).filter(n=>announced||!n.startsWith('Złota Piłka trafia do '));
  const earnings=[['Pensja',s.sal0],['Gole i asysty',s.prem],['Reklamy',s.img],['Kontrakt życia',s.deal],['Wyzwanie',s.prime?.bonus],['Cel drużynowy',s.planBonus]];
- return `<section class=seasonRecap>
- <header class=seasonHero><small>SEZON ${sy(s.y)} · PODSUMOWANIE</small>
- <div class=seasonClub><div><h2>${esc(s.club)}</h2><p>${esc(s.lg)}</p></div><b>${s.pos}. <small>/ ${s.sz}</small></b></div>
- <div class=seasonTotals><div><small>OVR</small><b>${s.ovr0} → ${s.ovr1}</b></div><div><small>Do rozdania</small><b>${s.pts.tot} pkt</b></div><div><small>Zarobki</small><b>${fmtE(s.sal||0)}</b></div></div></header>
- ${danceResult(s.dance)}${upgradeCard(s)}
+ const ballot=announced?ballonResults(s.ballon):'';
+ const last=G.hist.length-1,showPics=announced&&last>=0&&G.hist[last].m;
+ const thumb=showPics?`<span class=thumbs><img src="${cardImage(seasonCard(last))}" alt=""><img src="${coverImage(seasonCover(last))}" alt=""></span>`:ic('book');
+ return `<section class="careerUI summaryView seasonRecap">
+ ${s.ballon.pending?ballonCard():''}
+ <section class="pane seasonPodium"><div class="label">Podsumowanie sezonu ${sy(s.y)}</div><div class="hflex">${careerCrest(s.club,55)}<div><div class="big">${esc(s.club)}</div><div class="sub">${esc(s.lg)} · ${s.row.pts} pkt</div></div><div class="place">${s.pos}.<span> / ${s.sz}</span></div></div>
+ <div aria-label="Twoje liczby">${careerFigures([[st.m,'Mecze'],...ownNumbers(G.p.pos,st),[s.avg.toFixed(2).replace('.',','),'Śr. ocena']])}</div>
+ ${s.promo?'<strong class=pl>Awans ↑</strong>':s.rel?'<strong class=mi>Spadek ↓</strong>':''}
+ ${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</section>
+  ${danceResult(s.dance)}${upgradeCard(s)}
  ${s.statue?statueCard():''}
  ${s.origin?originCard():''}
  ${s.deal!=null?`<p class=card>💎 Kontrakt życia · ${st.m}/25 występów · ${s.avg.toFixed(2).replace('.',',')}/7,30 · ${s.deal?'+'+fmtE(s.deal):'bez premii'}</p>`:''}
@@ -5834,31 +6724,30 @@ function sumScr(){const s=G.sum,st=s.st;
  ${announced&&s.ballon.won?`<section class="card album"><h3>🌟 Złota Piłka jest Twoja</h3>${goldPhoto(G.goldShots?.find(x=>x.y===s.y)||{y:s.y,club:s.club},-1.5)}</section>`:''}
  ${s.triple?`<section class="card album"><h3>👑 Złota strona w albumie</h3>${triplePage(s.triple,1)}</section>`:''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
- ${s.ballon.pending?ballonCard():announced?ballonResults(s.ballon):''}
- <div class="card seasonNumbers"><h3>Twoje liczby</h3>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''}<div class=grid><div><b>${st.m}</b><small>mecze</small></div>${matchNumbers(st)}<div><b>${s.avg.toFixed(2)}</b><small>średnia ocena</small></div></div>${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</div>
- <details class="card recapFold"><summary>Zarobki <b>${fmtE(s.sal||0)}</b></summary>
- ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
- ${s.serviceCost?`<p>Usługi na ten sezon · opłacone wcześniej <b>${walletE(s.serviceCost)}</b></p>`:''}</details>
- <div class=card><h3>Liga</h3><p>Miejsce <b>${s.pos}.</b> z ${s.sz} · ${s.row.w}Z ${s.row.d}R ${s.row.l}P · ${s.row.pts} pkt${s.row.minus?` <span class=mi>(kara −${s.row.minus})</span>`:''}${s.promo?' · <span class=pl>AWANS ⬆</span>':''}${s.rel?' · <span class=mi>SPADEK ⬇</span>':''}</p><p class=mut>Cel zarządu: ${s.goalTxt} — ${s.goalOk?'✅ wykonany':'❌ niewykonany'}</p>${s.cup?`<p>${s.cup.name}: ${s.cup.won?'🥇 zwycięstwo!':s.cup.out?'odpadasz: '+s.cup.out:'odpadasz'}</p>`:''}${s.eu?`<p>${s.eu.name}: ${s.eu.won?'⭐ zwycięstwo!':s.eu.out?'odpadasz: '+s.eu.out:'udział'}</p>`:''}${s.ntt&&s.nt?ntCard(s.ntt,s.nt):''}${false?`<p>🌍 ${s.nt.name}: ${s.nt.stage}</p>`:s.called?`<p>${flag("PL")} Kadra: ${s.caps} meczów</p>`:''}</div>
- ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''}
- ${s.fans!=null?`<p class=mut>📣 ${fame(G.p)} · ${s.fans>=0?'+':''}${s.fans.toLocaleString('pl-PL')} fanów w sezonie</p>`:''}
- ${scoutReport(s.scout)}
- ${s.prime?primeCard(s.prime.id,null,s.prime):''}
- ${momentCard(s)}${s.kid?kidCard(s.kid):''}
- ${s.plan?`<div class=card><h3>${esc(s.plan.stage)} · ${esc(s.plan.label)}</h3><p>${esc(s.plan.message)}</p></div>`:''}
-
- ${sigResult(s.sig)}
+ <section class="pane progressrows">
+ ${careerFold('up','Ocena zawodnika',s.ovr0+' → '+s.ovr1,`<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''} ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''} ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}`,s.ovr1>=s.ovr0?'green':'mi')}
+ ${careerFold('star','Punkty do rozdania',s.pts.tot+' pkt',`${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" >${v>0?'+':''}${v}</b></p>`).join('')}${s.clinicSaved?`<p class=pl>Prywatna klinika ochroniła ${s.clinicSaved} pkt umiejętności przed spadkiem.</p>`:''}`,'green')}
+ ${careerFold('wallet','Zarobki',fmtE(s.sal||0),` ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
+ ${s.serviceCost?`<p>Usługi na ten sezon · opłacone wcześniej <b>${walletE(s.serviceCost)}</b></p>`:''}`,'gold')}
+ </section>
+ ${s.plan?`<div class="pane planResult ${s.plan.won?'achieved':''}"><strong>${s.plan.won?'✓ ':''}${esc(s.plan.stage)} · ${esc(s.plan.label)}</strong><p>${esc(s.plan.message)}</p></div>`:''}
+  ${scoutReport(s.scout)}
+ ${s.prime?primeCard(s.prime.id,null,s.prime):''} ${sigResult(s.sig)}
  ${raceCard(s.race,s.y)}
  ${awards.length?`<div class=card><h3>Trofea i nagrody</h3>${awards.map(t=>`<span class="bd award">${trophyArt(t.t,t.i)}${t.t}</span>`).join('')}</div>`:''}
-
- ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}
- ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.pos==='GK'?'Obrony: '+s.rival.saves:s.rival.g+' goli w karierze'}</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}
- ${ownSeason(s.own)}${homeCard(s.home)}${announced?seasonMemories():''}
- ${sportPaper()}
+ <section class="pane otherrows">
+ ${careerFold('cup','Liga, puchary i kadra','',` <div class=card><h3>Liga</h3><p>Miejsce <b>${s.pos}.</b> z ${s.sz} · ${s.row.w}Z ${s.row.d}R ${s.row.l}P · ${s.row.pts} pkt${s.row.minus?` <span class=mi>(kara −${s.row.minus})</span>`:''}${s.promo?' · <span class=pl>AWANS ⬆</span>':''}${s.rel?' · <span class=mi>SPADEK ⬇</span>':''}</p><p class=mut>Cel zarządu: ${s.goalTxt} — ${s.goalOk?'✅ wykonany':'❌ niewykonany'}</p>${s.cup?`<p>${s.cup.name}: ${s.cup.won?'🥇 zwycięstwo!':s.cup.out?'odpadasz: '+s.cup.out:'odpadasz'}</p>`:''}${s.eu?`<p>${s.eu.name}: ${s.eu.won?'⭐ zwycięstwo!':s.eu.out?'odpadasz: '+s.eu.out:'udział'}</p>`:''}${s.ntt&&s.nt?ntCard(s.ntt,s.nt):''}${false?`<p>🌍 ${s.nt.name}: ${s.nt.stage}</p>`:s.called?`<p>${flag("PL")} Kadra: ${s.caps} meczów</p>`:''}</div>`)}
+ ${s.rival?careerFold('duel','Pojedynek z rywalem',s.rival.friend?s.rival.sm+':'+s.rival.so:s.rival.w+':'+s.rival.l,` ${s.rival&&s.rival.friend?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p class=big2>👤 ${esc(s.rival.name)}</p><p>${esc(s.rival.club)} · ocena <b>${s.rival.ovr}</b> · ${s.rival.pos==='GK'?'Obrony: '+s.rival.saves:s.rival.g+' goli w karierze'}</p><p class=rvres>${s.rival.beat?'✅ Prowadzisz w karierze':'❌ Kumpel prowadzi w karierze'} · punkty ${s.rival.sm} : ${s.rival.so}</p></div>`:s.rival?`<div class="card rv"><h3>⚔️ Pojedynek z rywalem</h3><p><b>${esc(s.rival.name)}</b> · ${esc(s.rival.club)} (${esc(s.rival.lg)})</p><p>${s.rival.g} goli · ${s.rival.a} asyst · ocena ${s.rival.ovr} <span class="${s.rival.d>=0?'pl':'mi'}">${s.rival.d>=0?'+':''}${s.rival.d}</span>${s.rival.won?' · 🏆 mistrz ligi':''}</p><p class=rvres>${s.rival.beat?'✅ Ten sezon dla Ciebie':'❌ Ten sezon dla rywala'} · bilans ${s.rival.w}:${s.rival.l}</p>${s.rival.moved?`<p class=mut>Transfer rywala → ${esc(s.rival.nclub)}</p>`:''}</div>`:''}`,s.rival.beat?'green':'mi'):''}
+ ${ballot?careerFold('ball','Złota Piłka',s.ballon.mine?s.ballon.rank+'. miejsce':'',ballot,'gold'):''}
+ </section>
+ ${ownSeason(s.own)}${homeCard(s.home)}
+ <details class="pane souvenirs"><summary class=mementos>${thumb}<div><strong>Pamiątki i wydarzenia</strong><div class=sub>${showPics?'Karta, gazeta i wieści ze świata':'Gazeta i wieści ze świata'}</div></div>${ic('down',17)}</summary>
+ ${announced?seasonMemories():''}
+  ${s.fans!=null?`<p class=mut>📣 ${fame(G.p)} · ${s.fans>=0?'+':''}${s.fans.toLocaleString('pl-PL')} fanów w sezonie</p>`:''} ${momentCard(s)}${s.kid?kidCard(s.kid):''} ${sportPaper()}
  ${news.length?`<div class=card><h3>Wieści ze świata</h3>${news.map(n=>`<p>„${n}”</p>`).join('')}</div>`:''}
  ${s.hl.length?`<div class=card><h3>Najważniejsze momenty</h3>${s.hl.map(h=>`<p>${h}</p>`).join('')}</div>`:''}
- <details class="card recapFold"><summary>Punkty do rozdania <b>${s.pts.tot} pkt</b></summary>${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" >${v>0?'+':''}${v}</b></p>`).join('')}${s.clinicSaved?`<p class=pl>Prywatna klinika ochroniła ${s.clinicSaved} pkt umiejętności przed spadkiem.</p>`:''}<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p></details>
- ${UI.bw||RV.on?'<p class="mut galaHint">Po ogłoszeniu wyników możesz przejść dalej.</p>':`<button class=btn data-a=toev>${s.dance?'Zejdź ze sceny':'Dalej →'}</button>`}</section>`;}
+ </details>
+  ${UI.bw||RV.on?'<p class="mut galaHint">Po ogłoszeniu wyników możesz przejść dalej.</p>':`<div class=action><button class=btn data-a=toev>${s.dance?'Zejdź ze sceny':'Dalej →'}</button></div>`}</section>`;}
 function primeCard(id,matches,result){
  const e=PRIME[id];if(!e)return '';
  if(result?.cancelled)return '<div class=primeCard><b>'+e.title+'</b><p>'+esc(result.cancelled)+'</p></div>';
@@ -5934,9 +6823,24 @@ function keepLine(o){
 function offerCard(o,i,pools,fav=[]){
  const c=G.clubs[o.cid],L=LGBY[c.lg],raised=!(o.match&&o.sal>o.match.was)&&(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
  const last=o.ct&&o.yrs===1,rank=o.stay?-1:fav.indexOf(o.cid);
- return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${keepLine(o)}${o.cid===G.cid?stayOffer(o):''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
- ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
- <div class=offerBtns><button class=btn data-a=pickoff data-i=${i}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'}</button>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div></div>`;
+ const record=beatsRecord(G,o),stay=o.cid===G.cid;
+ const highlight=o.mega||o.fortune||o.lastCL||o.match||o.roots||c.lg==='sa'||o.own||comesHome(G,o.cid);
+ const notes=`${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${keepLine(o)}`;
+ return `<div class="pane offerTerms ${o.war||o.saga?'warOffer':''}">
+ <div class=dealHeading>${careerCrest(c.name,45)}<div><strong>${esc(c.name)}</strong><span>${L.n} · ${esc(o.role)}</span></div>
+ ${rank>=0&&record?`<div class=tinyCup>${trophyArt('Liga Mistrzów')}<div>Faworyt<br>Ligi Mistrzów</div></div>`:''}</div>
+ <div class=dealTerms><strong>${offerTitle(o)}</strong><b>${fmtE(o.sal)} / sezon${raised}</b></div>
+ <div class=kv>${transferEurope(pools,c.id)}${transferPlace(c,G.year)}${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>
+ ${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ ${highlight?notes:''}
+ ${stay&&stayYears(G)>0?`<p class=loyalty>Za wierność · ${[stayBonus(G,o)?'+'+walletE(stayBonus(G,o)):'',...stayGains(stayYears(G)+1)].filter(Boolean).join(' · ')}</p>`:''}
+ <details><summary class=moreDeal>Szczegóły kontraktu ${ic('down',16)}</summary>
+ ${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}
+ ${highlight?'':notes}
+ ${stay?stayOffer(o):''}${o.stay?'':lgMove(o.cid)}
+ <p class=mut>Wyższa liga to wyższe zarobki i trudniejsza rywalizacja. W niższej lidze łatwiej o grę.</p></details>
+  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
+ <div class=action><button class=btn data-a=pickoff data-i=${i} ${UI.neg===i?'disabled':''}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'} · ${esc(c.name)}</button></div>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div>`;
 }
 function warCard(){
  const w=G.war;if(!w)return '';
@@ -5946,8 +6850,7 @@ function offScr(){
  const ow=offWait();if(ow)return ow;
  if(sagaOpen(G))return sagaScr();
  const auction=auctionScr();if(auction)return auction;
- const pools=euroPools(G),fav=clFavourites(pools),first=o=>!!o.saga*4+!!o.war*2+(!o.stay&&fav.includes(o.cid));
- return `<h2>🔄 Okno transferowe</h2><div class=card><p class=lead>Sezon ${sy(G.year+1)}: zostań albo wybierz nowy klub.</p><p class=mut>⬆ = wyższa liga (trudniej, więcej kasy) · ⬇ = niższa liga (łatwiej o grę)</p></div>${G.offerNote?`<p class="card offerNote">${esc(G.offerNote)}</p>`:''}${!G.asstUsed&&G.offers.length>1?`<button class="btn s" data-a=asst>🧑‍💼 Zapytaj asystenta (raz w karierze)</button>`:''}${warCard()}${G.offers.map((o,i)=>[o,i]).sort(([p],[q])=>first(q)-first(p)).map(([o,i])=>offerCard(o,i,pools,fav)).join('')}`;
+ const pools=euroPools(G);return offerOverview(pools,clFavourites(pools));
 }
 function farewellCard(){
  const m=G.farewell;if(!m)return '';
@@ -6061,17 +6964,128 @@ function tbCfg(){const t=UI.tb;return `<h2>⏩ Tryb turbo</h2><div class=card><p
  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type=checkbox style="width:22px" ${t.stop?'checked':''} data-a=tbstop> Zatrzymaj, gdy wygram Złotą Piłkę lub mistrzostwo świata</label></div>
  <button class="btn g" data-a=tbgo>⏩ Start</button><button class="btn s" data-a=back>Wróć</button>`;}
 function tbRes(){const r=UI.tbr;return `<h2>⏩ Wynik turbo</h2><p class=mut>${r.note}</p><div class=card><table><tr><th>Sezon</th><th>Klub</th><th>M</th>${ownNumbers(G.p.pos,{}).slice(0,2).map(x=>`<th>${x[2]}</th>`).join('')}<th>OVR</th></tr>${r.rows.map(x=>`<tr><td>${x.y}</td><td>${x.club}${x.t?' '+x.t:''}</td><td>${x.m}</td>${ownNumbers(G.p.pos,x).slice(0,2).map(n=>`<td>${n[0]}</td>`).join('')}<td>${x.o}</td></tr>`).join('')}</table></div>${r.log.length?`<div class=card><h3>Wydarzenia</h3>${r.log.map(l=>`<p>${l}</p>`).join('')}</div>`:''}<button class=btn data-a=back>Dalej</button>`;}
-function tableScr(){const id=UI.sel.lg,L=LGBY[id],tab=G.tables[id],me=G.cid;const cl=G.clubs.filter(c=>c.lg===id);
- const rows=tab&&G.clubs[tab[0].id]&&cl.some(c=>c.id===tab[0].id)?tab:cl.sort((a,b)=>b.s0-a.s0).map(c=>({id:c.id,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
- const ground=name=>{const a=arenaOf(G,name);return a?`<small class=groundTag>🏟️ ${esc(arenaTitle(a.name))}</small>`:'';};
- return `<h2>Tabela</h2><select data-a=lgsel>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><div class=card><p class=mut>${tab?'Ostatni rozegrany sezon':'Sezon jeszcze nierozegrany — kolejność wg siły klubów'}</p><table><tr><th>#</th><th>Klub</th><th>Z</th><th>R</th><th>P</th><th>Pkt</th></tr>${rows.map((r,i)=>`<tr class="${r.id===me?'me':''} ${L.c==='PL'&&L.t<8&&i<2?'up':''} ${L.c==='PL'&&L.t>1&&i>=rows.length-2?'dn':''}"><td>${i+1}</td><td>${G.clubs[r.id].name}${ground(G.clubs[r.id].name)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.pts}${r.minus?`<small class=mi> −${r.minus}</small>`:''}</td></tr>`).join('')}</table></div>`;}
-function clubScr(){const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,b)=>b.s0-a.s0);let cid=UI.sel.club;if(cid==null||G.clubs[cid].lg!==id)cid=list[0].id;const c=G.clubs[cid],sq=squad(G,c);
- return `<h2>Kluby i kadry</h2><select data-a=lgsel2>${LG.map(l=>`<option value=${l.id} ${l.id===id?'selected':''}>${l.n}</option>`).join('')}</select><select data-a=clsel style="margin-top:8px">${list.map(x=>`<option value=${x.id} ${x.id===cid?'selected':''}>${x.name}</option>`).join('')}</select>
- <div class=card><h2>${c.name}</h2><p class=mut>${LGBY[c.lg].n} · siła ${Math.round(c.s0)}${c.id===G.cid?' · Twój klub':''}</p>${groundName(c.name)}<table><tr><th></th><th>Zawodnik</th><th>Poz</th><th>Wiek</th><th>OVR</th></tr>${sq.map(p=>`<tr class="${p.you?'me':''}"><td>${p.star?'⭐':p.ghost?'👤':p.rl?'●':''}</td><td>${p.name}</td><td>${p.pos}</td><td>${p.age}</td><td>${p.ovr}</td></tr>`).join('')}</table><p class=mut style="margin-top:6px">${c.rks?'● Skład RKS Autyści. Wiek i oceny przypisano na potrzeby gry.':'⭐ gwiazdy światowe, ● prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny orientacyjne; w niższych ligach kadry są generowane.'}</p></div>`;}
-const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🎽 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
-function cabScr(){return `<h2>🏆 Gablota</h2>${trophyShelf()}${memoryShelf()}${festCard()}${songCard()}${momentAlbum()}${ownStory()}${statueCard()}${arenaCard()}${capsuleCard()}${G.fees?.length?recordCard():''}${latestDecade()}${primeShelf()}${scoutShelf()}<div class=card><h3>Osiągnięcia</h3>${MIL.map(([t,f])=>`<span class=bd style="${f()?'':'opacity:.3;border-color:var(--ln);color:var(--mu)'}">${t}</span>`).join('')}</div>
+// The last table belongs to the season just played. A promoted club may already
+// be registered in a different league when the player opens its squad.
+function standingsLeague(){
+ return LG.find(l=>G.tables?.[l.id]?.some(row=>row.id===G.cid))?.id||clubOf().lg;
+}
+function leaguePicker(id,action){
+ return `<label class=leaguePicker>${flag(LGBY[id].c)}<select aria-label="Liga" data-a=${action}>${LG.map(l=>`<option value="${l.id}" ${l.id===id?'selected':''}>${esc(l.n)}</option>`).join('')}</select>${ic('down',17)}</label>`;
+}
+function viewSwitch(action,selected,options){
+ return `<div class=viewSwitch>${options.map(([k,label,full])=>`<button data-a="${action}" data-k="${k}" aria-pressed="${k===selected}" ${full?`aria-label="${esc(full)}" title="${esc(full)}"`:''}>${label}</button>`).join('')}</div>`;
+}
+function tableScr(){
+ const id=UI.sel.lg,tab=G.tables?.[id],played=!!tab?.length&&tab.every(r=>G.clubs[r.id]);
+ const rows=played?tab:G.clubs.filter(c=>c.lg===id).sort((a,b)=>b.s0-a.s0).map(c=>({id:c.id}));
+ const place=rows.findIndex(r=>r.id===G.cid),index=Math.max(0,place),row=rows[index];
+ const tier=PLS.indexOf(id),promote=played&&tier>=0&&tier<PLS.length-1,drop=played&&tier>0;
+ const year=played?(G.S?.year??G.hist?.at(-1)?.y??G.year):G.year;
+ const team=r=>G.clubs[r.id],tag=place>=0?'Twój klub':played?'Lider':'Najsilniejszy klub';
+ const goals=r=>r.gf!=null&&r.ga!=null?r.gf+':'+r.ga:'–';
+ const diff=r=>r.gf!=null&&r.ga!=null?(r.gf>r.ga?'+':'')+(r.gf-r.ga):'–';
+ const zone=i=>promote&&i<2?'zoneUp':drop&&i>=rows.length-2?'zoneDown':'';
+ const summary=row?`<button class="panelHero tableHero" data-a=jumpRow data-k="league-${row.id}" title="Pokaż w tabeli">
+  ${careerCrest(team(row).name,56)}
+  <span class=heroCopy><span class=label>${tag}</span><strong>${esc(team(row).name)}</strong>
+  <span>${played?`${index+1}. miejsce · Bramki ${goals(row)}`:'Przed pierwszą kolejką'}</span></span>
+  <span class=heroNumber>${played?row.pts:Math.round(team(row).s0)}<small>${played?'pkt':'Siła'}</small></span>${ic('down',16)}</button>`:'';
+ return `<section class="careerUI sideView leagueView"><div class=panelTop>
+ <header class=panelTitle><h2>Tabela</h2><span>${sy(year)}</span></header>
+ ${leaguePicker(id,'lgsel')}${summary}
+ <div class=zoneKey>${played?`${promote?'<span class=zoneUp>Awans</span>':''}${drop?'<span class=zoneDown>Spadek</span>':''}<span>Wybierz klub, żeby zobaczyć skład.</span>`:'Liga jeszcze nie grała. Kolejność według siły klubów.'}</div>
+ </div><div class="pane leagueBoard"><table><thead><tr><th scope=col>#</th><th scope=col>Klub</th>
+ ${played?'<th class=wideStat scope=col>M</th><th scope=col title="Zwycięstwa">Z</th><th scope=col title="Remisy">R</th><th scope=col title="Porażki">P</th><th class=wideStat scope=col>Bramki</th><th class=wideStat scope=col>+/−</th><th scope=col>Pkt</th>':'<th scope=col>Siła</th>'}</tr></thead>
+ <tbody>${rows.map((r,i)=>{
+  const c=team(r),ground=arenaOf(G,c.name);
+  return `<tr id="league-${r.id}" class="${zone(i)} ${r.id===G.cid?'me':''}"><td>${i+1}</td>
+   <td><button class=clubLink data-a=squadOpen data-i="${r.id}" aria-label="Skład · ${esc(c.name)}">${careerCrest(c.name,27)}<span>${esc(c.name)}${ground?`<small class=groundTag>🏟️ ${esc(arenaTitle(ground.name))}</small>`:''}</span></button></td>
+   ${played?`<td class=wideStat>${r.w+r.d+r.l}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td class=wideStat>${goals(r)}</td><td class=wideStat>${diff(r)}</td><td><b>${r.pts}</b>${r.minus?`<small class=mi title="Kara punktowa">−${r.minus}</small>`:''}</td>`:`<td><b>${Math.round(c.s0)}</b></td>`}</tr>`;
+ }).join('')}</tbody></table></div></section>`;
+}
+const squadPositions={GK:'BR',DEF:'OBR',MID:'POM',ATT:'NAP'};
+function clubScr(){
+ const id=UI.sel.lg,list=G.clubs.filter(c=>c.lg===id).sort((a,b)=>b.s0-a.s0);
+ const c=list.find(c=>c.id===UI.sel.club)||list[0],sq=squad(G,c);
+ const pos=UI.sel.position||'all',players=sq.filter(p=>pos==='all'||p.pos===pos);
+ const average=sq.length?(sq.reduce((s,p)=>s+p.age,0)/sq.length).toFixed(1).replace('.',','):'–';
+ const filters=[['all','Wszyscy'],...Object.entries(squadPositions).map(([k,label])=>[k,label,POS[k].n])];
+ const mine=c.id===G.cid;
+ return `<section class="careerUI sideView squadView"><div class=panelTop>
+ <header class=panelTitle><h2>Kluby</h2>${UI.sel.fromTable?`<button class=tableReturn data-a=leagueBack>${ic('arrow',17)} Wróć do tabeli</button>`:`<span>${sy(G.year)}</span>`}</header>
+ <div class=squadSelectors>${leaguePicker(id,'lgsel2')}<label class=clubPicker><select aria-label="Klub" data-a=clsel>${list.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${ic('down',17)}</label></div>
+ <div class=panelHero>${careerCrest(c.name,59)}<div class=heroCopy><span class=label>${mine?'Twój klub':esc(LGBY[id].n)}</span>
+ <strong>${esc(c.name)}</strong><span>Kadra · ${sq.length} <span aria-hidden=true>·</span> Śr. wieku · ${average}</span></div>
+ <div class=heroNumber>${Math.round(c.s0)}<small>Siła</small></div></div>${groundName(c.name)}
+ ${mine?`<button class=findPlayer data-a=jumpRow data-k=myPlayer>${ic('user',17)} Pokaż mnie w składzie ${ic('down',16)}</button>`:''}
+ </div><div class=squadBody>
+ ${viewSwitch('position',pos,filters)}
+ <section class="pane roster"><div class=teamLegend><span>Zawodnik</span><span>Poz.</span><span>Wiek</span><span>Ocena</span></div>
+ ${players.map(p=>{
+  const who=person(p.name,{you:!!p.you,pos:p.pos,club:c.name});
+  const mark=p.star?'<span title="Gwiazda światowa" class=gold>★</span>':p.ghost?'<span class=guestLabel>Gracz</span>':p.rl?'<span class=realDot>●</span>':'';
+  return `<div class="teamPlayer ${p.you?'mine':''}" ${p.you?'id=myPlayer':''}>
+   <div class=playerID>${photoTag(who,'face')}<span>${esc(p.name)} ${p.you?'<b>Ty</b>':mark}</span></div>
+   <span class="playerPos pos${p.pos}" title="${POS[p.pos]?.n||p.pos}">${squadPositions[p.pos]||esc(p.pos)}</span>
+   <span>${p.age}</span><b class=playerRating>${p.ovr}</b></div>`;
+ }).join('')||'<p class=emptyNote>Brak zawodników na tej pozycji.</p>'}
+ </section>
+ <p class=rosterNote>${c.rks?'● Skład RKS Autyści. Wiek i oceny przypisano na potrzeby gry.':'★ Gwiazdy światowe · ● Prawdziwi zawodnicy z Wikipedii (jesień 2026). Oceny są orientacyjne. W niższych ligach gra generuje kadry.'}</p>
+ </div></section>`;
+}
 
- <div class=card><h3>Historia</h3><table><tr><th>Sez.</th><th>Klub</th><th>M</th>${ownNumbers(G.p.pos,{}).map(x=>'<th>'+x[2]+'</th>').join('')}<th>Śr</th><th>OVR</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${String(h.y).slice(2)}/${String(h.y+1).slice(2)}</td><td>${h.club}</td><td>${h.m}</td>${ownNumbers(G.p.pos,h).map(x=>'<td>'+x[0]+'</td>').join('')}<td>${h.rt.toFixed(1)}</td><td>${h.ovr}</td></tr>`).join('')}</table></div>`;}
+const MIL=[['⚽ 50 goli',()=>G.p.cs.g>=50],['⚽ 100 goli',()=>G.p.cs.g>=100],['⚽ 250 goli',()=>G.p.cs.g>=250],['👟 100 meczów',()=>G.p.cs.m>=100],['👟 300 meczów',()=>G.p.cs.m>=300],['📈 Ocena 70',()=>G.p.peak>=70],['📈 Ocena 80',()=>G.p.peak>=80],['📈 Ocena 90',()=>G.p.peak>=90],['🎽 25 meczów w kadrze',()=>G.p.caps>=25],['🏆 Złota Piłka',()=>G.p.balls>=1],['🏆🏆 3 Złote Piłki',()=>G.p.balls>=3]];
+function trophyGroups(){
+ const groups=new Map();
+ for(const {t,i,y} of G.cab||[]){
+  if(!groups.has(t))groups.set(t,{t,i,years:[]});
+  groups.get(t).years.push(y);
+ }
+ return [...groups.values()].sort((a,b)=>trophyRank(a.t)-trophyRank(b.t)||b.years.length-a.years.length);
+}
+function trophyShelf(groups=trophyGroups()){
+ if(!groups.length)return `<section class="pane emptyAwards">${ic('cup',36)}<div><strong>Tu stanie Twój pierwszy puchar</strong><p>Za mistrzostwa, puchary i nagrody indywidualne.</p></div></section>`;
+ return `<section class="trophyGrid count${Math.min(groups.length,3)}">${groups.map(({t,i,years})=>{
+  const count=years.length;
+  return `<div class=trophyTile><div class=trophyStand>${trophyArt(t,i)}${count>1?`<b>×${count}</b>`:''}</div>
+  <strong>${esc(t)}</strong>${count<=2?`<span>${years.map(sy).join(' · ')}</span>`:`<details><summary>Sezony (${count}) ${ic('down',15)}</summary>${years.map(sy).join(' · ')}</details>`}</div>`;
+ }).join('')}</section>`;
+}
+function achievementList(){
+ const items=MIL.map(([name,check])=>({name,done:check()})),won=items.filter(m=>m.done).length;
+ return `<details class="pane awardProgress"><summary>
+ <span>${ic('star')} Osiągnięcia <b>${won} / ${items.length}</b> ${ic('down',16)}</span>
+ ${careerMeter(won,items.length)}</summary>
+ <div>${items.map(m=>`<div class="${m.done?'earned':''}">${m.name}<span>${m.done?ic('check',18):'–'}</span></div>`).join('')}</div></details>`;
+}
+function cabinetHistory(){
+ const list=G.hist.slice().reverse().map(h=>`<details class=yearRecord><summary>
+ <span>${sy(h.y)}</span>${careerCrest(h.club,32)}<strong>${esc(h.club)}</strong><b>${h.ovr}</b>${ic('down',16)}</summary>
+ <div>${h.lg?`<p>${esc(h.lg)}${h.pos?' · '+h.pos+'. miejsce':''}</p>`:''}
+ ${careerFigures([[h.m,'Mecze'],...ownNumbers(G.p.pos,h),[h.rt.toFixed(1).replace('.',','),'Śr. ocena']])}</div></details>`).join('');
+ return `<section class="pane seasonArchive"><div><strong>Sezony</strong><span>Ocena</span></div>
+ ${list||'<p class=emptyNote>Po pierwszym sezonie znajdziesz tu swoje wyniki.</p>'}</section>
+ ${ownStory()}${G.fees?.length?recordCard():''}${scoutShelf()}`;
+}
+function cabinetAlbum(){
+ const photos=momentAlbum(),collection=memoryShelf(),capsule=capsuleCard();
+ return `${collection}${photos?`<div class="pane cabExtras">${careerFold('book','Zdjęcia z kariery','',photos)}</div>`:''}${capsule}
+ ${!collection&&!photos?'<p class="pane emptyNote">Tu znajdziesz swoje zdjęcia, karty i okładki z kolejnych sezonów.</p>':''}`;
+}
+function cabScr(){
+ const page=UI.cabPage||'cups',groups=trophyGroups(),top=groups[0];
+ const awards=()=>`${trophyShelf(groups)}${achievementList()}
+ <section class="pane cabExtras">${careerFold('dance',G.song?'Cieszynka i śpiew trybun':'Moja cieszynka','',festCard()+songCard())}</section>
+ ${latestDecade()}${primeShelf()}${statueCard()}${arenaCard()}`;
+ return `<section class="careerUI sideView cabinetView">
+ <header class="cabHero ${top?'':'waitingCup'}"><div><div class=label>${esc(G.p.name)}</div><h2>Gablota</h2>
+ <div class=cabNumbers><span>Trofea <b>${G.cab?.length||0}</b></span><span>Sezony <b>${G.hist.length}</b></span></div></div>
+ <div class=cabSpot aria-hidden=true>${top?trophyArt(top.t,top.i):trophyArt('Liga Mistrzów')}</div></header>
+ ${viewSwitch('cabPage',page,[['cups','Trofea'],['album','Album'],['history','Historia']])}
+ ${page==='album'?cabinetAlbum():page==='history'?cabinetHistory():awards()}
+ </section>`;
+}
+
 function seasonMarks(game){
  return game.hist.map(h=>[h.y,h.m,h.rt,h.lift??null]);
 }
@@ -6257,7 +7271,7 @@ function morph(from,to){
  // Rows with a key move as a whole, so a new match only adds one row on top.
  if(now[0]?.dataset?.k){
   const rows=new Map(old.map(x=>[x.dataset?.k,x]));
-  now.forEach((b,i)=>{const a=rows.get(b.dataset?.k);rows.delete(b.dataset?.k);const row=a&&a.isEqualNode(b)?a:b;if(from.childNodes[i]!==row)from.insertBefore(row,from.childNodes[i]||null);});
+  now.forEach((b,i)=>{const a=rows.get(b.dataset?.k);rows.delete(b.dataset?.k);const row=a&&(a.isEqualNode(b)||a.open&&a.innerHTML===b.innerHTML)?a:b;if(from.childNodes[i]!==row)from.insertBefore(row,from.childNodes[i]||null);});
   while(from.childNodes.length>now.length)from.lastChild.remove();
   return;
  }
@@ -6267,6 +7281,7 @@ function morph(from,to){
   if(a.nodeName!==b.nodeName)return from.replaceChild(b,a);
   if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return;}
   // A running celebration keeps its confetti.
+  if(a.nodeName==='TEMPLATE'){if(a.innerHTML!==b.innerHTML)from.replaceChild(b,a);return;}
   if(a.isEqualNode(b)||a.dataset?.keep&&a.dataset.keep===b.dataset.keep)return;
   for(const {name} of [...a.attributes])if(!b.hasAttribute(name)&&name!=='open')a.removeAttribute(name);
   for(const {name,value} of b.attributes)if(a.getAttribute(name)!==value)a.setAttribute(name,value);
@@ -6285,7 +7300,7 @@ function render(){let h='';const inGame=!!G&&G.phase;
  const nav=G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
  const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
  // The shop and casino restart their animations on every change.
- setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${gearButton()}${overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
+ setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
  if(UI.screen==='lobby'&&!UI.connecting){
   const picker=document.querySelector('[data-a=lobbyNum]');
   if(picker)picker.value=picker.querySelector('[selected]').value;
@@ -6448,6 +7463,7 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
  mpPublish(G.phase==='retired');mpPresence();
  UI.tbr={rows,log:log.slice(-14),note:note||`Przewinięto ${rows.length} sezon(y).`};UI.sub=G.phase==='retired'?null:'tbres';save();}
 function act(a,d,el){
+ if(a==='musicQuick')return toggleMusic();
  if(UI.connecting||UI.screen==='home'&&playerAccount?.loading)return;
  // Any other action cancels the retirement question.
  UI.quit=a==='quit';
@@ -6476,8 +7492,20 @@ function act(a,d,el){
  case'cutpick':if(G.hairPick&&!G.hairPick.s&&Object.hasOwn(CUTS,d.k)){G.hairPick.s=d.k;save();lobbyNotice(G.hairPick.name+' dostaje: '+cutName(d.k)+' 💈');syncHair();}break;
  case'answer':answerInterview(+d.i);break;
  case'clubnum':takeClubNumber(+d.n);return;
- case'neg':UI.neg=UI.neg===+d.i?null:+d.i;break;
- case'haggle':UI.neg=null;haggle(G,+d.i,d.k);save();break;
+ case'offerBack':UI.offerFocus=null;UI.neg=null;UI.sy=0;break;
+ case'offerView':{
+  if(G.phase!=='offers'||!G.offers[+d.i])return;
+  UI.offerFocus=G.offers[+d.i];UI.neg=null;UI.sy=0;render();
+  const panel=app.querySelector('.offerTerms');
+  if(panel&&!app.querySelector('.fullOffer'))panel.scrollIntoView({block:'nearest'});
+  return;
+ }
+ case'neg':UI.neg=UI.neg===+d.i?null:+d.i;render();app.querySelector('.haggle')?.scrollIntoView({block:'center'});return;
+ case'haggle':{
+  const offer=G.offers[+d.i];UI.neg=null;haggle(G,+d.i,d.k);
+  if(!G.offers.includes(offer)){UI.offerFocus=null;UI.sy=0;}
+  save();break;
+ }
  case'bid':raiseWar(G);save();break;
  case'crisis':{const i=answerCrisis(G,d.k);save();if(i!=null)return act('pickoff',{i});break;}
  case'probe':{const i=answerProbe(G,d.k);save();if(i!=null)return act('pickoff',{i});break;}
@@ -6541,8 +7569,28 @@ function act(a,d,el){
  case'lobbyStory':lobbyAction('story',!!d.k);break;
  case'kick':case'restoreGuest':return lobbyAction(a,d.uid);
  case'leaveLobby':lobbyAction('leave');break;
-  case'tab':UI.tab=d.k;if(G&&G.p&&(d.k==='table'||d.k==='club')){UI.sel={lg:clubOf().lg,club:G.cid};setTimeout(()=>{const r=document.querySelector('tr.me');if(r)r.scrollIntoView({block:'center'});},60);}break;case'back':UI.sub=null;UI.tab='game';break;
- case'cmp':UI.cmp=!UI.cmp;break;
+ case'tab':
+  UI.tab=d.k;UI.sy=0;
+  if(G?.p&&(d.k==='table'||d.k==='club'))UI.sel={lg:d.k==='table'?standingsLeague():clubOf().lg,club:G.cid};
+  if(d.k==='cab')UI.cabPage='cups';
+  break;
+ case'cabPage':UI.cabPage=d.k;UI.sy=0;break;
+ case'position':UI.sel.position=d.k;break;
+ case'squadOpen':{
+  const c=G.clubs[+d.i];if(!c)return;
+  UI.sel={lg:c.lg,club:c.id,fromTable:{lg:UI.sel.lg,y:window.scrollY}};UI.tab='club';break;
+ }
+ case'leagueBack':{
+  const back=UI.sel.fromTable;if(!back)return;
+  UI.sel={lg:back.lg};UI.tab='table';render();window.scrollTo(0,back.y);return;
+ }
+ case'jumpRow':
+  if(d.k==='myPlayer'&&UI.sel.position&&UI.sel.position!=='all'&&UI.sel.position!==G.p.pos){
+   UI.sel.position='all';render();
+  }
+  document.getElementById(d.k)?.scrollIntoView({block:'center'});return;
+ case'back':UI.sub=null;UI.tab='game';break;
+ case'cmp':UI.cmp=!UI.cmp;render();if(UI.cmp)app.querySelector('.careerCompare')?.scrollIntoView({block:'start'});return;
  case'cmpPlayer':UI.cmpWorld=G.wcode;UI.cmpUid=d.uid;break;
  case'shop':UI.servicesOpen=false;UI.ownOpen=!!d.own;UI.casino=false;UI.sub='shop';UI.roll=null;UI.spinning=false;G.items=G.items||{};break;
  case'wOpen':act('shop',{});openCasino();break;
@@ -6614,7 +7662,7 @@ function act(a,d,el){
  case'sagaend':{const s=closeSaga(G);if(s){save();UI.celeb.push(deadlineScene(s));window.scrollTo(0,0);UI.sy=0;}break;}
  case'homegift':if(giveHome(G,d.k)){save();mpPublish();}break;
  case'memory':openMemory(d.k,d.id);return;
- case'pickoff':{UI.neg=null;if(clubRefuses(G,+d.i)){save();break;}
+ case'pickoff':{if(!G.offers?.[+d.i])return;UI.offerFocus=null;UI.neg=null;if(clubRefuses(G,+d.i)){save();break;}
   const bonus=(G.offers[+d.i].signBonus||0)+(G.offers[+d.i].freeBonus||0),hadStyle=G.p.styleSkill,hadSecond=G.p.secondSkill,oldClub=clubOf(),saga=G.offers[+d.i].saga,paid=applyOffer(G,+d.i),home=homeOpen(G);if(saga)mpEmit('kończy sagę transferową: '+oldClub.name+' → '+clubOf().name+' 🖊️');if(home){mpEmit('wraca do domu: '+clubOf().name+' ❤️');UI.celeb.push(homeScene());}UI.welcomeFrom=UI.recordPaid=null;if(paid?.record){mpEmit(recordNews(paid));if(numberClash())UI.recordPaid=paid;else UI.celeb.push(recordScene(paid));}else if(!home&&clubOf().id!==oldClub.id&&isTopClub(clubOf())){if(numberClash())UI.welcomeFrom=oldClub.name;else welcomeScene(oldClub.name);}
   const style=playStyle(G.p);if(!hadSecond&&G.p.secondSkill)celebrate('Drugi styl · '+stylesFor(G.p.pos)[G.p.secondSkill][0],'Na stałe +0,1 do oceny za '+stylesFor(G.p.pos)[G.p.secondSkill][1],'⚡');else if(style&&!hadStyle)celebrate('Twój styl: '+style[0],'Masz '+G.p.age+' lat i grasz po swojemu. Do końca kariery dostajesz +0,2 do oceny za '+style[1]+'.','⚡');{const lost=watchRecord(G);if(lost)celebrate('Twój rekord pobity',recordLostText(lost),'💶');}{const news=[bonus?'Premia za podpis +'+walletE(bonus):'',renewalText()].filter(Boolean).join('. ');if(news)lobbyNotice(news);}UI.sub=null;save();mpPublish();mpPresence();break;}
  case'asst':{const i=asstTip(G);save();UI.toast=i==null?'Asystent nie ma dziś rady.':'🧑‍💼 Asystent: „'+G.clubs[G.offers[i].cid].name+' — ta taktyka idealnie pasuje do Twojej gry!”';render();setTimeout(()=>{UI.toast='';render();},4500);break;}
@@ -6636,7 +7684,12 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.a==='tbstop
  if(t.dataset.a==='numsel'){act('num',{n:t.value});return;}
  if(t.dataset.a==='lobbyNum'){lobbyAction('num',+t.value);return;}
  if(t.dataset.a==='cmpPlayer'){act('cmpPlayer',{uid:t.value});return;}
- if(t.dataset.a==='lgsel'){UI.sel.lg=t.value;render();}if(t.dataset.a==='lgsel2'){UI.sel.lg=t.value;UI.sel.club=null;render();}if(t.dataset.a==='clsel'){UI.sel.club=+t.value;render();}});
+ if(['lgsel','lgsel2','clsel'].includes(t.dataset.a)){
+  if(t.dataset.a==='clsel')UI.sel.club=+t.value;
+  else{UI.sel.lg=t.value;UI.sel.club=null;}
+  UI.sel.position='all';UI.sy=0;render();
+ }
+});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='nm')UI.cr.name=e.target.value;if(i==='wc'){UI.cr.code=e.target.value;$('#academy').hidden=!!(UI.cr.code.trim()||UI.cr.story);$('#story').hidden=!!UI.cr.code.trim();$('#storyRoom').hidden=!UI.cr.code.trim();$('[data-a=start]').textContent=UI.cr.code.trim()?'Przejdź do poczekalni':'Rozpocznij karierę';$('#twh').textContent=townHint(UI.cr.town);}if(i==='tw'){UI.cr.town=e.target.value;const h=$('#twh');if(h)h.textContent=townHint(e.target.value);}});
 
 
@@ -6914,25 +7967,33 @@ function liveClose(){
 function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);bindTaps(el,'l',liveTap,liveClose);}
  if(L.shooting){el.dataset.m='kick';el.innerHTML=kickScreen();return;}
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
- const evs=L.ev.slice(0,L.shown).slice().reverse().map(e=>{const denied=e.checked&&e.review==='denied';return `<div class="le ${e.side}${(L.meHome?e.side==='h':e.side==='a')?' my':''}${denied?' off':''}"><b>${e.min}'</b> ⚽ ${denied?'<s>':''}${esc(e.who)}${denied?'</s>':''}${e.as?` <small>(as. ${esc(e.as)})</small>`:''}${e.sig?`<em>✨ ${esc(sigLabel())}</em>`:''}${e.checked?`<em>VAR · gol ${denied?'anulowany':'uznany'}</em>`:''}</div>`;}).join('');
+ const evs=liveEvents(L);
  if(L.intro>0){if(el.dataset.m==='intro')return;el.dataset.m='intro';el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lbig>${L.big}</div><div class=lsub>${esc(L.title)}</div>${isRoomFinal(L.match)?finalIntro(L.match):duelIntro(L.match)||(L.match.duel?duelCard(L.match.duel):`<div class=lvs><b>${esc(L.home)}</b><i>vs</i><b>${esc(L.away)}</b></div>`)}<div class=lbtn><button class="btn s" data-l=skip>⏭ Pomiń symulację</button></div></div></div>`;if(isRoomFinal(L.match))startTunnel(el,L.match);return;}
  const again=el.dataset.m==='';el.dataset.m='';
- setHtml(el,`<div class="lv ${L.flash?'goal':''} ${st}"><div class=lbx>
- <div class=lt>${esc(L.title)}${L.ground?`<small>🏟️ ${esc(L.ground)}</small>`:''}</div>
- ${L.done?playReport(L.match):''}${isRoomFinal(L.match)?finalFaces(L.match):''}
+ const summary=L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'Koniec meczu'):L.min+'′'+(L.min>90?' · dogrywka':'');
+ const result=L.done?(st==='win'?'Wygrana!':st==='loss'?'Porażka':'Remis'):L.flash?(L.ev[L.shown-1]?.sig?esc(sigLabel()):'GOOOL!'):'';
+ const latest=el.dataset.shown!==String(L.shown);el.dataset.shown=String(L.shown);
+ setHtml(el,`<div class="lv careerUI matchView ${st}"><section class=arena>
+ ${matchSky()}<div class=rivalry>${esc(L.title)}</div>${L.ground?`<small>${esc(L.ground)}</small>`:''}
+ <div class=scoreboard><div>${careerCrest(L.home,82)}${esc(L.home)}</div><div class=finalscore>${L.h}<i>:</i>${L.a}</div><div>${careerCrest(L.away,82)}${esc(L.away)}</div></div>
+ <div class=matchOutcome><div class=label>${summary}</div><div>${result}</div></div>
+ ${L.done?'':careerMeter(L.min,L.maxMin)}</section>
+ <section class=events>
+  ${L.done?playReport(L.match):''}${isRoomFinal(L.match)?finalFaces(L.match):''}
  ${L.done&&L.match.shootout?.moment?`<p class=kickResult>90′ · ${esc(L.match.shootout.moment.action)} · ${L.match.shootout.moment.goal<0?'Gol rywali':L.match.shootout.moment.goal?'Zwycięski gol!':'Remis i karne'}</p>`:''}
  ${L.done&&L.match.shootout?.shooter&&!L.match.shootout.moment?.goal?`<p class=kickResult>${esc(L.match.shootout.shooter)} · strzał: ${kickSides[L.match.shootout.side]} · bramkarz: ${kickSides[L.match.shootout.keeper]} · ${L.match.shootout.winner===L.match.shootout.team?'GOL!':'OBRONA!'}</p>`:''}
- <div class=lsc><div class=ltm>${esc(L.home)}</div><div class=lsn><b>${L.h}</b><i>:</i><b>${L.a}</b></div><div class=ltm>${esc(L.away)}</div></div>
- <div class=lmin>${L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'KONIEC MECZU'):L.min+"'"}${L.min>90&&!L.done?' <small>dogrywka</small>':''}</div>
- <div class=pg><u style="width:${Math.min(100,L.min/L.maxMin*100)}%"></u></div>
- <div class=lbtn>${L.done?'<button class="btn" data-l=close>Dalej →</button>':'<button class="btn s" data-l=skip>⏭ Pomiń symulację</button>'}</div>
-<div class=lmsg>${L.flash?`<div class=lgoal>${L.ev[L.shown-1]?.sig?esc(sigLabel().toUpperCase())+'!':'GOOOL!'}</div>`:''}${L.done?`<div class=lres>${st==='win'?'🎉 WYGRANA!':st==='loss'?'😞 Porażka':'🤝 Remis'}</div>`:''}</div>${liveSong(L)}
- <div class=lev>${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</div>
- </div></div>`,again);}
+ ${liveSong(L)}
+ <div class=eventheader><span>${careerCrest(L.home,25)} ${esc(L.home)}</span><div>Gole</div><span>${esc(L.away)} ${careerCrest(L.away,25)}</span></div>
+ ${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</section>
+ <div class=action>${L.done?'<button class=btn data-l=close>Dalej →</button>':'<button class=btn data-l=skip>Pomiń symulację</button>'}</div>
+ </div>`,again);
+ if(latest&&L.shown){const view=el.querySelector?.('.matchView');if(view)view.scrollTop=view.scrollHeight;}
+}
 
 // ===== WIECZNY RYWAL — karta =====
 function rivalCard(){if(!G||!G.p)return'';const R=rivalView();if(!R)return'';const P=G.p,diff=P.ovr-R.ovr;
- return `<div class="card rv mini"><div class=rvrow><div class=rvo><b>${R.ovr}</b><small>RYWAL</small></div><div class=pcx><div class=nm>⚔️ ${R.friend?'👤 ':''}${esc(R.name)}</div><div class=ln2>${esc(R.club)}${R.friend?' · kumpel':''}</div><div class="rvst ${diff>0?'pl':diff<0?'mi':''}">${diff>0?`Prowadzisz o ${diff} 💪`:diff<0?`Rywal lepszy o ${-diff} — goń go!`:'Remis 🤝'}</div></div></div></div>`;}
+ return `<section class="opponent pane">${careerCrest(R.club||'',42)}<div><div class="label">Rywal · ${esc(R.club)}</div><strong>${esc(R.name)}</strong></div>
+ <div class="diff ${diff>0?'green':''}"><b>${R.ovr}</b><span>${diff?'o '+Math.abs(diff)+(diff>0?' mniej':' więcej'):'Remis'}</span></div></section>`;}
 
 // ===== FLAGI =====
 const FLAGS={PL:'<rect width="21" height="7" fill="#fff"/><rect y="7" width="21" height="7" fill="#dc143c"/>',
@@ -7006,7 +8067,7 @@ function lobbyScr(){
    <small>${esc(POS[p.pos]?.n)} · ${esc(p.town)}</small></div>
    ${isHost&&!self?`<button class=kickPlayer data-a=kick data-uid="${esc(p.uid)}" aria-label="Usuń z pokoju: ${esc(p.name)}">Usuń</button>`:''}</div>`;
  };
- return `<div class=roomWait><section class="card room">
+ return `<div class=musicRow>Pokój gry${musicButton()}</div><div class=roomWait><section class="card room">
  <header><h3>Kod pokoju</h3><button class=roomBack data-a=leaveLobby>Wyjdź z pokoju</button></header>
  ${roomCodeButton(code)}
  <div class=roomActions>${invite||''}<button class="btn ${alone&&!invite?'':'s'}" data-a=share data-c="${esc(code)}">${invite?'Wyślij link':'Zaproś przez link'}</button></div>
@@ -7194,10 +8255,6 @@ function waitBanner(){if(!G||!G.wcode)return'';const now=Date.now(),me=mpWait();
 
 
 // ===== GABLOTA =====
-function trophyShelf(){const g={};(G.cab||[]).forEach(c=>{const k=c.t;(g[k]=g[k]||{i:c.i,t:c.t,y:[]}).y.push(c.y);});const list=Object.values(g).sort((a,b)=>trophyRank(a.t)-trophyRank(b.t)||b.y.length-a.y.length);
- const n=(G.cab||[]).length;
- return `<div class="card shelf"><h3>Trofea · ${n}</h3>${list.length?`<div class=tro>${list.map(x=>`<div class=tr1><div class=tri>${trophyArt(x.t,x.i)}</div>${x.y.length>1?`<div class=trn>×${x.y.length}</div>`:''}<div class=trt>${esc(x.t)}</div><div class=try>${x.y.slice(-3).map(sy).join(', ')}${x.y.length>3?'…':''}</div></div>`).join('')}</div>`:'<p class=mut>Gablota czeka na pierwszy puchar. Do roboty!</p>'}</div>`;}
-
 // ===== KONIEC KARIERY: kto wygrał =====
 // Keep completed room results separate until the viewer finishes too.
 function roomHistory(){
@@ -9471,8 +10528,24 @@ function recordStage(canvas,{who,fee,old}){
  let back=null;
  const setup=(W,H,ratio)=>{
   let q;[back,q]=layer(W,H,ratio);const r=seeded('lądowisko|'+who.club),sky=q.createLinearGradient(0,0,0,H*.6);sky.addColorStop(0,'#0a1233');sky.addColorStop(.55,'#4b3a78');sky.addColorStop(1,'#f0916a');q.fillStyle=sky;q.fillRect(0,0,W,H);
+  // The skyline and lamps stay in the cached background.
+  for(let n=0;n<27;n++){
+   const left=n*W/26,w=(.025+r()*.045)*W,y=H*(.36+r()*.09);
+   q.fillStyle='#302440';q.fillRect(left,y,w,H*.13);
+   if(n%4===0)q.fillRect(left+w*.4,y-H*.02,1,H*.03);
+   for(let j=0;j<12;j++){q.fillStyle='#ffd38f88';q.fillRect(left+Math.floor(r()*3)*w*.29+1,y+Math.floor(r()*8)*H*.012+2,2,2);}
+  }
   q.fillStyle='#0d1428';q.beginPath();q.moveTo(0,H*.42);q.quadraticCurveTo(W/2,H*.5,W,H*.42);q.lineTo(W,H*.72);q.lineTo(0,H*.72);q.fill();
   for(let i=0;i<1300;i++){const u=r(),v=r();q.fillStyle=r()<.5?a:r()<.55?b:'#dfe5ef';q.globalAlpha=.3+r()*.5;q.beginPath();q.arc(u*W,H*(.45+(1-(u*2-1)**2)*.035+v*.2),1.3+v*1.7,0,TAU);q.fill();}q.globalAlpha=1;
+  for(const side of [-1,1]){
+   const px=W*(.5+side*.44),py=H*.37;
+   const glow=q.createRadialGradient(px,py,0,px,py,W*.23);
+   glow.addColorStop(0,'#fff8d8dd');glow.addColorStop(1,'#ffb07600');
+   q.fillStyle=glow;q.fillRect(0,0,W,H);
+   q.save();q.translate(px,py);q.rotate(-side*.28);q.fillStyle='#fffef5';
+   for(let j=-5;j<=5;j++)for(let k=0;k<3;k++)q.fillRect(j*4,k*4,3.2,3.2);
+   q.restore();
+  }
   const grass=q.createLinearGradient(0,H*.68,0,H);grass.addColorStop(0,'#1a6340');grass.addColorStop(1,'#2f9a5f');q.fillStyle=grass;q.fillRect(0,H*.69,W,H*.31);for(let i=0;i<4;i++){q.fillStyle='#ffffff0d';q.fillRect(0,H*(.71+i*.075),W,H*.035);}
   q.strokeStyle='#ffffff88';q.lineWidth=3;q.beginPath();q.ellipse(W/2,H*.885,W*.44,H*.08,0,0,TAU);q.stroke();
  };
@@ -9486,6 +10559,22 @@ function recordStage(canvas,{who,fee,old}){
     x.strokeStyle='#ffffff55';x.lineWidth=2;for(let i=0;i<3;i++){const g=(t*1.3+i/3)%1;x.globalAlpha=down*(1-go)*(1-g)*.7;x.beginPath();x.ellipse(hx,H*.9,W*(.1+g*.42),H*(.015+g*.07),0,0,TAU);x.stroke();}x.restore();}
    if(t>T.jump-.5&&t<T.away+.3){x.strokeStyle='#e9dfc4';x.lineWidth=2.5;x.beginPath();x.moveTo(hx,hy+30*hs);x.quadraticCurveTo(hx+Math.sin(t*4)*7,H*.74,W/2,H*.86);x.stroke();}
    x.save();x.translate(hx,hy);x.rotate(-.12*Math.sin(come*Math.PI)-go*.12);x.scale(hs,hs);drawHelicopter(x,t,[a,b]);x.restore();
+  }
+  if(broken){
+   const sparkTime=t-beat-.25;
+   for(const side of [.1,.9]){
+    const px=W*side,py=H*.87;
+    const glow=x.createRadialGradient(px,py,0,px,py,W*.24);
+    glow.addColorStop(0,'#fff8c6ec');glow.addColorStop(1,'#ffbd2900');
+    x.fillStyle=glow;x.fillRect(0,py-W*.24,W,W*.48);
+    x.save();
+    for(const [u,v,p] of bits){
+     const age=(sparkTime*1.35+p)%1;
+     x.globalAlpha=1-age*age;x.fillStyle=v>.5?'#fff7dd':'#ffd157';
+     x.fillRect(px+(u-.5)*age*W*.27,py-H*age*(.54+v*.28-.43*age),1.9,3+v*5);
+    }
+    x.restore();
+   }
   }
   // The player slides down the rope and turns to the people
   if(t>T.jump-.3){
@@ -9507,7 +10596,7 @@ function recordStage(canvas,{who,fee,old}){
 }
 const recordNews=paid=>'jest najdroższym piłkarzem świata! '+paid.to+' płaci '+mln(paid.fee)+' 🚁';
 function recordScene(paid){
- return {t:'Najdroższy piłkarz świata!',sub:`<b>${esc(paid.to)}</b> płaci klubowi ${esc(paid.from)} <b>${mln(paid.fee)}</b>.<br>Poprzedni rekord: ${esc(paid.old.name)}, ${mln(paid.old.fee)}. Teraz wszyscy gonią Ciebie.`,scene:{type:'record',who:selfPerson(),fee:paid.fee,old:paid.old,button:'Na murawę'}};
+ return {t:'Najdroższy piłkarz świata!',sub:`<span class=recordRoute>${careerCrest(paid.from,34)} ${esc(paid.from)} → ${careerCrest(paid.to,34)} ${esc(paid.to)}</span><strong>${mln(paid.fee)}</strong> · poprzedni rekord ${esc(paid.old.name)} (${mln(paid.old.fee)})`,scene:{type:'record',who:selfPerson(),fee:paid.fee,old:paid.old,button:'Na murawę'}};
 }
 function recordLostText(l){
  const time=l.years===1?'rok':l.years+' '+(l.years%10>1&&l.years%10<5&&(l.years<10||l.years>20)?'lata':'lat');
@@ -11749,7 +12838,7 @@ function settingsHtml(){
  ${on?`<div class=setTracks><select data-track aria-label="Wybierz utwór">${MUSIC_PLAYLIST.map((t,i)=>`<option value="${i}" ${MUSIC.track===i?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
  <button class="btn s" data-set=next aria-label="Następny utwór" title="Następny utwór"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 4v16l12-8zM17 4h3v16h-3z"/></svg></button></div>`:''}
  ${switchRow('crowd','Śpiew trybun','Twoja piosenka w wielkich meczach',soundOn())}
- <button class=btn data-set=close>Gotowe</button></div>`;
+ <button class=btn data-set=close>Gotowe</button>${G?.phase==='hub'&&G.hist?.length?`<div class=retireSettings>${document.getElementById?.('retireChoice')?.innerHTML||retireControl()}</div>`:''}</div>`;
 }
 // A window beside the game, so opening it never restarts a match or an animation.
 function bodyWindow(kind,html){
@@ -11763,7 +12852,8 @@ function openSettings(){
  const el=bodyWindow('settings',settingsHtml()),redo=id=>{el.innerHTML=settingsHtml();el.querySelector(`[data-set=${id}]`)?.focus();};
  el.addEventListener('click',e=>{
   const id=e.target.closest('[data-set]')?.dataset.set;
-  if(id==='music'){writePref('-muzyka',musicOn()?0:1);musicOn()?startMusic():stopMusic();redo(id);}
+  if(id==='music'){toggleMusic();redo(id);}
+  else if(e.target.closest('[data-a=quit]'))el.remove();
   else if(id==='next')nextTrack();
   else if(id==='crowd'){setSound(!soundOn());if(!soundOn())hushSong();redo(id);}
  });
