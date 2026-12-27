@@ -1460,20 +1460,22 @@ function offerOverview(pools,fav){
  const special=active.record||active.rank>=0,full=UI.offerFocus===active.o&&special;
  const rows=sorted.map(({o,i,rank,record})=>{
   const c=G.clubs[o.cid],rare=record||rank>=0,selected=active.o===o;
-  const type=o.extend?'Przedłużenie':o.stay?'Zostajesz':LGBY[c.lg].n;
+  const league=LGBY[c.lg],move=o.stay?`<span class="mv eq"><b>${o.extend?'Przedłużenie':'Twój klub'}</b></span>`:lgMove(o.cid);
   const highlight=record?`Pobijesz rekord świata · ${mln(transferFee(G,o))}`:rank>=0?'Faworyt Ligi Mistrzów':'';
   return `<button class="bid pane ${selected?'selected':''} ${rare?'rareOffer rare':''} ${rank>=0?'favOffer clStar':''} ${record?'worldStar':''}" data-a=offerView data-i=${i} aria-pressed="${selected}">
   ${rare?`<img alt="" class="specialBg" src="${transferSky(record?'record':'fav',c.name)}">${!record?trophyArt('Liga Mistrzów'):''}<span class=rareHead>${highlight}</span>`:''}
-  <span class=bidInfo><span class=radio>${selected?ic('check',15):''}</span>${careerCrest(c.name,36)}
-  <span class=clubcopy><strong>${esc(c.name)}</strong><span>${type} · ${esc(o.role)}</span></span>
+  <span class=bidInfo><span class=radio>${selected?ic('check',15):''}</span>${careerCrest(c.name,44)}
+  <span class=clubcopy><strong>${esc(c.name)}</strong><span>${flag(league.c)} ${esc(league.n)}</span></span>
   <span class=pay><b>${fmtE(o.sal)}</b><span>${o.yrs} ${o.yrs===1?'rok':'lata'}</span></span></span>
+  ${bidFacts(c,pools)}
+  <span class=bidTags>${move}${roleTag(o.role)}</span>
   ${o.tip||G.assistantClub===c.id?`<span class=tipText>${assistantLabel()}</span>`:''}</button>`;
  }).join('');
  const {o,i,rank,record}=active,c=G.clubs[o.cid];
  const list=`<div class="offhead"><div class=label>Sezon ${sy(G.year+1)}</div><div class=big>Okno transferowe</div></div>
  ${G.offerNote?`<p class="card offerNote">${esc(G.offerNote)}</p>`:''}
  ${!G.asstUsed&&G.offers.length>1?`<button class="advisor pane" data-a=asst>${ic('user')} Zapytaj asystenta <span>raz w karierze</span>${ic('next',16)}</button>`:''}
- ${warCard()}<div class=tablehead><span>Klub i rola</span><span>Pensja za sezon</span></div><section class=bids>${rows}</section>`;
+ ${warCard()}<div class=tablehead><span>Klub i liga</span><span>Pensja za sezon</span></div><section class=bids>${rows}</section>`;
  const heading=full?`<div class="specialHero"><img class=sceneSpecial alt="" src="${transferSky(record?'record':'fav',c.name)}">
  <div class=topSpecial><button data-a=offerBack>${ic('arrow')} Wszystkie oferty</button><span>${sy(G.year+1)}</span></div>
  <div class=specialArt>${record?'':`<div class=trophyPair>${trophyArt('Liga Mistrzów')}${careerCrest(c.name,92)}</div>`}</div>
@@ -1661,8 +1663,32 @@ function primeShelf(){
  if(!wins.length)return '';
  return `<div class=card><h3>🏅 Pamiątki z najlepszych lat</h3>${wins.map(([id,y])=>`<p><b>${PRIME[id].prize}</b> · ${sy(y)}<br><small class=mut>${PRIME[id].goal}</small></p>`).join('')}</div>`;
 }
+// The coach's board: ten teammates, a marked new place and the player's own magnet sliding to it.
+const BOARD_SPOT={ATT:[50,20],MID:[50,48],DEF:[37,72]};
+const BOARD_TEAM=[[19,25],[81,25],[23,51],[77,51],[13,69],[63,72],[87,69],[50,90]];
+function coachBoard(from,to,state){
+ const at=([x,y])=>`left:${x}%;top:${y}%`,[a,b]=[BOARD_SPOT[from],BOARD_SPOT[to]],spare=Object.keys(BOARD_SPOT).find(k=>k!==from&&k!==to);
+ const mine=state==='stay'?a:b,face=photoTag(person(G.p.name,{you:true}),'face');
+ return `<div class="coachBoard ${state}" aria-hidden=true style="--ax:${a[0]}%;--ay:${a[1]}%">
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="#ffffff70" stroke-width="2"><path vector-effect="non-scaling-stroke" d="M4 4H96V96H4ZM4 50H96M28 4V17H72V4M28 96V83H72V96"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="13" ry="13"/></g>
+ <path class=boardArrow vector-effect="non-scaling-stroke" d="M${a} Q${Math.max(a[0],b[0])+17} ${(a[1]+b[1])/2} ${b}"/></svg>
+ ${[...BOARD_TEAM,BOARD_SPOT[spare]].map(p=>`<i style="${at(p)}"></i>`).join('')}
+ <u style="${at(state==='stay'?b:a)}"></u><b class=boardMe style="${at(mine)}">${face}</b></div>`;
+}
+function coachScr(e){
+ const p=G.p,done=!!G.eventResult,m=done&&G.move,from=m?m.from:p.pos,to=m?m.to:moveTarget(p);
+ const state=!done?'ask':m.ok?'moved':'stay',benched=done&&!m.ok&&!!G.bench;
+ const place=(pos,cls)=>`<div class="${cls}"><small>${cls==='was'?state==='moved'?'Wcześniej':'Teraz':state==='moved'?'Teraz':'Pomysł trenera'}</small><strong>${POS[pos].n}</strong></div>`;
+ const head=done?(m.ok?'Nowa pozycja!':benched?'Trener Ci tego nie zapomni':'Zostajesz na swoim'):'Zmiana pozycji';
+ return `<section class="coachScene ${state}"><div class=coachKicker>${done?`📋 „Widzę Cię ${POS_PLACE[to]}”`:e.t}</div><h2>${head}</h2>
+ ${coachBoard(from,to,state)}
+ <div class=coachMove>${place(from,'was')}<span aria-hidden=true>→</span>${place(to,'next')}</div>
+ ${done?`<p class=coachAnswer>${G.eventResult}</p><button class=btn data-a=evn>Dalej →</button>`:
+ `<p>${evText(e.x)}</p><div class=coachPicks>${e.o.map((o,i)=>`<button class="btn ${i?'s':''}" data-a=evo data-i=${i}>${evText(o[0])}</button>`).join('')}</div>`}</section>`;
+}
 function evScr(){
  const id=G.ev[0],e=EV[id];if(!e)return'';
+ if(id==='coachIdea')return coachScr(e);
  const label=t=>G.p.pos==='GK'?({'Technika i strzały':'Chwyt i refleks','Siła i obrona':'Siła i ustawienie','Weź piłkę':'Stań w bramce'})[t]||t:t;
  return `<div class=card><h2>${e.t}</h2><p>${evText(e.x)}</p>
  ${G.eventResult?`<p class=pl style="margin:12px 0">${G.eventResult}</p><button class=btn data-a=evn>Dalej →</button>`:
@@ -1692,20 +1718,29 @@ function eliteInfo(P){
 function allocScr(){const P=G.p,A=UI.al;return `<h2>Rozdaj punkty umiejętności</h2><div class=card><p>Zostało: <b class=pl style="font-size:22px">${A.pts}</b> · Ocena: <b>${ovrNow(P,A.sk)}</b> <small class=${ovrNow(P,A.sk)>P.ovr?'pl':'mut'}>(${ovrNow(P,A.sk)-P.ovr>=0?'+':''}${ovrNow(P,A.sk)-P.ovr})</small></p><p class=mut>Koszt podniesienia umiejętności o 1 rośnie od poziomu 74 (2 pkt), 87 (3), 90 (5), 93 (7) i 96 (10).</p>${eliteInfo(P)}
  ${skillsFor(P.pos).map(([k,n])=>`<div class=al><span>${n}<br><small class=mut>koszt ${costOf(A.sk[k])}</small></span><button data-a=am data-k=${k}>−</button><div class=v>${A.sk[k]}</div><button data-a=ap data-k=${k}>+</button></div>`).join('')}</div>
  <button class="btn s" data-a=aauto>🪄 Rozdaj automatycznie</button><button class=btn data-a=adone>Zatwierdź</button>`;}
-function transferPlace(club,year){
- // The finished table still belongs to the league before promotion or relegation.
+// The finished table still belongs to the league before promotion or relegation.
+function lastPlace(club){
  for(const [league,rows] of Object.entries(G.tables||{})){
-   const index=rows.findIndex(row=>row.id===club.id);
-   if(index<0)continue;
-   const previous=club.lg===league?'':' · '+LGBY[league].n;
-   return `<span>Sezon ${sy(year)}</span><b>${index+1}. miejsce${previous}</b>`;
+  const index=rows.findIndex(row=>row.id===club.id);
+  if(index>=0)return `${index+1}. miejsce${club.lg===league?'':' · '+LGBY[league].n}`;
  }
- return '<span>Ostatni sezon</span><b>Brak wyników</b>';
+ return '';
 }
+function transferPlace(club,year){
+ const place=lastPlace(club);
+ return place?`<span>Sezon ${sy(year)}</span><b>${place}</b>`:'<span>Ostatni sezon</span><b>Brak wyników</b>';
+}
+const EURO_LABEL={CL:'⭐ Liga Mistrzów',EL:'🔶 Liga Europy',ECL:'🔷 Liga Konferencji'};
+const noCup=club=>club.name===bannedClub(G)?'Wykluczony z pucharów':'Bez pucharów';
 function transferEurope(pools,id){
  const code=euroEntry(pools,id);
- const label={CL:'⭐ Liga Mistrzów',EL:'🔶 Liga Europy',ECL:'🔷 Liga Konferencji'}[code];
- return `<span>Europa</span><b class="cup-${code||'none'}">${label||'Bez pucharów'}</b>`;
+ return `<span>Europa</span><b class="cup-${code||'none'}">${EURO_LABEL[code]||noCup(G.clubs[id])}</b>`;
+}
+// Leagues below the Ekstraklasa never play in Europe, so the row skips the cup there.
+function bidFacts(club,pools){
+ const place=lastPlace(club),code=euroEntry(pools,club.id),cup=EURO_LABEL[code]||(LGBY[club.lg].t>=8?noCup(club):'');
+ if(!place&&!cup)return '';
+ return `<span class=bidFacts>${place?`<span class=bidPlace>${place}</span>`:''}${cup?`<span class="bidCup cup-${code||'none'}">${cup}</span>`:''}</span>`;
 }
 // The three strongest clubs of the next Champions League.
 const clFavourites=pools=>pools.cl.map(id=>G.clubs[id]).sort((a,b)=>b.s0-a.s0||a.id-b.id).slice(0,3).map(c=>c.id);
@@ -1727,8 +1762,9 @@ function offerCard(o,i,pools,fav=[]){
  const highlight=o.mega||o.fortune||o.lastCL||o.match||o.roots||c.lg==='sa'||o.own||comesHome(G,o.cid);
  const notes=`${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${keepLine(o)}`;
  return `<div class="pane offerTerms ${o.war||o.saga?'warOffer':''}">
- <div class=dealHeading>${careerCrest(c.name,45)}<div><strong>${esc(c.name)}</strong><span>${L.n} · ${esc(o.role)}</span></div>
+ <div class=dealHeading>${careerCrest(c.name,45)}<div><strong>${esc(c.name)}</strong><span>${flag(L.c)} ${esc(L.n)}</span></div>
  ${rank>=0&&record?`<div class=tinyCup>${trophyArt('Liga Mistrzów')}<div>Faworyt<br>Ligi Mistrzów</div></div>`:''}</div>
+ <div class=bidTags>${o.stay?'':lgMove(o.cid)}${roleTag(o.role)}</div>
  <div class=dealTerms><strong>${offerTitle(o)}</strong><b>${fmtE(o.sal)} / sezon${raised}</b></div>
  <div class=kv>${transferEurope(pools,c.id)}${transferPlace(c,G.year)}${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>
  ${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
@@ -1737,7 +1773,7 @@ function offerCard(o,i,pools,fav=[]){
  <details><summary class=moreDeal>Szczegóły kontraktu ${ic('down',16)}</summary>
  ${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}
  ${highlight?'':notes}
- ${stay?stayOffer(o):''}${o.stay?'':lgMove(o.cid)}
+ ${stay?stayOffer(o):''}
  <p class=mut>Wyższa liga to wyższe zarobki i trudniejsza rywalizacja. W niższej lidze łatwiej o grę.</p></details>
   ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
  <div class=action><button class=btn data-a=pickoff data-i=${i} ${UI.neg===i?'disabled':''}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'} · ${esc(c.name)}</button></div>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div>`;
@@ -3178,12 +3214,19 @@ function winnerCard(){const c=G.career;if(!c)return'';const ppl=[{name:c.name,me
  return `<div class="card win"><div style="font-size:54px">🏆</div><h3>Zwycięzca porównania</h3><h1>${esc(w.name)}</h1><p class=lead>${w.me?'To Ty! Najlepsza kariera w stawce.':'Tym razem lepszy był rywal.'}</p>${ppl.map((p,i)=>`<div class="wr ${p.me?'me':''}"><b>${i+1}.</b><span>${esc(p.name)}${secretPoints(p.secret)?` <small>w tym ${secretPoints(p.secret)} za tajne zadanie</small>`:''}</span><b>${p.sc} pkt</b></div>`).join('')}</div>`;}
 
 // ===== STRZAŁKI: wyżej / niżej =====
-const TIERS=[...new Set(LG.map(l=>l.t))].sort((a,b)=>a-b);
-const lvl=lg=>TIERS.indexOf(LGBY[lg].t);
-function lgMove(cid){const d=lvl(G.clubs[cid].lg)-lvl(clubOf().lg);
- if(d>0)return `<div class="mv up">${'⬆'.repeat(Math.min(d,4))} <b>${d===1?'Liga wyżej':d+' ligi wyżej'}</b></div>`;
- if(d<0)return `<div class="mv dn">${'⬇'.repeat(Math.min(-d,4))} <b>${d===-1?'Liga niżej':(-d)+' ligi niżej'}</b></div>`;
- return `<div class="mv eq">↔ <b>Ta sama liga</b></div>`;}
+// The U17 league is not a step on the ladder between senior leagues.
+const TIERS=[...new Set(LG.filter(l=>l.id!=='u17').map(l=>l.t))];
+function leagueSteps(from,to){
+ const a=LGBY[from].t,b=LGBY[to].t;
+ return b>a?TIERS.filter(t=>t>a&&t<=b).length:-TIERS.filter(t=>t<a&&t>=b).length;
+}
+function lgMove(cid){
+ const d=leagueSteps(clubOf().lg,G.clubs[cid].lg),n=Math.abs(d);
+ if(!d)return '<span class="mv eq">↔ <b>Ta sama liga</b></span>';
+ const text=(n===1?'Liga':n<5?n+' ligi':n+' lig')+(d>0?' wyżej':' niżej');
+ return `<span class="mv ${d>0?'up':'dn'}"><i aria-hidden=true>${(d>0?'⬆':'⬇').repeat(Math.min(n,4))}</i> <b>${text}</b></span>`;
+}
+const roleTag=role=>`<span class="roleTag role-${esc(role)}">${esc(role[0].toUpperCase()+role.slice(1))}</span>`;
 
 // ===== TURNIEJ: grupy =====
 function ntCard(t,nt){const k=t.wc?'🌍':'🏆';

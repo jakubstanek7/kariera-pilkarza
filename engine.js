@@ -1385,7 +1385,8 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  sum.ovr1=P.ovr;
  // awans/spadek, dryf klubów, starzenie gwiazd
  const mv={};for(let k=0;k<PLS.length-1;k++){const lo=G.tables[PLS[k]],up=G.tables[PLS[k+1]];lo.slice(0,2).forEach(r=>mv[r.id]=PLS[k+1]);up.slice(-2).forEach(r=>mv[r.id]=PLS[k]);}
- G.clubs.forEach(c=>{c.lastPos=c.newPos;if(mv[c.id]){const up=PLS.indexOf(mv[c.id])>PLS.indexOf(c.lg);c.lg=mv[c.id];c.base+=up?3:-3;}
+ // A promoted club stands behind everybody who stayed up, so it never takes their place in Europe.
+ G.clubs.forEach(c=>{c.lastPos=c.newPos;if(mv[c.id]){const up=PLS.indexOf(mv[c.id])>PLS.indexOf(c.lg);c.lg=mv[c.id];c.base+=up?3:-3;if(up)c.lastPos+=100;}
   const l=LGBY[c.lg];c.base+=((l.lo+l.hi)/2-c.base)*.1;c.drift=clamp(c.drift*.65+gs('d'+G.year+c.name,1.3),-5,5);});
  sum.newLg=LGBY[C.lg].n;
  recordDecade(G,sum);

@@ -1888,3 +1888,83 @@ body:has(#app .careerUI){padding-bottom:0}
  .awardProgress>div>div{font-size:15px;padding:10px 12px}
  .cabinetView .album,.cabinetView .statue{max-width:500px;margin-inline:auto}
 }
+/* Offers: league step and squad role readable without opening the details */
+.careerUI .bid:not(.rareOffer){min-height:98px;padding:11px 12px;gap:9px}
+.careerUI .bid.rareOffer{min-height:134px}
+.careerUI .bids{gap:9px}
+.careerUI .bidInfo{gap:9px}
+.careerUI .clubcopy strong{font-size:17px;line-height:1.2}
+.careerUI .clubcopy>span,.careerUI .pay>span{font-size:14px;color:#c5d6e0}
+.careerUI .bidInfo .pay{max-width:38%}
+.careerUI .clubcopy>span,.careerUI .offerTerms .dealHeading div>span{display:flex;align-items:center;gap:7px}
+.careerUI .clubcopy>span>*,.careerUI .offerTerms .dealHeading div>span>*{display:block;flex:none;margin:0}
+.careerUI .offerTerms .cup-none{color:#dce8ef}
+.careerUI .pay b{font-size:18px;white-space:nowrap}
+.careerUI .bidFacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 12px;padding-top:7px;border-top:1px solid #a5cee624;font-size:15px;font-weight:700;line-height:1.3}
+.careerUI .bidPlace{color:#fff}
+.careerUI .bidCup{margin-left:auto}
+.careerUI .bidCup.cup-CL{color:#ffda84}
+.careerUI .bidCup.cup-EL{color:#ffac6b}
+.careerUI .bidCup.cup-ECL{color:#82ceff}
+.careerUI .bidCup.cup-none{color:#c5d6e0;font-weight:500}
+.careerUI .bidTags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.careerUI .bidTags>span{display:inline-flex;align-items:center;gap:5px;min-height:28px;margin:0;padding:3px 10px;border-radius:9px;font-size:14px;font-weight:750;line-height:1.2;letter-spacing:0}
+.careerUI .mv i{font-style:normal;font-size:15px;letter-spacing:-.5px}
+.careerUI .mv b{font-size:14px}
+.careerUI .mv.up{color:#04200f;background:#4fe39b}
+.careerUI .mv.dn{color:#ffd9d9;background:#7a2c37}
+.careerUI .mv.eq{color:#e4eef4;background:#2b4455}
+.careerUI .roleTag{color:#dce8ef;background:#1d3444;box-shadow:inset 0 0 0 1px #4b6679}
+.careerUI .role-gwiazda{color:#ffe09a;background:#463719;box-shadow:inset 0 0 0 1px #92743a}
+.careerUI .role-podstawowy{color:#aef5d2;background:#16413a;box-shadow:inset 0 0 0 1px #3c8069}
+.careerUI .offerTerms .bidTags{margin-top:11px}
+.careerUI .offerTerms .dealHeading strong{font-size:21px}
+.careerUI .offerTerms .dealHeading span{font-size:14px;color:#c5d6e0}
+.careerUI .offerTerms .dealTerms strong{font-size:16px}
+.careerUI .offerTerms .dealTerms b{font-size:19px}
+.careerUI .offerTerms .kv{gap:0;font-size:15px}
+.careerUI .offerTerms .kv>*{padding:8px 0;border-top:1px solid #a5cee624;line-height:1.35}
+.careerUI .offerTerms .kv>span{color:#c5d6e0;padding-right:12px}
+.careerUI .offerTerms .kv b{justify-self:stretch}
+.careerUI .offerTerms p{font-size:14px;line-height:1.45}
+.careerUI .bid.rareOffer .specialBg{mask-image:linear-gradient(90deg,transparent,#000 45%),linear-gradient(#000 55%,transparent 92%);mask-composite:intersect}
+.careerUI .bid.rareOffer .trophy{width:30px;height:30px;top:5px;right:12px}
+.careerUI .bid.rareOffer:after{animation:none;transform:none;background:linear-gradient(180deg,transparent 15%,#061228ad 48%,#060f20e6)}
+@media(max-width:375px){
+ .careerUI .bid:not(.rareOffer),.careerUI .bid.rareOffer{padding-inline:9px}
+ .careerUI .clubcopy strong{font-size:15px}
+ .careerUI .pay b{font-size:16px}
+ .careerUI .bidTags>span{padding-inline:8px}
+}
+/* The coach's idea is a scene of its own, not another event card */
+.coachScene{position:relative;max-width:560px;margin:0 auto;padding:18px 16px 16px;border-radius:22px;border:1px solid #d8a94e;background:radial-gradient(ellipse at 50% 0,#6a4d1c 0,transparent 62%),linear-gradient(170deg,#1d2f2a,#0c1a22);box-shadow:0 0 0 5px #ffd15c14,0 18px 50px #0009;text-align:center;animation:coachIn .55s cubic-bezier(.2,1.25,.4,1) both}
+.coachKicker{font-size:14px;font-weight:700;color:#ffda84}
+.coachScene h2{margin:2px 0 13px;font-size:30px;line-height:1.1;letter-spacing:-.8px;color:#fff}
+.coachScene>p{margin:12px 0;font-size:15px;line-height:1.5;text-align:left}
+.coachScene .coachAnswer{padding:12px 13px;border-radius:13px;background:#134138;color:#c9ffe2;font-weight:650}
+.coachScene.stay .coachAnswer{background:#263c4b;color:#e6f0f6}
+.coachBoard{position:relative;max-width:400px;margin-inline:auto;height:min(38vh,310px);min-height:230px;border:7px solid #a9793f;border-radius:14px;background:repeating-linear-gradient(0deg,#1c6b48 0 12.5%,#1f7550 12.5% 25%);box-shadow:inset 0 0 26px #0007,0 8px 18px #0007;overflow:hidden}
+.coachBoard svg{position:absolute;inset:0;width:100%;height:100%}
+.coachBoard i,.coachBoard u,.coachBoard .boardMe{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+.coachBoard i{width:22px;height:22px;background:radial-gradient(circle at 35% 30%,#fff,#b9c7d1);box-shadow:0 2px 4px #0008}
+.coachBoard u{width:50px;height:50px;border:2px dashed #ffe9b0;opacity:.85}
+.boardArrow{fill:none;stroke:#ffd15c;stroke-width:4;stroke-linecap:round;animation:boardDraw .5s .55s ease-out both}
+.coachBoard .boardMe{display:grid;place-items:center;width:58px;height:58px;border:3px solid #ffd15c;background:#12303d;overflow:hidden;box-shadow:0 0 0 5px #ffd15c40,0 5px 12px #000a;transition:left .6s,top .6s}
+.boardMe img,.boardMe svg{position:static;width:100%;height:100%;object-fit:cover;border:0;margin:0;border-radius:50%}
+.coachBoard.ask .boardMe{animation:boardSlide 1s 1s cubic-bezier(.5,0,.2,1) both}
+.coachBoard.stay .boardArrow{opacity:.25}
+.coachMove{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:12px}
+.coachMove>div{padding:9px 6px;border-radius:13px;background:#0c1d28;border:1px solid #3d5666}
+.coachMove small{display:block;font-size:13px;color:#c5d6e0}
+.coachMove strong{font-size:18px}
+.coachMove>span{font-size:25px;font-weight:900;color:#ffd15c}
+.coachMove .next{border-color:#d8a94e;background:#40331a}
+.coachMove .next strong{color:#ffe09a}
+.coachScene.stay .next{opacity:.55}
+.coachPicks{display:grid;gap:8px}
+.coachPicks .btn,.coachScene>.btn{margin:0}
+@media(max-height:720px){.coachScene{padding-top:11px}.coachBoard{height:200px;min-height:0}.coachScene h2{font-size:26px;margin-bottom:9px}}
+@keyframes coachIn{from{opacity:0;transform:translateY(-34px) scale(.93)}}
+@keyframes boardDraw{from{opacity:0}}
+@keyframes boardSlide{from{left:var(--ax);top:var(--ay)}}
+@media(prefers-reduced-motion:reduce){.coachScene,.boardArrow,.coachBoard.ask .boardMe{animation:none}.coachBoard .boardMe{transition:none}}
