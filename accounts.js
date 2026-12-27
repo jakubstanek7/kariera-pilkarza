@@ -157,10 +157,11 @@ function createPlayerAccount(sb){
  }
  function card(){
   const label=current?esc(current.name):'Konto gracza';
-  const note=current?status(current):restoring?'Wczytywanie konta…':'Kariery i album na każdym urządzeniu';
-  return `<button class="albumLink playerLogin" data-a=account ${restoring?'disabled':''}>
+  const warning=current?.conflict?'Wybierz zapis':current?.full&&current.dirty?'Brak miejsca':current?.error?'Sprawdź zapis':'';
+  const note=warning||(current?status(current):restoring?'Wczytywanie konta…':'Kariery i album na każdym urządzeniu');
+  return `<button class="albumLink playerLogin" data-a=account aria-label="${label} · ${esc(note)}" ${restoring?'disabled':''}>
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2"/></svg>
-  <span><b>${label}</b><small>${note}</small></span><strong>${current?'Moje konto':'Zaloguj się'}</strong></button>`;
+  <span><b>${label}</b><small${warning?' class=saveProblem':''}>${esc(note)}</small></span><strong>${current?'Moje konto':'Zaloguj się'}</strong></button>`;
  }
  function box(body){
   return `<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Konto gracza">

@@ -10,7 +10,7 @@ const run=code=>vm.runInContext(code,ctx);
 run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n').replace('return {card,open,peek,refresh,','return {card,open,peek,refresh,data:()=>data,body,cleanCard,myStatus,join,packed,drawn,keep,keepable,boxCards,boxBody,guestBox,')+';render=()=>{};const fr=playerFriends=createFriends(sb);');
 (async()=>{
  await run('fr.refresh()');assert.equal(calls.length,0);assert.match(run('fr.card()'),/Zaloguj się/);
- run("const slots={};playerAccount={active:true,id:'me',name:'ja',slot:(n,g)=>{slots[n]=JSON.parse(JSON.stringify(g));},load:n=>slots[n]||null,sync(){}};G=null");
+ run("const slots={};playerAccount={active:true,id:'me',name:'ja',slot:(n,g)=>{slots[n]=JSON.parse(JSON.stringify(g));},load:n=>slots[n]||null,read:()=>[],sync(){}};G=null");
  const bad='<img src=x onerror=1>';
  answer={friends:[{id:'1',login:'ola',ago:5,status:{n:bad,pos:'ATT',club:bad,ovr:'999',y:2030,card:{kind:'gold',club:bad,ovr:1e9,foot:bad,stats:[[bad,bad],'x',[7,'gole']],cut:'constructor',num:'<b>'}}},
   {id:'2',login:'"><b>',ago:1},{id:'3',login:'staś',ago:1},{id:'4',login:'jan',ago:9000,status:{n:'Jan',pos:'constructor'}},{id:'5',login:'nowy',ago:null,status:null}],

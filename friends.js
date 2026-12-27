@@ -153,7 +153,7 @@ function createFriends(sb){
   refresh();
  }
  // The button for every place that shows a room. In a running career only while the room still takes players.
- const partyButton=(code,style='')=>`<button class="btn ${style}" data-a=party data-c="${esc(code)}">👥 Zaproś znajomych</button>`;
+ const partyButton=(code,style='')=>`<button class="btn ${style}" data-a=party data-c="${esc(code)}">Zaproś znajomych</button>`;
  function join(id){
   const i=data.invites.find(x=>x.id===id);if(!i)return;
   const old=[1,2,3].find(n=>{const g=loadN(n);return g?.p&&g.wcode===i.code;});
@@ -418,7 +418,7 @@ function createFriends(sb){
  function card(){
   const on=playerAccount?.active;if(on&&data.owner!==playerAccount.id&&!busy||!on&&data.owner)setTimeout(refresh);
   const wait=data.invites.length+data.asks.length,n=onlineCount();
-  const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0].login+' chce Cię dodać'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · online':data.friends.length?'Nikt nie jest teraz online':'Dodaj znajomych po loginie';
+  const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0].login+' chce Cię dodać'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · w grze':data.friends.length?'Nikt teraz nie gra':'Dodaj znajomych po loginie';
   return `<button class="albumLink playerLogin friendsLink ${wait?'wait':''}" data-a=friends><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1.4A5.6 5.6 0 0 1 8 13h2a5.6 5.6 0 0 1 5.5 5.6V20M16 4.7a3.6 3.6 0 0 1 0 6.6M18.5 13.6a5.6 5.6 0 0 1 3 5V20"/></svg>
   <span><b>Znajomi</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:on?'Otwórz':'Zaloguj się'}</strong></button>`;
  }

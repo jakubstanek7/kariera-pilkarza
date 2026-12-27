@@ -615,6 +615,8 @@ function sharedMinutes(key,club,hs,slot){
    else if(rank<.91&&subs++<5)h.min=8+Math.floor(minutes*23);
   }
  }
+ // Whoever quarrelled with the coach starts half of the matches among the substitutes.
+ for(const h of hs)if(h.bench&&h.pos!=='GK'&&h.min>30&&seeded([key,club,'ławka',h.name].join('|'))()<.5)h.min=20;
 }
 function shAlloc(key,club,hs,goals,slot,year,plays){
  sharedMinutes(key,club,hs,slot);
@@ -653,7 +655,7 @@ function involveShared(S,P,s0,oppStr,gf,gA,slot,myClub,oppClub,nationalKey,match
  const national=!!nationalKey;
  const inj=!national&&S.inj&&slot>=S.inj.s&&slot<S.inj.s+S.inj.d;
  const key=WS+'|'+S.year+'|'+(nationalKey||matchKey||slot),srt=a=>a.sort((x,y)=>x.name<y.name?-1:x.name>y.name?1:0);
- const players=national?S.squadPL.map(x=>({...x})):[{name:S.myClubName||P.name,pos:P.pos,ovr:S.matchOvr??P.ovr,inj:inj?{s:slot,d:1}:null},...(S.hum[myClub]||[]).map(x=>({...x}))];
+ const players=national?S.squadPL.map(x=>({...x})):[{name:S.myClubName||P.name,pos:P.pos,ovr:S.matchOvr??P.ovr,bench:S.bench,inj:inj?{s:slot,d:1}:null},...(S.hum[myClub]||[]).map(x=>({...x}))];
  const hs=shAlloc(key,myClub,srt(players),gf,slot,S.year,plays);
  const os=national?[]:shAlloc(key,oppClub,srt((S.hum[oppClub]||[]).map(x=>({...x}))),gA,oppSlot,S.year,plays);
  const me=hs.find(h=>h.name===(national?S.myPL:S.myClubName||P.name));
@@ -974,7 +976,7 @@ function honourShirt(G){
 }
 function clubEntry(G){
  const c=G.clubs[G.cid],paid=(G.falls||[]).find(f=>f.paid&&G.year-f.y<=FALL_HIT.length);
- const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid,duel:G.dduel?.uid||null,own:ownShare(G),stay:stayPlus(G),saved:paid?{club:paid.club,y:paid.y,stayed:!!paid.stayed}:null};
+ const p=G.p,value=valOf(p),profile={age:p.age,points:careerScore({...p,...p.cs,clean:p.cs.cs,pv:Math.max(p.pv||0,value)}),value,form:G.hist.at(-1)?.rt||0,captain:G.captainClub===G.cid,duel:G.dduel?.uid||null,own:ownShare(G),stay:stayPlus(G),...(onBench(G)?{bench:1}:{}),saved:paid?{club:paid.club,y:paid.y,stayed:!!paid.stayed}:null};
  return {club:c.name,ovr:p.ovr,profile,inj:injuryPlan(G.wcode,G.year,G.p.name,2*(LGBY[c.lg].sz-1),G)};
 }
 // Scouting uses an independent draw so the choice never changes match results.
@@ -1042,11 +1044,11 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
    const xc=ghClub(x,G.year),name=x.name.replace(/ 👤$/,'');
    const lg=G.clubs.find(c=>c.name===xc)?.lg||L.id;
    const inj=room?x.inj:x.injY===G.year?x.inj:injuryPlan(WS,G.year,name,2*(LGBY[lg].sz-1));
-   (S.hum[xc]??=[]).push({name,pos:x.pos,ovr:x.h?.[G.year]?.ovr??x.ovr,inj});
+   (S.hum[xc]??=[]).push({name,pos:x.pos,ovr:x.h?.[G.year]?.ovr??x.ovr,inj,...((x.profile||x.h?.[G.year]?.profile)?.bench?{bench:1}:{})});
   }
  }
  S.mates=S.hum[C.name]||[];
- S.role=promisedRole(G,C.id,P.age,roleOf(P,C));S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){G.assistantClub=G.cid;delete G.tipOn;}
+ S.role=benchRole(G,C.id,P.age,promisedRole(G,C.id,P.age,roleOf(P,C)));S.bench=Number(!!(self?self.profile?.bench:onBench(G)));S.rp=ROLEP[S.role];S.hot=clamp(1+gauss(.16),.72,1.32);if(G.tipOn){G.assistantClub=G.cid;delete G.tipOn;}
  S.tip=G.assistantClub===G.cid;
  S.captain=G.captainClub===G.cid||room?.some(x=>x.club===C.name&&x.profile?.captain);
  if(G.nextHot){S.hot=clamp(S.hot*G.nextHot,.6,1.5);S.hl.push(G.nextHot>1?'🔥 Wchodzisz w sezon z pewnością siebie':'🥶 Słabszy start sezonu');G.nextHot=null;}
@@ -1063,7 +1065,7 @@ function runSeason(G,roster,europe,room){lockStyle(G.p);const P=G.p,C=G.clubs[G.
  if(G.nextInj){const ni=G.nextInj;G.nextInj=null;S.inj={s:0,d:ni.d,sv:ni.sv??true};S.hl.push(ni.reason||'🚑 Zerwane więzadła — wracasz po długiej przerwie');}else if(rand()<pinj){S.inj=randomInjury(rand,rr);S.hl.push(S.inj.name?'🩹 '+S.inj.name:S.inj.sv?'🚑 Poważna kontuzja — długa przerwa':'🩹 Kontuzja — przerwa od gry');}
  if(S.inj&&activeService(G,'physio'))S.inj.d=Math.max(1,S.inj.d-(S.inj.d>=12?2:1));
  }
- const teams=WS?{...S.hum,[C.name]:[...S.mates,{name:S.myClubName,pos:P.pos,ovr:S.matchOvr,inj:S.inj}]}:null;
+ const teams=WS?{...S.hum,[C.name]:[...S.mates,{name:S.myClubName,pos:P.pos,ovr:S.matchOvr,bench:S.bench,inj:S.inj}]}:null;
  // ligi
  const pools=euroPools(G);const eu=euroEntry(pools,C.id);
  for(const lg of LG){const ids=G.clubs.filter(c=>c.lg===lg.id).map(c=>c.id),T={};ids.forEach(i=>T[i]={id:i,w:0,d:0,l:0,gf:0,ga:0,pts:0});
@@ -1205,7 +1207,7 @@ function renewServices(G){
  for(const x of SERVICES)if(G.autoServices.includes(x.id)&&!activeService(G,x.id)&&!serviceBlock(G,x))(subscribe(G,x.id)?paid:short).push(x.id);
  if(paid.length||short.length)G.renewed={y:G.year,paid,short};
 }
-function naturalDev(P,services=[],elite=false,summary=null){const ch={},a=P.age;SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
+function naturalDev(P,services=[],elite=false,summary=null){const ch={},a=P.age-(P.late&&P.age>29?LATE_YEARS:0);SK.forEach(([k])=>{let d;if(a<=18)d=1.8+gauss(.8);else if(a<=21)d=1.2+gauss(.8);else if(a<=25)d=.4+gauss(.6);else if(a<=29)d=gauss(.4);else if(a<=32)d=(k==='spd'?-2:k==='sta'?-1.5:-.8)+gauss(.5);else d=(k==='spd'?-3:k==='sta'?-2.5:k==='phy'?-2:-1.2)+gauss(.6);
  if(a>=22&&a<=29&&P.ovr<89&&P.sk[k]<90)d+=.55;
  if(elite&&a<=32)d+=1.5;
  if(a>=35)d-=Math.min(2,(a-34)*.4);
@@ -1753,7 +1755,7 @@ function genOffers(G){
  }
  if(P.age>=33)special(rootsClub(G),'roots',1);
  if(G.own&&P.age+1>=OWN_AGE)special(G.clubs[G.own.cid],'own',2);
- for(const o of list)o.role=promisedRole(G,o.cid,P.age+1,o.role);
+ for(const o of list)o.role=benchRole(G,o.cid,P.age+1,promisedRole(G,o.cid,P.age+1,o.role));
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
  return contractTerms(G,open.length?open:list);
@@ -1810,7 +1812,7 @@ function applyOffer(G,i){const o=G.offers[i];
  G.p.money+=stayBonus(G,o);
  if(o.rescue||!o.ct)delete G.pay;
  if(!o.rescue&&!o.ct&&(o.k||1)!==1)G.pay={cid:o.cid,k:o.k};
- delete G.war;delete G.offerNote;
+ delete G.war;delete G.offerNote;delete G.auction;
  delete G.lastBetrayal;
  if(rivalMove(G,o.cid)){
   const old=G.clubs[G.cid].name;
@@ -1844,7 +1846,7 @@ const assistPoints=(x,w)=>x.pos==='MID'?Math.min(x.a||0,180)*w.a+Math.max(0,(x.a
 const careerScore=x=>{
  const w=CAREER_POINTS[x.pos]||CAREER_POINTS.ATT;
  return Math.round((x.g||0)*w.g+assistPoints(x,w)+cleanSheets(x)*(w.clean||0)+(x.saves||0)*(w.saves||0)
-  +(x.superBalls||0)*200+(x.decadeXI||0)*DECADE_XI_POINTS+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
+  +(x.adj||0)+(x.superBalls||0)*200+(x.decadeXI||0)*DECADE_XI_POINTS+(x.balls||0)*BALLON_POINTS+(x.titles||0)*12+(x.caps||0)*.8+Math.max(0,(x.peak||0)-60)*3+(x.pv||0)/1e6*.5);
 };
 const SHOP=[
  ['car1','🚗','Używane auto',20000,.03],
@@ -1904,7 +1906,7 @@ function retire(G){const P=G.p;G.farewell??=farewellMatch(G);G.retiredShirt=hono
    award('Pomnik przed stadionem · '+shirt.club,'🗽');
   }
  }
- G.phase='retired';G.career={superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
+ G.phase='retired';G.career={superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,clean:P.cs.cs,saves:P.cs.saves||0,pv:P.pv||0,fans:P.fans||0,name:P.name,pos:P.pos,adj:P.adj||0,num:G.p.clubNum||G.p.num||0,from:G.hist[0]?.y,age:P.age,seasons:G.hist.length,m:P.cs.m,g:P.cs.g,a:P.cs.a,peak:P.peak,balls:P.balls,titles:P.titles,caps:P.caps,money:P.money,clubs:[...new Set(G.hist.map(h=>h.club))]};}
 // ===== POMNIK W BUDOWIE =====
 const STATUE_GOAL={seasons:10,m:350,titles:5};
 function clubLegacies(G){
@@ -2402,7 +2404,7 @@ function raiseWar(G){
  w.over=w.round>=5;
  w.note=`${G.clubs[low.cid].name} podnosi stawkę.${w.over?' To ostatnie słowo obu klubów.':''}`;
 }
-const canHaggle=o=>!o.ct&&!o.own&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
+const canHaggle=o=>!o.auction&&!o.ct&&!o.own&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
 const HAGGLE={some:{k:.15,yes:.72,mid:.07,midChance:.6},all:{k:.4,yes:.22,mid:.15,midChance:.45}};
 // The more a club wants the player, the more it accepts. One try per offer.
 function haggle(G,i,how){
@@ -2418,7 +2420,7 @@ function haggle(G,i,how){
 // A running contract lets the club say no, at most once per window.
 function clubRefuses(G,i){
  const o=G.offers[i];
- if(!o?.buy||o.saga||o.mega||o.war||o.roots||o.own||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
+ if(!o?.buy||o.saga||o.auction||o.mega||o.war||o.roots||o.own||G.p.age>=33||G.refusedYear===G.year||openFall(G,G.clubs[G.cid].name))return false;
  const chance={gwiazda:.35,podstawowy:.2}[roleOf(G.p,G.clubs[G.cid])]||0;
  if(rand()>=chance)return false;
  const fee=transferFee(G,o);
@@ -2703,13 +2705,15 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleBuzz(G,G.S,sum);settleStay(G,G.S,sum);settleSig(G,G.S,sum);settleCurse(G,G.S,sum);settleSecret(G,G.S,sum);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleBuzz(G,G.S,sum);settleStay(G,G.S,sum);settleSig(G,G.S,sum);settleCurse(G,G.S,sum);settleSecret(G,G.S,sum);settleMove(G,G.S,sum);recordReel(G,G.S);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
   if(i>=0)G.ev[i]='captain';
  }
  const own=originEvent(G);if(own)G.ev.unshift(own);
+ // The coach takes the place of an ordinary event, so a season never has more than four.
+ if(coachIdeaDue(G,G.S)){if(G.ev.length>2)G.ev.pop();G.ev.push('coachIdea');}
  G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,18);
  return sum;}
 // ===== LOSOWA HISTORIA =====
@@ -2941,16 +2945,16 @@ const SIG_MOVES={
 };
 const SIG_NEED=[4,12,24,40,60],SIG_LEVELS=['Pierwsze próby','Wychodzi na treningu','Wychodzi w meczu','Rywale już o tym wiedzą','Rywale się tego boją','Nosi Twoje nazwisko'];
 const SIG_SHARE={ATTg:.1,MIDg:.3,MIDa:.17,DEFd:.13,DEFa:.45,GKs:.05};
-const sigMove=G=>G.sig?(SIG_MOVES[G.p.pos]||[]).find(m=>m[0]===G.sig.k)||null:null;
+const sigMove=G=>G.sig?(SIG_MOVES[G.sig.pos||G.p.pos]||[]).find(m=>m[0]===G.sig.k)||null:null;
 const sigOpen=G=>G.phase==='hub'&&!G.sig&&G.hist.length>=2;
 function pickSig(G,k){
  if(!sigOpen(G)||!SIG_MOVES[G.p.pos].some(m=>m[0]===k))return false;
- G.sig={k,y:G.year,n:0,lvl:0};return true;
+ G.sig={k,y:G.year,n:0,lvl:0,pos:G.p.pos};return true;
 }
 const sigChances=(m,type)=>!(m.min>0)?0:type==='g'?m.g||0:type==='a'?m.a||0:type==='s'?Math.min(4,Math.floor((m.saves||0)/2)):m.min>=60?Number(!!m.cs)+Number(m.r>=7.3):0;
 function markSig(G,S){
  const move=sigMove(G);if(!move)return;
- const share=SIG_SHARE[G.p.pos+move[2]]*(1+G.sig.lvl*.22);
+ const share=(SIG_SHARE[G.p.pos+move[2]]||.15)*(1+G.sig.lvl*.22);
  for(const m of S.m){
   const rnd=seeded([G.wcode,G.p.name,S.year,m.comp,m.label,m.opp,'zagranie'].join('|'));let n=0;
   for(let i=sigChances(m,move[2]);i>0;i--)if(rnd()<share)n++;
@@ -3035,6 +3039,119 @@ function settleSecret(G,S,sum){
 }
 const secretShare=G=>G.secret&&SECRETS[G.secret.id]?{id:G.secret.id,won:!!G.secret.done}:null;
 const secretPoints=x=>x?.won&&Object.hasOwn(SECRETS,x.id)?SECRET_POINTS[SECRETS[x.id][0]]:0;
+// ===== TRENER MA NA CIEBIE POMYSŁ =====
+// Once in a career a coach wants the player somewhere else. A yes gives two more years of good legs,
+// a no may end on the bench. Points earned in the old position stay exactly as they were.
+const LATE_YEARS=2;
+const POS_PLACE={ATT:'w ataku',MID:'w pomocy',DEF:'w obronie',GK:'w bramce'};
+const moveTarget=p=>({ATT:'MID',DEF:'MID',MID:p.sk.sho>=p.sk.def?'ATT':'DEF'})[p.pos];
+const onBench=G=>!!G.bench&&G.bench.age===G.p.age&&G.bench.cid===G.cid;
+const benchRole=(G,cid,age,role)=>G.bench&&G.bench.age===age&&G.bench.cid===cid?{gwiazda:'rotacja',podstawowy:'rotacja',rotacja:'rezerwa'}[role]||role:role;
+function coachIdeaDue(G,S){
+ const p=G.p;
+ return !G.move&&p.pos!=='GK'&&p.age>=27&&p.age<=32&&G.hist.length>=5&&S.st.m>=12&&G.clubs[S.club].lg!=='u17'&&G.own?.cid!==S.club&&rand()<.3;
+}
+function changePosition(G){
+ const p=G.p,from=p.pos,to=moveTarget(p),before=p.ovr,score=pos=>careerScore({...p,...p.cs,clean:p.cs.cs,pos,adj:0});
+ p.adj=(p.adj||0)+score(from)-score(to);
+ if(G.sig)G.sig.pos??=from;
+ p.pos=to;p.late=true;
+ // A summer of extra training: the rating starts from the same place.
+ const keys=Object.keys(POS[to].w).sort((a,b)=>POS[to].w[b]-POS[to].w[a]);
+ for(let i=0;i<400&&ovrNow(p)<before;i++){const k=keys.slice(0,4).filter(x=>p.sk[x]<96).sort((a,b)=>p.sk[a]-p.sk[b])[0];if(!k)break;p.sk[k]++;}
+ p.ovr=ovrNow(p);p.peak=Math.max(p.peak,p.ovr);
+ G.move={y:G.year+1,from,to,ok:true};
+ return 'Całe lato uczysz się wszystkiego od nowa. Od nowego sezonu grasz '+POS_PLACE[to]+', a nogi podziękują Ci za to dwoma dodatkowymi latami w formie.';
+}
+function refusePosition(G){
+ const p=G.p,bench=rand()<.5;
+ G.move={y:G.year+1,from:p.pos,to:moveTarget(p),ok:false};
+ if(!bench){G.pend.pts+=3;return 'Trener kiwa głową. „Kto wie, czego chce, ten gra”. Zostajesz '+POS_PLACE[p.pos]+' i dostajesz 3 punkty za charakter.';}
+ G.bench={age:p.age+1,cid:G.cid};
+ return 'Trener zamyka notes. „To poszukam kogoś, kto chce”. Jeśli zostaniesz w tym klubie, zaczynasz nowy sezon na ławce.';
+}
+EV.coachIdea={w:0,own:true,cond:()=>false,t:'📋 Trener ma na Ciebie pomysł',
+ x:G=>`„Widzę Cię ${POS_PLACE[G.move?.to||moveTarget(G.p)]}” – mówi trener i przesuwa Twój magnes na tablicy. W szatni robi się cicho. Zgoda to dwa lata dłużej w formie, ale wszystkiego uczysz się od nowa. Odmowa może skończyć się na ławce.`,
+ o:[[G=>'Dobra, gram '+POS_PLACE[moveTarget(G.p)],changePosition],[G=>'Zostaję '+POS_PLACE[G.p.pos],refusePosition]]};
+// The first season in the new place shows who was right.
+function settleMove(G,S,sum){
+ const m=G.move;if(!m?.ok||m.done||S.year<m.y||S.st.m<8)return;
+ m.done=S.year;const won=sum.avg>=6.9;sum.move={from:m.from,to:m.to,won,avg:sum.avg};if(!won)return;
+ G.pend.pts+=4;sum.pts.tot+=4;sum.pts.lines.push(['Udana zmiana pozycji',4]);fanChange(G.p,Math.max(1500,(G.p.fans||0)*.06));
+ G.cab.push({y:S.year,t:'Druga młodość · '+POS[m.to].n,i:'🔁'});
+}
+// ===== NAJLEPSZE AKCJE KARIERY =====
+// Ten matches worth showing again, collected season by season. The film at the end is made of them.
+const REEL_MAX=10;
+function reelPlay(G,m){
+ const pos=G.p.pos;
+ if(m.g>0)return ['goal',22];
+ if(pos==='GK')return m.saves>=3&&(m.cs||m.pen==='k+'||m.gf>m.ga)?['save',8+m.saves*1.5]:null;
+ if(pos==='MID'&&m.a>0)return ['pass',10+m.a*3];
+ if(pos==='DEF')return m.a>0?['pass',10]:m.min>=60&&m.ga===0&&m.r>=7.2?['tackle',8]:null;
+ return null;
+}
+function recordReel(G,S){
+ const list=(G.reel||[]).slice(),lg=LGBY[S.lg];
+ for(const m of S.m){
+  if(!(m.min>0)||m.comp==='F')continue;
+  const play=reelPlay(G,m);if(!play)continue;
+  const label=m.label||'',final=/— Finał$/.test(label),won=m.gf>m.ga||m.pen==='k+',at=play[0]==='goal'?m.goalMinutes?.at(-1)||null:null;
+  const v=play[1]+(final?won?60:24:/Półfinał/i.test(label)?26:/Ćwierćfinał/i.test(label)?16:0)+({N:/Eliminacje/.test(label)?6:28,E:22,C:6}[m.comp]||lg.t)
+   +(/DERBY/.test(label)?14:0)+(m.duel?14:0)+(S.hum?.[m.opp]?.length&&m.comp!=='N'?12:0)+(at>=85&&m.gf-m.ga===1?24:at>=80&&m.gf>=m.ga?8:0)+(m.g>=3?18:m.g===2?6:0)+(m.sig?10:0)+(won?8:0);
+  if(list.length>=REEL_MAX&&v<=list.at(-1).v)continue;
+  list.push({y:S.year,age:G.p.age,club:m.comp==='N'?'Polska':G.clubs[S.club].name,opp:m.opp,label,comp:m.comp,k:play[0],min:at,gf:m.gf,ga:m.ga,...(m.pen?{pen:m.pen}:{}),g:m.g||0,...(m.sig?{sig:G.sig.k}:{}),v:Math.round(v)});
+  list.sort((a,b)=>b.v-a.v||a.y-b.y);list.length=Math.min(list.length,REEL_MAX);
+ }
+ if(list.length)G.reel=list;
+}
+// Careers that began before the film existed still have the best matches from the album.
+function reelList(G){
+ const list=(G.reel||[]).slice(),pos=G.career?.pos||G.p.pos;
+ for(const m of Object.values(G.moments||{})){
+  if(list.length>=REEL_MAX||list.some(x=>x.y===m.y&&x.opp===m.opp))continue;
+  const k=m.g>0?'goal':pos==='GK'?'save':m.a>0?'pass':pos==='DEF'?'tackle':null;if(!k)continue;
+  list.push({y:m.y,age:m.age,club:m.club,opp:m.opp,label:m.label||'',comp:m.club==='Polska'?'N':'L',k,min:null,gf:m.gf,ga:m.ga,g:m.g||0,v:m.value});
+ }
+ return list.sort((a,b)=>b.v-a.v).slice(0,REEL_MAX);
+}
+// ===== JEDNO MIEJSCE, DWÓCH CHĘTNYCH =====
+// In some seasons one club wants two people from the room and has one place. Each writes down in secret
+// how much of the wage they give up. Whoever gives up more, signs.
+const AUCTION_STEPS=[0,10,20,30,40,50,60],AUCTION_TIME=150000,AUCTION_FROM=2028;
+const auctionDraw=(code,year)=>seeded(['przetarg',code,year].join('|'));
+const auctionYear=G=>!!G.wcode&&G.year>=AUCTION_FROM&&auctionDraw(G.wcode,G.year)()<.5;
+function auctionClubs(G,a,b){
+ const low=Math.min(a.ovr,b.ovr),high=Math.max(a.ovr,b.ovr);
+ return G.clubs.filter(c=>!/^(sa|u17)$/.test(c.lg)&&c.name!==a.club&&c.name!==b.club&&c.s0<=low+4&&c.s0>=high-8&&(LGBY[c.lg].c==='PL'||low>=66)&&!openFall(G,c.name)).sort((p,q)=>q.s0-p.s0||p.name.localeCompare(q.name)).slice(0,6);
+}
+// Everyone in the room may write the draft; the database keeps the first one.
+function auctionDraft(G,players){
+ const r=auctionDraw(G.wcode,G.year);r();
+ const men=players.filter(x=>x.ovr>0&&x.age<=33&&G.clubs.some(c=>c.name===x.club&&c.lg!=='u17')).sort((a,b)=>a.uid<b.uid?-1:1),pairs=[];
+ men.forEach((a,i)=>men.slice(i+1).forEach(b=>{if(Math.abs(a.ovr-b.ovr)<=9&&auctionClubs(G,a,b).length)pairs.push([a,b]);}));
+ if(!pairs.length)return {none:true};
+ const pair=pairs[Math.floor(r()*pairs.length)],clubs=auctionClubs(G,...pair);
+ return {club:clubs[Math.floor(r()*clubs.length)].name,men:pair.map(({uid,name,ovr})=>({uid,name,ovr})),until:Date.now()+AUCTION_TIME};
+}
+const cleanBid=v=>AUCTION_STEPS.includes(v)?v:-1;
+// Returns the winner and whether a coin decided. Nobody wins when both step aside.
+function auctionWinner(G,a,bids){
+ const [p,q]=a.men.map(x=>cleanBid(bids?.[x.uid]));
+ if(p<0&&q<0)return {uid:null};
+ if(p!==q)return {uid:a.men[p>q?0:1].uid};
+ return {uid:a.men[auctionDraw(G.wcode+'|moneta',G.year)()<.5?0:1].uid,coin:true};
+}
+function auctionOffer(G,name,bid){
+ const c=G.clubs.find(x=>x.name===name),o={cid:c.id,role:roleOf(G.p,c),yrs:3,buy:!!G.offers.some(x=>x.ct),auction:true,k:1-Math.max(0,bid)/100};
+ if(o.role==='rezerwa')o.role='rotacja';
+ o.sal=offerSalary(G,o);return o;
+}
+function settleAuction(G,won,bid){
+ const name=G.auction.club;if(won||G.war?.clubs.some(id=>G.clubs[id].name===name))delete G.war;
+ if(won){delete G.saga;G.offers=[auctionOffer(G,name,bid)];return;}
+ const left=G.offers.filter(o=>G.clubs[o.cid].name!==name);if(left.length)G.offers=left;
+}
 // ===== WIECZNY RYWAL =====
 function rivalPickClub(G,ovr,avoid){const P=G.p,pool=G.clubs.filter(c=>c.lg!=='u17'&&c.name!==avoid&&c.id!==G.cid&&(LGBY[c.lg].c==='PL'||ovr>=70));
  const near=pool.filter(c=>Math.abs(c.s0-ovr)<=5);const src=near.length?near:pool.slice().sort((a,b)=>Math.abs(a.s0-ovr)-Math.abs(b.s0-ovr)).slice(0,6);return pick(src);}
