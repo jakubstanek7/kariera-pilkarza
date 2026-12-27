@@ -197,8 +197,8 @@ for(const pos of ['ATT','MID','DEF','GK']){
  assert.equal(deal.signBonus,Math.round(deal.sal*.15));
  assert.ok(offScr().includes('Premia za podpis'));
  const cash=G.p.money;
- const stay=JSON.parse(JSON.stringify(G));applyOffer(stay,0);
- assert.equal(stay.p.money,cash);
+ const stay=JSON.parse(JSON.stringify(G)),loyal=stayBonus(stay,stay.offers[0]);applyOffer(stay,0);
+ assert.equal(stay.p.money,cash+loyal);
  sum.scout.won=false;
  assert.ok(!genOffers(G).some(o=>o.signBonus));
  applyOffer(G,at);

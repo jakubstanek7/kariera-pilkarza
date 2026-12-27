@@ -26,7 +26,7 @@ for(const won of [false,true]){
 G.hist=Array.from({length:12},(_,i)=>({y:2026+i,club:'Klub '+i,m:20,g:1,a:1,rt:7,ovr:70}));G.p.caps=9;G.cab=Array.from({length:60},(_,i)=>({y:2026+i%12,t:'Puchar '+i,i:'🏆'}));retire(G);assert.equal(filmStory().score.bars.length<=20,true);
 G=fresh('Jan');act('dream',{k:''});assert.equal(G.capsule.id,null);assert.equal(overlay(),'');assert.equal(capsuleCard(),'');assert.equal(capsuleResult(G),null);
 G=fresh('Jan');G.hist=[{y:2026,club:'X',m:1}];assert.equal(overlay(),'');assert.ok(!buryCapsule(G,'gold'));
-G=fresh('Jan','pokoj');assert.ok(overlay().includes('data-k=friend'));assert.ok(buryCapsule(G,'friend'));
+G=fresh('Jan','pokoj');G.secret={id:'clubs',n:0};assert.ok(overlay().includes('data-k=friend'));assert.ok(buryCapsule(G,'friend'));
 G.teamPhotos=[{y:2032,stars:true,people:[1,2,3]}];assert.ok(!capsuleResult(G).won);G.teamPhotos.push({y:2033,people:[1,2]});assert.equal(capsuleResult(G).when,2033);
 G=fresh('Jan');const root=rootsClub(G).name;buryCapsule(G,'home');G.hist=[{y:2026,club:root}];assert.ok(!capsuleResult(G).won);G.hist.push({y:2027,club:'Napoli'});assert.ok(!capsuleResult(G).won);G.hist.push({y:2028,club:root});assert.ok(capsuleResult(G).won);
 // ===== TRANSFER FEES AND THE RECORD =====
