@@ -7,6 +7,22 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 vm.runInContext(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
 render=()=>{};
+// The club pays almost as much as the best rival, but never more than it can afford.
+{let kept=0,poor=0;for(const pos of ['ATT','GK'])for(let n=0;n<4;n++){G=newCareer('Jan Kowalski',pos,{},{region:'wlkp_n',code:''});autoAlloc(G.p,40);
+  while(G.p.age<36){G.S=runSeason(G);finishFlow(G);G.ev=[];autoAlloc(G.p,Math.max(0,G.pend.pts));const paid=payRate(G);G.offers=genOffers(G);G.phase='offers';const limit=topWage(G,clubOf());
+   const check=()=>{const best=Math.max(0,...G.offers.filter(o=>!o.stay&&!o.own&&G.clubs[o.cid].lg!=='sa').map(o=>o.sal));for(const o of G.offers)if(o.stay&&clubOf().lg!=='u17'&&!openFall(G,clubOf().name)){
+     assert.ok(o.sal>=Math.min(best*.9,limit)-100,o.sal+' / '+best+' / '+limit);const line=keepLine(o);if(!o.match){assert.equal(line,'');continue;}
+     assert.ok(!/undefined|NaN/.test(line)&&o.sal>=o.match.was);if(o.sal>o.match.was)assert.ok(o.sal<=limit+100,'never above the limit');
+     if(o.match.poor){poor++;assert.ok(line.includes('nie stać'));}else{kept++;assert.ok(line.includes('chce Cię zatrzymać'));}}};
+   check();raiseWar(G);check();const i=G.offers.findIndex(o=>!o.stay&&canHaggle(o));if(i>=0)haggle(G,i,'some');check();
+   const stay=G.offers.findIndex(o=>o.stay&&o.match);if(stay>=0&&n%2){const o=G.offers[stay];applyOffer(G,stay);assert.ok(Math.abs(Math.round(salaryOf(clubOf(),G.p,G.agent)*payRate(G))-o.sal)<=100+o.sal*.001,'the promised wage is paid');}
+   else applyOffer(G,autoPick(G));}}
+ assert.ok(kept>3&&poor>3,kept+' '+poor);
+ // Lech cannot follow Arsenal, but Arsenal can follow Manchester City.
+ G=newCareer('Jan Kowalski','ATT',{},{region:'wlkp_n',code:''});G.p.ovr=82;const id=name=>G.clubs.find(c=>c.name===name).id;
+ const talk=(own,rival)=>{G.cid=id(own);const o={cid:G.cid,stay:true},r={cid:id(rival),sal:salaryOf(G.clubs[id(rival)],G.p)};o.sal=offerSalary(G,o);keepPay(G,[o,r]);return [o,r];};
+ const [lech,arsenal]=talk('Lech Poznań','Arsenal');assert.ok(lech.match.poor&&lech.sal<arsenal.sal*.5,lech.sal+' '+arsenal.sal);
+ const [big,city]=talk('Arsenal','Manchester City');assert.ok(!big.match?.poor&&big.sal>=city.sal*.9-100);}
 const fresh=()=>newCareer('Jan Kowalski','ATT',{},{region:'wlkp_n',code:''});
 const clean=(html,what)=>assert.ok(html&&!/undefined|NaN|null|object Object/.test(html),what+': '+String(html).slice(0,300));
 const season=()=>{G.S=runSeason(G);const sum=finishFlow(G);G.ev=[];autoAlloc(G.p,G.pend.pts);G.offers=genOffers(G);return sum;};

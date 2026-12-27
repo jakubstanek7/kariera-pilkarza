@@ -170,7 +170,7 @@ function createPlayerAccount(sb){
  }
  function form(register=false,name=''){
   return box(`<h2>${register?'Załóż konto':'Zaloguj się'}</h2>
-   <p class=mut>${register?'Bez e-maila. Zapisz hasło w menedżerze haseł, bo nie ma możliwości jego odzyskania.':'Wróć do swoich karier, albumu i Galerii Sław.'}</p>
+   <p class=mut>${register?'Bez e-maila. Zapisz hasło w menedżerze haseł, bo nie ma możliwości jego odzyskania.':'Wróć do swoich karier, albumu i muzeum.'}</p>
    <form data-mode="${register?'register':'login'}">
     <label>Login<input name=login autocomplete=username autocapitalize=none spellcheck=false required minlength=3 maxlength=24 value="${esc(name)}"></label>
     ${register?'<small>3–24 znaki. Litery a–z, cyfry, myślnik i podkreślenie.</small>':''}
@@ -181,7 +181,7 @@ function createPlayerAccount(sb){
    <button class=accountText data-account="${register?'login':'register'}">${register?'Mam już konto':'Nie masz konta? Zarejestruj się'}</button>`);
  }
  const summary=data=>slots.map(n=>data.slots[n]).filter(Boolean).map(g=>esc(g.p.name)+' · '+esc(g.year)+' · '+esc(g.p.ovr)+' OVR').join('<br>')+
-  `<small>${stickers(albumCount(data.stickers))} · Galeria Sław (${data.hof.length})</small>`;
+  `<small>${stickers(albumCount(data.stickers))} · Muzeum: ${data.hof.length}</small>`;
  function panel(){
   const a=current,canImport=!hasData(a.data)&&!Object.keys(a.rooms).length&&hasData(guestData());
   modal.innerHTML=box(`<h2>${esc(a.name)}</h2><p class=mut>${status(a)}</p>
@@ -189,10 +189,17 @@ function createPlayerAccount(sb){
     <div class=accountSummary>${summary(a.data)}</div><button class="btn s" data-account=local>Zachowaj z tego urządzenia</button>
     <div class=accountSummary>${summary(a.conflict.data)}</div><button class="btn s" data-account=cloud>Pobierz z konta</button>`:
     `<div class=accountSummary>${summary(a.data)}</div>
-     ${canImport?'<p>Możesz skopiować kariery solo, osiągnięcia, album i Galerię Sław z trybu gościa. Oryginały zostaną na urządzeniu.</p><button class=btn data-account=import>Skopiuj postęp gościa</button>':''}
+     ${canImport?'<p>Możesz skopiować kariery solo, osiągnięcia, album i muzeum z trybu gościa. Oryginały zostaną na urządzeniu.</p><button class=btn data-account=import>Skopiuj postęp gościa</button>':''}
      <p class=mut>Kariery solo zapisują się automatycznie. Pokoje ze znajomymi zostają na tym urządzeniu.</p>
      <button class="btn s" data-account=sync>Synchronizuj teraz</button>`}
     <button class=accountText data-account=logout>Wyloguj się</button>`);
+ }
+ function created(){
+  const guest=hasData(guestData());
+  modal.innerHTML=box(`<div class=accountDone aria-hidden=true><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></svg></div>
+   <h2>Konto stworzone!</h2><p>Grasz teraz na koncie <b>${esc(current.name)}</b>. Kariery solo zapiszą się na nim same.</p>
+   ${guest?'<p>Masz na tym urządzeniu postęp bez konta. Możesz go tu przenieść.</p><button class=btn data-account=import>Przenieś mój postęp</button>':''}`);
+  const back=modal.querySelector('[data-set=close]');back.textContent=guest?'Zaczynam od nowa':'Zaczynam grę';if(!guest)back.className='btn';
  }
  async function authenticate(login,password,register){
   if(register){
@@ -201,6 +208,14 @@ function createPlayerAccount(sb){
     body:JSON.stringify({login,password})
    });
    if(!res.ok)return ({409:'Ten login jest już zajęty.',429:'Za dużo prób. Spróbuj za godzinę.',400:'Sprawdź login i wybierz mocniejsze hasło.'})[res.status]||'Rejestracja jest chwilowo niedostępna.';
+  }
+  // A new account signs in by itself. The connection gets a few chances, because the login is already taken.
+  if(register){
+   for(let i=0;i<3&&!current;i++){
+    if(i)await new Promise(done=>setTimeout(done,800));
+    try{const {data,error}=await sb.auth.signInWithPassword({email:login+domain,password});if(!error)await enter(data.user);}catch{}
+   }
+   return '';
   }
   const {data,error}=await sb.auth.signInWithPassword({email:login+domain,password});
   if(error)return error.status===429?'Za dużo prób. Spróbuj później.':error.status===400?'Błędny login lub hasło.':NO_NET;
@@ -232,7 +247,9 @@ function createPlayerAccount(sb){
     note(register?'Tworzenie konta…':'Logowanie…');
     f.querySelectorAll('input[type=password]').forEach(input=>input.value='');
     const message=await authenticate(login,password,register);
-    if(message)note(message);else if(current)panel();
+    if(message)return note(message);
+    if(current)return register?created():panel();
+    if(register){el.innerHTML=form(false,login);note('Konto stworzone! Teraz wpisz hasło i zaloguj się.');}
    });
   });
   el.addEventListener('click',e=>{

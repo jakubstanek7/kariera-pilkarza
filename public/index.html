@@ -141,7 +141,7 @@ td,th{font-size:14px}
 @keyframes pulse{to{box-shadow:0 0 0 4px rgba(255,107,107,.25),var(--sh)}}
 /* wielki napis przed meczem */
 .lv.intro{background:radial-gradient(700px 500px at 50% 40%,rgba(255,209,92,.25),transparent 70%),rgba(3,10,6,.95)}
-.lintro{text-align:center;width:100%;max-width:440px}
+.lv>.lintro{text-align:center;width:100%;max-width:440px}
 .lbig{font-size:44px;font-weight:900;line-height:1.05;color:var(--go);text-shadow:0 0 30px rgba(255,209,92,.6);animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both;letter-spacing:-.01em}
 .lsub{margin-top:12px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;font-size:14px;animation:fadein .4s .1s both}
 .lvs{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0;font-size:18px;animation:fadein .4s .25s both}.lvs i{font-style:normal;color:var(--mu);font-weight:800}
@@ -812,7 +812,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .statueRows{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.statueRows div{padding:9px 4px;text-align:center;border:1px solid var(--ln);border-radius:12px;background:#091824}
 .statueRows b{display:block;font-size:17px}.statueRows small{color:var(--mu);font-size:12.5px}.statueRows .ok{border-color:#d9a63e}.statueRows .ok b{color:#ffd97f}
 .danceNow{border-color:#a4629c;background:linear-gradient(120deg,#3a1f3b,#101d2b 80%)}.danceNow.won{border-color:#ffd15c;background:linear-gradient(120deg,#4a3410,#101d2b 80%)}
-.lintro .decadeDuel{text-align:left;margin:14px 0}.decadeDuel>img{display:block;width:100%;border-radius:12px}
+.lintro .decadeDuel{text-align:left;margin:14px 0}.decadeDuel>img{display:block;max-width:100%;max-height:max(100px,100vh - 360px);margin:auto;border-radius:12px}
 .duelNames{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 2px}.duelNames div{min-width:0;overflow-wrap:anywhere}.duelNames div:last-child{text-align:right}
 .duelNames b{display:block;line-height:1.2}.duelNames small{color:var(--mu);font-size:13px}.duelNames strong{font-size:30px;color:#ffd97f;font-variant-numeric:tabular-nums}
 .duelVerdict{text-align:center;font-weight:700;margin:6px 0 10px}
@@ -1246,6 +1246,8 @@ body:has(.kickoff,.roomWait){padding-bottom:env(safe-area-inset-bottom,0px)}
  .homeTable .hrt{font-size:12px}.homeTable .hrt :is(td,th){padding-inline:1px}
  .lobbyPlayer{gap:6px}.roomActions>.btn{font-size:13px}
 }
+.keepLine{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0f3d2c;color:#dff7ea;font-size:14px}.keepLine b{display:block;color:#8ff0c0}.keepLine strong{color:#ffd97f}.keepLine.poor{background:#3a2a12;color:#f7e8cf}.keepLine.poor b{color:#ffc46b}
+.accountDone{display:grid;place-items:center;width:72px;height:72px;margin:4px auto 0;border-radius:50%;background:linear-gradient(#c6ff70,#57edb9)}.accountDone svg{width:42px;fill:none;stroke:#07281c;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.accountDone~p{text-align:center;margin:0}
 
 </style></head><body><div id="app"></div>
 <script>
@@ -3009,7 +3011,7 @@ function genOffers(G){
  for(const o of list)o.role=benchRole(G,o.cid,P.age+1,promisedRole(G,o.cid,P.age+1,o.role));
  // A bankrupt club buys nobody.
  const open=list.filter(o=>o.stay||o.roots||o.signBonus||!openFall(G,G.clubs[o.cid].name));
- return contractTerms(G,open.length?open:list);
+ return keepPay(G,contractTerms(G,open.length?open:list));
 }
 function standardOffers(G){
  const offers=ensureOffers(G,genOffersBase(G)),scout=G.sum?.scout;
@@ -3062,7 +3064,7 @@ function applyOffer(G,i){const o=G.offers[i];
  if(o.freeBonus)G.p.money+=o.freeBonus;
  G.p.money+=stayBonus(G,o);
  if(o.rescue||!o.ct)delete G.pay;
- if(!o.rescue&&!o.ct&&(o.k||1)!==1)G.pay={cid:o.cid,k:o.k};
+ if(!o.rescue&&(!o.ct||o.match)&&(o.k||1)!==1)G.pay={cid:o.cid,k:o.k};
  delete G.war;delete G.offerNote;delete G.auction;
  delete G.lastBetrayal;
  if(rivalMove(G,o.cid)){
@@ -3618,6 +3620,24 @@ function dropCheaper(G,fee){
  return out.map(o=>G.clubs[o.cid].name);
 }
 const cheaperNote=names=>names.length?(names.length>1?' Odpadają też niższe oferty: ':' Odpada też niższa oferta: ')+names.join(', ')+'.':'';
+// ----- Klub, który chce zatrzymać piłkarza -----
+// The club pays almost as much as the best rival, but only when it can afford it. Every club has a ceiling:
+// the wage of the greatest star on its own pay scale. A small club cannot follow a giant, and nobody follows Arab money.
+const KEEP_SHARE=.9,KEEP_NEW=.95;
+const topWage=(G,c)=>salaryOf(c,{ovr:c.s0+30},G.agent);
+function keepPay(G,list=G.offers){
+ const own=G.clubs[G.cid],stays=list.filter(o=>o.stay&&!o.rescue);
+ if(!stays.length||own.lg==='u17'||G.own?.cid===own.id||openFall(G,own.name))return list;
+ const best=list.filter(o=>!o.stay&&!o.own&&!o.auction&&G.clubs[o.cid].lg!=='sa').sort((a,b)=>b.sal-a.sal)[0];if(!best)return list;
+ const limit=topWage(G,own);
+ for(const o of stays){
+  const target=best.sal*(o.extend?KEEP_NEW:KEEP_SHARE);if(o.sal>=target)continue;
+  const was=o.match?.was??o.sal,pay=Math.min(target,limit);
+  if(pay>o.sal){o.k=pay/salaryOf(own,G.p,G.agent);o.sal=offerSalary(G,o);}
+  o.match={club:G.clubs[best.cid].name,sal:best.sal,was,poor:limit<target};
+ }
+ return list;
+}
 function contractTerms(G,list){
  const P=G.p,own=G.clubs[G.cid];
  if(own.lg==='u17')return list;
@@ -3626,7 +3646,7 @@ function contractTerms(G,list){
   running.k=k;running.sal=offerSalary(G,running);
   // One year left: the club pays more now or loses the player for nothing.
   if(running.yrs===1&&(running.role==='gwiazda'||running.role==='podstawowy'||shape>=-.1)&&!openFall(G,own.name)){
-   const o={cid:own.id,role:running.role,yrs:P.age>=32?2:3,stay:true,extend:true,k:Math.min(1.5,k*(1.1+clamp((shape+.4)*.2,0,.15)))};
+   const o={cid:own.id,role:running.role,yrs:P.age>=32?2:3,stay:true,extend:true,k:Math.max(k,Math.min(1.5,k*(1.1+clamp((shape+.4)*.2,0,.15))))};
    o.sal=offerSalary(G,o);list.splice(list.indexOf(running)+1,0,o);
   }
  }else for(const o of list)if(!o.stay&&!o.signBonus&&!o.own)o.freeBonus=Math.round(o.sal*.3/100)*100;
@@ -3652,16 +3672,16 @@ function raiseWar(G){
  }
  const low=bids[0].k<=bids[1].k?bids[0]:bids[1];low.k=+(low.k+.1+rand()*.12).toFixed(2);low.sal=offerSalary(G,low);
  if(low.freeBonus)low.freeBonus=Math.round(low.sal*.3/100)*100;
- w.over=w.round>=5;
+ w.over=w.round>=5;keepPay(G);
  w.note=`${G.clubs[low.cid].name} podnosi stawkę.${w.over?' To ostatnie słowo obu klubów.':''}`;
 }
-const canHaggle=o=>!o.auction&&!o.ct&&!o.own&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
+const canHaggle=o=>!o.auction&&!o.match?.poor&&!o.ct&&!o.own&&!o.saga&&!o.war&&!o.tried&&!o.rescue;
 const HAGGLE={some:{k:.15,yes:.72,mid:.07,midChance:.6},all:{k:.4,yes:.22,mid:.15,midChance:.45}};
 // The more a club wants the player, the more it accepts. One try per offer.
 function haggle(G,i,how){
  const o=G.offers[i],h=HAGGLE[how];if(!o||!h||G.phase!=='offers'||!canHaggle(o))return null;
  const name=G.clubs[o.cid].name,wish={gwiazda:.16,podstawowy:.06,rotacja:-.06,rezerwa:-.16}[o.role]+clamp((seasonClass(G)+.4)*.2,-.1,.15)+(G.p.age>=33?-.1:G.p.age<=24?.04:0)+(G.agent?.04:0);
- const raise=x=>{o.k=+((o.k||1)*(1+x)).toFixed(3);o.sal=offerSalary(G,o);if(o.freeBonus)o.freeBonus=Math.round(o.sal*.3/100)*100;};
+ const raise=x=>{const old=o.k||1;o.k=+(old*(1+x)).toFixed(3);if(o.stay)o.k=Math.min(o.k,Math.max(old,topWage(G,G.clubs[o.cid])/salaryOf(G.clubs[o.cid],G.p,G.agent)));o.sal=offerSalary(G,o);if(o.freeBonus)o.freeBonus=Math.round(o.sal*.3/100)*100;keepPay(G);};
  o.tried=true;
  if(rand()<h.yes+wish){raise(h.k);o.note='Zgoda! Klub przyjął Twoje warunki.';return 'yes';}
  if(rand()<h.midChance+wish){raise(h.mid);o.note='Spotkaliście się pośrodku.';return 'mid';}
@@ -3726,7 +3746,7 @@ function closeSaga(G){
  const c=G.clubs[s.cid],own=G.clubs[G.cid];s.done=true;s.won=rand()<clamp(s.chance,.1,.9);
  if(s.won){
   const o={cid:s.cid,role:roleOf(G.p,c),yrs:3,buy:true,saga:true,k:+s.k.toFixed(2)};o.sal=offerSalary(G,o);
-  G.offers=[o,...G.offers.filter(x=>x.cid!==s.cid)];G.offerNote=`Kluby się dogadały! ${c.name} czeka na Twój podpis.`;return s;
+  G.offers=[o,...G.offers.filter(x=>x.cid!==s.cid)];G.offerNote=`Kluby się dogadały! ${c.name} czeka na Twój podpis.`;keepPay(G);return s;
  }
  s.why=pick(SAGA_FAILS);
  G.offerNote={late:`Dokumenty dotarły minutę po północy. ${c.name} został bez Ciebie.`,price:`${own.name} do końca żądał więcej. ${c.name} odchodzi od stołu.`,medical:`Lekarze kręcili nosem nad Twoim kolanem. ${c.name} rezygnuje z transferu.`}[s.why];
@@ -3734,7 +3754,7 @@ function closeSaga(G){
  const stay=G.offers.find(o=>o.ct);
  if(s.grace&&stay){const k=+(payRate(G)*1.1).toFixed(3);G.pay={cid:own.id,k};stay.k=k;stay.sal=offerSalary(G,stay);s.raise=true;G.offerNote+=` ${own.name} docenia, że grałeś fair, i podnosi Ci pensję o 10%.`;}
  if(s.listen&&s.rival!=null){const o=G.offers.find(x=>x.cid===s.rival);if(o){o.k=+((o.k||1)*1.18).toFixed(3);o.sal=offerSalary(G,o);o.note='Podbili stawkę w czasie licytacji: +18% pensji.';}}
- return s;
+ keepPay(G);return s;
 }
 // ===== POWRÓT DO KORZENI =====
 const HOME_STAR={peak:78,fans:250000},HOME_AWAY=3;
@@ -5354,10 +5374,10 @@ function decadeDuel(){
 function duelPoster(a,b){
  const key=['duel',a.name,a.number,a.club,a.look.hair,b.name,b.number,b.club,b.look.hair].join('|');if(PHOTOS.has(key))return PHOTOS.get(key);
  const cv=document.createElement?.('canvas'),x=cv?.getContext?.('2d');if(!x)return '';
- cv.width=400;cv.height=230;
+ const scale=4;cv.width=400*scale;cv.height=230*scale;x.scale(scale,scale);
  const side=(who,left)=>{const c=clubGlow(who.kit.colors);x.save();x.beginPath();left?(x.moveTo(0,0),x.lineTo(222,0),x.lineTo(178,230),x.lineTo(0,230)):(x.moveTo(222,0),x.lineTo(400,0),x.lineTo(400,230),x.lineTo(178,230));x.clip();
   const g=x.createLinearGradient(left?0:400,0,200,230);g.addColorStop(0,`rgb(${c.map(v=>v*.75|0)})`);g.addColorStop(1,'#0a1018');x.fillStyle=g;x.fillRect(0,0,400,230);
-  x.translate(left?92:308,176);x.scale(1.28,1.28);drawFigure(x,who,{turn:left?.86:1});x.restore();};
+  x.translate(left?92:308,176);x.scale(1.28,1.28);drawFigure(x,who,{turn:1});x.restore();};
  side(a,true);side(b,false);x.strokeStyle='#ffd15c';x.lineWidth=5;x.beginPath();x.moveTo(222,0);x.lineTo(178,230);x.stroke();
  const url=cv.toDataURL('image/jpeg',.88);PHOTOS.set(key,url);return url;
 }
@@ -5906,10 +5926,15 @@ function favouriteBanner(rank){
 function offerTitle(o){
  return o.saga?'📝 Finał sagi transferowej':o.war?'🔥 Wojna o Ciebie':o.extend?'✍️ Klub chce Cię zatrzymać':o.mega?'💎 Kontrakt życia':o.lastCL?'⭐ Ostatnia szansa na Ligę Mistrzów':o.fortune?'🇸🇦 Arabska fortuna':o.own?'🏛️ Zagraj w swoim klubie':o.roots?'❤️ Powrót do korzeni':o.signBonus?'📞 Oferta od agenta':o.ct?(o.yrs===1?'Ostatni rok kontraktu':'Kontrakt trwa — jeszcze '+o.yrs+' lata'):o.stay?'Zostań w klubie':o.buy?'Klub wykupuje Twój kontrakt':o.freeBonus?'Przychodzisz za darmo':'Nowa oferta';
 }
+function keepLine(o){
+ const m=o.match;if(!m)return '';
+ if(m.poor)return `<p class="keepLine poor"><b>Klubu nie stać na więcej</b>${esc(m.club)} daje ${fmtE(m.sal)} za sezon. ${o.sal>m.was?`Twój klub podnosi pensję z ${fmtE(m.was)} do <strong>${fmtE(o.sal)}</strong> i to jest jego limit.`:'Twój klub płaci Ci już najwięcej, ile może.'}</p>`;
+ return `<p class=keepLine><b>Klub chce Cię zatrzymać</b>${esc(m.club)} daje ${fmtE(m.sal)} za sezon. Żeby Cię zatrzymać, klub podnosi pensję z ${fmtE(m.was)} do <strong>${fmtE(o.sal)}</strong>.</p>`;
+}
 function offerCard(o,i,pools,fav=[]){
- const c=G.clubs[o.cid],L=LGBY[c.lg],raised=(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
+ const c=G.clubs[o.cid],L=LGBY[c.lg],raised=!(o.match&&o.sal>o.match.was)&&(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
  const last=o.ct&&o.yrs===1,rank=o.stay?-1:fav.indexOf(o.cid);
- return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${o.cid===G.cid?stayOffer(o):''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ return `<div class="card of${o.war||o.saga?' warOffer':''}${rank<0?'':' favOffer'}">${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}<h3>${offerTitle(o)}</h3>${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${keepLine(o)}${o.cid===G.cid?stayOffer(o):''}${o.stay?'':lgMove(o.cid)}<h2>${flag(L.c)} ${esc(c.name)}</h2><div class=kv><span>Liga</span><b>${L.n}</b>${transferPlace(c,G.year)}${transferEurope(pools,c.id)}<span>Rola</span><b>${o.role}</b><span>Pensja</span><b>${fmtE(o.sal)} / sezon${raised}</b>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
  <div class=offerBtns><button class=btn data-a=pickoff data-i=${i}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'}</button>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div></div>`;
 }
@@ -12426,7 +12451,7 @@ function createPlayerAccount(sb){
  }
  function form(register=false,name=''){
   return box(`<h2>${register?'Załóż konto':'Zaloguj się'}</h2>
-   <p class=mut>${register?'Bez e-maila. Zapisz hasło w menedżerze haseł, bo nie ma możliwości jego odzyskania.':'Wróć do swoich karier, albumu i Galerii Sław.'}</p>
+   <p class=mut>${register?'Bez e-maila. Zapisz hasło w menedżerze haseł, bo nie ma możliwości jego odzyskania.':'Wróć do swoich karier, albumu i muzeum.'}</p>
    <form data-mode="${register?'register':'login'}">
     <label>Login<input name=login autocomplete=username autocapitalize=none spellcheck=false required minlength=3 maxlength=24 value="${esc(name)}"></label>
     ${register?'<small>3–24 znaki. Litery a–z, cyfry, myślnik i podkreślenie.</small>':''}
@@ -12437,7 +12462,7 @@ function createPlayerAccount(sb){
    <button class=accountText data-account="${register?'login':'register'}">${register?'Mam już konto':'Nie masz konta? Zarejestruj się'}</button>`);
  }
  const summary=data=>slots.map(n=>data.slots[n]).filter(Boolean).map(g=>esc(g.p.name)+' · '+esc(g.year)+' · '+esc(g.p.ovr)+' OVR').join('<br>')+
-  `<small>${stickers(albumCount(data.stickers))} · Galeria Sław (${data.hof.length})</small>`;
+  `<small>${stickers(albumCount(data.stickers))} · Muzeum: ${data.hof.length}</small>`;
  function panel(){
   const a=current,canImport=!hasData(a.data)&&!Object.keys(a.rooms).length&&hasData(guestData());
   modal.innerHTML=box(`<h2>${esc(a.name)}</h2><p class=mut>${status(a)}</p>
@@ -12445,10 +12470,17 @@ function createPlayerAccount(sb){
     <div class=accountSummary>${summary(a.data)}</div><button class="btn s" data-account=local>Zachowaj z tego urządzenia</button>
     <div class=accountSummary>${summary(a.conflict.data)}</div><button class="btn s" data-account=cloud>Pobierz z konta</button>`:
     `<div class=accountSummary>${summary(a.data)}</div>
-     ${canImport?'<p>Możesz skopiować kariery solo, osiągnięcia, album i Galerię Sław z trybu gościa. Oryginały zostaną na urządzeniu.</p><button class=btn data-account=import>Skopiuj postęp gościa</button>':''}
+     ${canImport?'<p>Możesz skopiować kariery solo, osiągnięcia, album i muzeum z trybu gościa. Oryginały zostaną na urządzeniu.</p><button class=btn data-account=import>Skopiuj postęp gościa</button>':''}
      <p class=mut>Kariery solo zapisują się automatycznie. Pokoje ze znajomymi zostają na tym urządzeniu.</p>
      <button class="btn s" data-account=sync>Synchronizuj teraz</button>`}
     <button class=accountText data-account=logout>Wyloguj się</button>`);
+ }
+ function created(){
+  const guest=hasData(guestData());
+  modal.innerHTML=box(`<div class=accountDone aria-hidden=true><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></svg></div>
+   <h2>Konto stworzone!</h2><p>Grasz teraz na koncie <b>${esc(current.name)}</b>. Kariery solo zapiszą się na nim same.</p>
+   ${guest?'<p>Masz na tym urządzeniu postęp bez konta. Możesz go tu przenieść.</p><button class=btn data-account=import>Przenieś mój postęp</button>':''}`);
+  const back=modal.querySelector('[data-set=close]');back.textContent=guest?'Zaczynam od nowa':'Zaczynam grę';if(!guest)back.className='btn';
  }
  async function authenticate(login,password,register){
   if(register){
@@ -12457,6 +12489,14 @@ function createPlayerAccount(sb){
     body:JSON.stringify({login,password})
    });
    if(!res.ok)return ({409:'Ten login jest już zajęty.',429:'Za dużo prób. Spróbuj za godzinę.',400:'Sprawdź login i wybierz mocniejsze hasło.'})[res.status]||'Rejestracja jest chwilowo niedostępna.';
+  }
+  // A new account signs in by itself. The connection gets a few chances, because the login is already taken.
+  if(register){
+   for(let i=0;i<3&&!current;i++){
+    if(i)await new Promise(done=>setTimeout(done,800));
+    try{const {data,error}=await sb.auth.signInWithPassword({email:login+domain,password});if(!error)await enter(data.user);}catch{}
+   }
+   return '';
   }
   const {data,error}=await sb.auth.signInWithPassword({email:login+domain,password});
   if(error)return error.status===429?'Za dużo prób. Spróbuj później.':error.status===400?'Błędny login lub hasło.':NO_NET;
@@ -12488,7 +12528,9 @@ function createPlayerAccount(sb){
     note(register?'Tworzenie konta…':'Logowanie…');
     f.querySelectorAll('input[type=password]').forEach(input=>input.value='');
     const message=await authenticate(login,password,register);
-    if(message)note(message);else if(current)panel();
+    if(message)return note(message);
+    if(current)return register?created():panel();
+    if(register){el.innerHTML=form(false,login);note('Konto stworzone! Teraz wpisz hasło i zaloguj się.');}
    });
   });
   el.addEventListener('click',e=>{
