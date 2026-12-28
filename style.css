@@ -1968,3 +1968,92 @@ body:has(#app .careerUI){padding-bottom:0}
 @keyframes boardDraw{from{opacity:0}}
 @keyframes boardSlide{from{left:var(--ax);top:var(--ay)}}
 @media(prefers-reduced-motion:reduce){.coachScene,.boardArrow,.coachBoard.ask .boardMe{animation:none}.coachBoard .boardMe{transition:none}}
+/* Match panel: the score and controls never scroll with the list of goals. */
+.lv.matchView{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100%;height:100dvh;padding:0;overflow:hidden;--goalGreen:#83f5bb;--goalRed:#ff9b9f}
+.lv.matchView>*{margin-block:0!important;min-width:0}
+.lv.matchView .arena{min-height:0;padding:calc(14px + env(safe-area-inset-top,0px)) 10px 16px}
+.lv.matchView .scoreboard{align-items:start;margin-top:clamp(12px,3vh,28px)}
+.lv.matchView .scoreboard .matchTeam{font-size:clamp(14px,4.2vw,19px);line-height:1.15;gap:6px}
+.lv.matchView .matchTeam .emblem{width:clamp(44px,8vh,78px);height:auto}
+.lv.matchView .matchTeam small{font-size:12px;font-weight:700}
+.lv.matchView .finalscore{align-self:center;font-size:clamp(38px,13vw,78px);margin:0;gap:4px}
+.lv.matchView .matchOutcome{font-size:clamp(21px,6.6vw,32px);margin-top:10px;line-height:1.15}
+.lv.matchView .matchOutcome .label{margin-bottom:2px;letter-spacing:1px;font-size:14px}
+.lv.matchView .matchOutcome [role=status]{min-height:1.15em}
+.lv.matchView .arena .meter{margin:6px auto 0}
+.lv.matchView .events{overflow-y:auto;overscroll-behavior:contain;min-height:0;align-self:stretch;padding:10px 0 6px;overflow-anchor:none}
+.lv.matchView .eventheader{font-size:14px;padding:4px 0 10px;margin-bottom:3px}
+.lv.matchView .eventheader span:first-child{text-align:left}
+.lv.matchView .eventheader span:last-child{text-align:right}
+.lv.matchView .event{min-height:66px}
+.lv.matchView .theirGoal{--goal:var(--goalRed);--tint:#432432}
+.lv.matchView .ourGoal{--goal:var(--goalGreen);--tint:#123c33}
+.lv.matchView .matchTeam small,.lv.matchView .eventheader span,.lv.matchView .event .scorer>div,.lv.matchView .matchOutcome.theirGoal,.lv.matchView .matchOutcome.ourGoal{color:var(--goal)}
+.lv.matchView .event .scorer{background:linear-gradient(110deg,var(--tint),#122331);border-color:var(--goal)}
+.lv.matchView .event>b{color:var(--goal)}
+.lv.matchView .event.noGoal{--goal:#b5c3cc;--tint:#26313f}
+.lv.matchView.loss .matchOutcome{color:var(--goalRed)}
+.lv.matchView .action{position:static;transform:none;justify-self:center;box-shadow:none;padding:10px 0 calc(12px + var(--safe));background:#071421}
+.lv.matchView .action [data-l=skip]{background:#132637;color:#cee0ec;box-shadow:none;border:1px solid #375167;font-size:16px}
+@media(max-height:660px){
+ .lv.matchView .arena{padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:8px}
+ .lv.matchView .scoreboard{margin-top:10px}
+ .lv.matchView .matchOutcome{margin-top:5px}
+ .lv.matchView .matchTeam .emblem{width:42px}
+ .lv.matchView .action{padding:5px 0 calc(6px + var(--safe))}
+ .lv.matchView .action .btn{min-height:44px;padding:9px}
+}
+@media(max-height:460px){
+ .lv.matchView .matchTeam .emblem,.lv.matchView .arena>small,.lv.matchView .arena .meter{display:none}
+ .lv.matchView .finalscore{font-size:35px}
+ .lv.matchView .matchOutcome{display:flex;justify-content:center;align-items:center;gap:10px;font-size:19px}
+ .lv.matchView .scoreboard .matchTeam,.lv.matchView .rivalry{font-size:14px}
+}
+/* An offer expands in its place in the list. */
+.careerUI.offersView{padding-bottom:calc(104px + var(--safe))}
+.offersView .bids{grid-template-columns:minmax(0,1fr)}
+.offersView .bidGroup{min-width:0;overflow-anchor:none}
+.offersView .bid{scroll-margin-top:calc(10px + env(safe-area-inset-top,0px));grid-template-columns:minmax(0,1fr)}
+.offersView .bid .clubcopy{min-width:0}
+.offersView .bid .emblem{flex:none}
+.offersView .bidTags .bidToggle{padding:0 2px;color:var(--soft);margin-left:auto}
+.offersView .selected .bidToggle{transform:rotate(180deg);color:var(--green)}
+.offersView .expanded{border-radius:16px;background:#102433;box-shadow:0 0 0 1px #59cc9a}
+.offersView .bid.selected{border-radius:16px 16px 0 0;border-color:transparent;box-shadow:none;border-bottom:1px solid #71efb844}
+.offersView .bidGroup .offerTerms{margin:0;border:0;background:transparent;padding:10px 12px 4px}
+.offersView .bidActions{display:flex;gap:8px}
+.offersView .bidActions .btn,.offersView .offerTerms .bidActions .btn.s{flex:1 1 0;min-width:0;padding:10px 4px;line-height:1.2;font-size:15px;margin:0;min-height:46px}
+.offersView .bidActions .btn.s{background:#193749;border:1px solid #6491a5;color:#edf8ff}
+.offersView .bidActions .btn:disabled{opacity:.42}
+.offersView .bidGroup .offerTerms .dealTerms{margin:6px 0 0}
+.offersView .offerTerms .specialHero{margin:10px 0;border-radius:12px}
+.offersView .specialHero .specialName{font-size:25px}
+.offersView .offerTerms .haggle{scroll-margin-bottom:calc(98px + var(--safe))}
+/* Retirement summary */
+.careerEnd{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:24px}
+.careerEnd>*{min-width:0;max-width:100%;margin-block:0}
+.careerEnd .endIdentity{padding:14px 0}
+.careerEnd .endIdentity h1{margin:0;overflow-wrap:anywhere}
+.careerEnd .endGrade{font-size:18px;padding-top:10px}
+.careerEnd .endStats:has(>div:nth-child(9):last-child) div{flex-basis:calc(33.333% - 1px)}
+.careerEnd .endStats div{padding:12px 2px;line-height:1.2;align-content:center}
+.careerEnd .endStats span{font-size:clamp(11px,3vw,13px)}
+.careerEnd .endBest>div{min-width:0}
+.careerEnd .endBest h3,.careerEnd .endBest p{margin:0}
+.careerEnd .endBest b{display:block;margin:4px 0}
+.endMovies{display:grid;gap:8px}
+.endMovies .btn{margin:0;min-height:48px}
+.endChapter{border:1px solid var(--ln);border-radius:16px;background:var(--c);padding:0 12px}
+.endChapter>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:700;min-height:54px;gap:10px}
+.endChapter>summary::-webkit-details-marker{display:none}
+.endChapter>summary svg{flex:none;color:var(--ac)}
+.endChapter[open]>summary svg{transform:rotate(180deg)}
+.endChapter .card{min-width:0;max-width:100%}
+.endChapter .cmpt{display:table;table-layout:auto;width:max-content;min-width:100%}
+.endChapter .cmpt td,.endChapter .cmpt th{min-width:72px;max-width:140px;white-space:normal}
+.endChapter .card:has(.cmpt){overflow-x:auto}
+.careerEnd .wr span{min-width:0}
+@media(max-width:370px){
+ .careerEnd .endBest{padding:12px;gap:8px}
+ .careerEnd .endBest strong{font-size:20px;padding:7px}
+}

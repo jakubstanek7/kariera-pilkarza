@@ -48,6 +48,18 @@ G=newCareer('Jan','ATT',{},{});G.phase='offers';const fav=clFavourites(euroPools
 const plain=G.clubs.find(c=>!fav.includes(c.id)&&c.id!==G.cid&&c.lg!=='u17'),offer=cid=>({cid,role:'gwiazda',sal:1e6,yrs:2});
 G.offers=[{...offer(G.cid),stay:true},offer(plain.id),offer(fav[1])];const page=offScr();
 assert.equal(page.split('favOffer').length-1,1);assert.ok(page.indexOf('Faworyt Ligi Mistrzów')<page.indexOf('data-i=0')&&page.includes('Drugi najsilniejszy klub'));assert.ok(page.indexOf('data-i=2')<page.indexOf('data-i=0'));
+// Keep the signing and negotiation actions in the selected row even after sorting.
+const mounted=()=>offScr().replace(/<template>.*?<\\/template>/gs,'');
+assert.ok(!mounted().includes('data-a=pickoff'));
+for(const index of [1,2]){
+ UI.offerFocus=G.offers[index];UI.neg=index;
+ const body=mounted(),rows=body.split('<article class="bidGroup').slice(1);
+ assert.equal(rows.length,G.offers.length);
+ assert.equal(rows.filter(row=>row.includes('data-a=pickoff')).length,1);
+ const selected=rows.find(row=>row.includes('data-a=offerView data-i='+index+' '));
+ for(const action of ['neg','haggle','pickoff'])assert.ok(selected.includes('data-a='+action+' data-i='+index+' '));
+}
+UI.neg=null;UI.offerFocus=null;
 G.offers=[{...offer(fav[0]),stay:true}];assert.ok(!offScr().includes('favOffer'));
 `,ctx);
 // The recordings are loaded on demand, use the same gain as live music, and can be skipped.

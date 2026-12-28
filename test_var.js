@@ -32,6 +32,22 @@ function client(name){
   else assert.equal(ev.length,2);
  }
  assert.ok(Math.abs(checked/N-.12)<.02,'checked share '+checked/N);assert.ok(Math.abs(denied/checked-.4)<.05,'denied share '+denied/checked);
+ // The scoreboard stays put while the goal feed follows the latest scorer.
+ for(const meHome of [true,false]){
+  const game=client('Mila'),feed={scrollTop:0,scrollHeight:920},view={scrollTop:0,scrollHeight:1560};
+  game.live.querySelector=q=>q==='.events'?feed:q==='.matchView'?view:null;
+  game.run(`liveStart(match(1,1,{me:'${meHome?'A':'B'}'}),'Final','fixture');
+    Object.assign(LIVE,{intro:0,ev:[{side:'h',who:'A',min:12},{side:'a',who:'B',min:19}],shown:1,flash:5,h:1});
+    liveRender()`);
+  assert.ok(game.live.innerHTML.includes(meHome?'Nasz gol!':'Gol rywali'));
+  assert.equal(feed.scrollTop,920);assert.equal(view.scrollTop,0);
+  game.run('LIVE.shown=2;LIVE.a=1;liveRender()');
+  assert.ok(game.live.innerHTML.includes(meHome?'Gol rywali':'Nasz gol!'));
+  assert.ok(game.live.innerHTML.includes('event '+(meHome?'theirGoal':'ourGoal')+' right'));
+  game.run('LIVE.pens=[4,5];liveEnd()');
+  assert.ok(game.live.innerHTML.includes(meHome?'Porażka':'Wygrana!'));
+  assert.ok(game.live.innerHTML.includes('Karne 4:5'));assert.equal(view.scrollTop,0);
+ }
  // The final action uses the same odds.
  let goals=0,looked=0,off=0;
  a.run(`const squad4=['MID','ATT'].map(pos=>({name:pos,pos,team:'A',ovr:90}))`);

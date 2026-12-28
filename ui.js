@@ -1456,50 +1456,45 @@ function offerOverview(pools,fav){
  const sorted=G.offers.map((o,i)=>({o,i,rank:o.stay?-1:fav.indexOf(o.cid),record:beatsRecord(G,o)}))
  .sort((a,b)=>priority(b.o)-priority(a.o)||Number(b.record)-Number(a.record));
  if(!sorted.length)return '<p class=mut>Brak ofert</p>';
- const active=sorted.find(v=>v.o===UI.offerFocus)||sorted[0];
- const special=active.record||active.rank>=0,full=UI.offerFocus===active.o&&special;
  const rows=sorted.map(({o,i,rank,record})=>{
-  const c=G.clubs[o.cid],rare=record||rank>=0,selected=active.o===o;
+  const c=G.clubs[o.cid],rare=record||rank>=0,selected=UI.offerFocus===o;
   const league=LGBY[c.lg],move=o.stay?`<span class="mv eq"><b>${o.extend?'Przedłużenie':'Twój klub'}</b></span>`:lgMove(o.cid);
   const highlight=record?`Pobijesz rekord świata · ${mln(transferFee(G,o))}`:rank>=0?'Faworyt Ligi Mistrzów':'';
-  return `<button class="bid pane ${selected?'selected':''} ${rare?'rareOffer rare':''} ${rank>=0?'favOffer clStar':''} ${record?'worldStar':''}" data-a=offerView data-i=${i} aria-pressed="${selected}">
+  const terms=offerCard(o,i,pools,fav);
+  return `<article class="bidGroup${selected?' expanded':''}"><button class="bid pane ${selected?'selected':''} ${rare?'rareOffer rare':''} ${rank>=0?'favOffer clStar':''} ${record?'worldStar':''}" data-a=offerView data-i=${i} aria-expanded="${selected}">
   ${rare?`<img alt="" class="specialBg" src="${transferSky(record?'record':'fav',c.name)}">${!record?trophyArt('Liga Mistrzów'):''}<span class=rareHead>${highlight}</span>`:''}
-  <span class=bidInfo><span class=radio>${selected?ic('check',15):''}</span>${careerCrest(c.name,44)}
+  <span class=bidInfo>${careerCrest(c.name,44)}
   <span class=clubcopy><strong>${esc(c.name)}</strong><span>${flag(league.c)} ${esc(league.n)}</span></span>
   <span class=pay><b>${fmtE(o.sal)}</b><span>${o.yrs} ${o.yrs===1?'rok':'lata'}</span></span></span>
   ${bidFacts(c,pools)}
-  <span class=bidTags>${move}${roleTag(o.role)}</span>
-  ${o.tip||G.assistantClub===c.id?`<span class=tipText>${assistantLabel()}</span>`:''}</button>`;
+  <span class=bidTags>${move}${roleTag(o.role)}<span class=bidToggle>${ic('down',18)}</span></span>
+  ${o.tip||G.assistantClub===c.id?`<span class=tipText>${assistantLabel()}</span>`:''}</button>
+  ${selected?terms:`<template>${terms}</template>`}</article>`;
  }).join('');
- const {o,i,rank,record}=active,c=G.clubs[o.cid];
  const list=`<div class="offhead"><div class=label>Sezon ${sy(G.year+1)}</div><div class=big>Okno transferowe</div></div>
  ${G.offerNote?`<p class="card offerNote">${esc(G.offerNote)}</p>`:''}
  ${!G.asstUsed&&G.offers.length>1?`<button class="advisor pane" data-a=asst>${ic('user')} Zapytaj asystenta <span>raz w karierze</span>${ic('next',16)}</button>`:''}
  ${warCard()}<div class=tablehead><span>Klub i liga</span><span>Pensja za sezon</span></div><section class=bids>${rows}</section>`;
- const heading=full?`<div class="specialHero"><img class=sceneSpecial alt="" src="${transferSky(record?'record':'fav',c.name)}">
- <div class=topSpecial><button data-a=offerBack>${ic('arrow')} Wszystkie oferty</button><span>${sy(G.year+1)}</span></div>
+ return `<section class="careerUI offersView">${list}</section>`;
+}
+function offerScene(record,rank,c,o){
+ if(!record&&rank<0)return '';
+ return `<div class="specialHero"><img class=sceneSpecial alt="" src="${transferSky(record?'record':'fav',c.name)}">
  <div class=specialArt>${record?'':`<div class=trophyPair>${trophyArt('Liga Mistrzów')}${careerCrest(c.name,92)}</div>`}</div>
  <div class=specialIntro><div class=auraTitle>${record?'Możesz pobić rekord świata':'Faworyt Ligi Mistrzów'}</div>
- ${record?`<div class=amountGold>${mln(transferFee(G,o))}</div><div class=specialCopy>Obecny rekord · ${mln(transferRecords(G,G.year+1).at(-1).fee)}</div>`:`<div class=specialName>${esc(c.name)}</div><div class=specialCopy>${favouriteStrength(rank)}</div>`}</div></div>`:list;
- const focus=UI.offerFocus===o,firstStep=!focus&&(sorted.length>4||sorted.some(v=>v.record||v.rank>=0));
- const call=firstStep?`<div class=action><button class=btn data-a=offerView data-i=${i}>Zobacz ofertę · ${esc(c.name)} →</button></div>`:'';
- // Non-selected terms are inert, available to the renderer without mounting extra controls.
- const details=sorted.map(v=>{
-  const html=offerCard(v.o,v.i,pools,fav);
-  return v===active&&!firstStep?html:`<template>${html}</template>`;
- }).join('');
- return `<section class="careerUI offersView ${full?'fullOffer':''}">${heading}${details}${call}</section>`;
+ ${record?`<div class=amountGold>${mln(transferFee(G,o))}</div><div class=specialCopy>Obecny rekord · ${mln(transferRecords(G,G.year+1).at(-1).fee)}</div>`:`<div class=specialName>${esc(c.name)}</div><div class=specialCopy>${favouriteStrength(rank)}</div>`}</div></div>`;
 }
 function favouriteStrength(rank){
  return ['Najsilniejszy klub','Drugi najsilniejszy klub','Trzeci najsilniejszy klub'][rank]+' w rozgrywkach';
 }
+const ourGoal=(L,e)=>(e.side==='h')===L.meHome;
 function liveEvents(L){
  let h=0,a=0;
  return L.ev.slice(0,L.shown).map(e=>{
   const denied=e.checked&&e.review==='denied';
   if(!denied){if(e.side==='h')h++;else a++;}
   const who=esc(e.who);
-  return `<div class="event ${e.side==='a'?'right':''} ${denied?'noGoal':''}">
+  return `<div class="event ${ourGoal(L,e)?'ourGoal':'theirGoal'} ${e.side==='a'?'right':''} ${denied?'noGoal':''}">
   <div class=scorer><strong>${denied?'<s>'+who+'</s>':who}</strong><div>${ic('ball',16)} ${h}:${a}</div>${e.as?`<small>Asysta · ${esc(e.as)}</small>`:''}${e.sig?`<small>✨ ${esc(sigLabel())}</small>`:''}${e.checked?`<small>VAR · gol ${denied?'anulowany':'uznany'}</small>`:''}</div>
   <b>${e.min}′</b></div>`;
  }).join('');
@@ -1617,6 +1612,12 @@ function sumScr(){const s=G.sum,st=s.st;
  <div aria-label="Twoje liczby">${careerFigures([[st.m,'Mecze'],...ownNumbers(G.p.pos,st),[s.avg.toFixed(2).replace('.',','),'Śr. ocena']])}</div>
  ${s.promo?'<strong class=pl>Awans ↑</strong>':s.rel?'<strong class=mi>Spadek ↓</strong>':''}
  ${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</section>
+ <section class="pane progressrows">
+ ${careerFold('up','Ocena zawodnika',s.ovr0+' → '+s.ovr1,`<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''} ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''} ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}`,s.ovr1>=s.ovr0?'green':'mi')}
+ ${careerFold('star','Punkty do rozdania',s.pts.tot+' pkt',`${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" >${v>0?'+':''}${v}</b></p>`).join('')}${s.clinicSaved?`<p class=pl>Prywatna klinika ochroniła ${s.clinicSaved} pkt umiejętności przed spadkiem.</p>`:''}`,'green')}
+ ${careerFold('wallet','Zarobki',fmtE(s.sal||0),` ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
+ ${s.serviceCost?`<p>Usługi na ten sezon · opłacone wcześniej <b>${walletE(s.serviceCost)}</b></p>`:''}`,'gold')}
+ </section>
   ${danceResult(s.dance)}${upgradeCard(s)}
  ${s.statue?statueCard():''}
  ${s.origin?originCard():''}
@@ -1626,12 +1627,6 @@ function sumScr(){const s=G.sum,st=s.st;
  ${announced&&s.ballon.won?`<section class="card album"><h3>🌟 Złota Piłka jest Twoja</h3>${goldPhoto(G.goldShots?.find(x=>x.y===s.y)||{y:s.y,club:s.club},-1.5)}</section>`:''}
  ${s.triple?`<section class="card album"><h3>👑 Złota strona w albumie</h3>${triplePage(s.triple,1)}</section>`:''}
  ${announced&&s.ballon.bronze?bronzeCard():''}
- <section class="pane progressrows">
- ${careerFold('up','Ocena zawodnika',s.ovr0+' → '+s.ovr1,`<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''} ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''} ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}`,s.ovr1>=s.ovr0?'green':'mi')}
- ${careerFold('star','Punkty do rozdania',s.pts.tot+' pkt',`${s.pts.lines.map(([t,v])=>`<p>${t} <b class="${v>0?'pl':'mi'}" >${v>0?'+':''}${v}</b></p>`).join('')}${s.clinicSaved?`<p class=pl>Prywatna klinika ochroniła ${s.clinicSaved} pkt umiejętności przed spadkiem.</p>`:''}`,'green')}
- ${careerFold('wallet','Zarobki',fmtE(s.sal||0),` ${earnings.filter(([,v],i)=>i<3||v).map(([label,v])=>`<p>${label}<b>${walletE(v||0)}</b></p>`).join('')}
- ${s.serviceCost?`<p>Usługi na ten sezon · opłacone wcześniej <b>${walletE(s.serviceCost)}</b></p>`:''}`,'gold')}
- </section>
  ${s.plan?`<div class="pane planResult ${s.plan.won?'achieved':''}"><strong>${s.plan.won?'✓ ':''}${esc(s.plan.stage)} · ${esc(s.plan.label)}</strong><p>${esc(s.plan.message)}</p></div>`:''}
   ${scoutReport(s.scout)}
  ${s.prime?primeCard(s.prime.id,null,s.prime):''} ${sigResult(s.sig)}
@@ -1756,27 +1751,31 @@ function keepLine(o){
  return `<p class=keepLine><b>Klub chce Cię zatrzymać</b>${esc(m.club)} daje ${fmtE(m.sal)} za sezon. Żeby Cię zatrzymać, klub podnosi pensję z ${fmtE(m.was)} do <strong>${fmtE(o.sal)}</strong>.</p>`;
 }
 function offerCard(o,i,pools,fav=[]){
- const c=G.clubs[o.cid],L=LGBY[c.lg],raised=!(o.match&&o.sal>o.match.was)&&(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
+ const c=G.clubs[o.cid],raised=!(o.match&&o.sal>o.match.was)&&(o.k||1)>1?' <small class=pl>+'+Math.round((o.k-1)*100)+'%</small>':'';
  const last=o.ct&&o.yrs===1,rank=o.stay?-1:fav.indexOf(o.cid);
  const record=beatsRecord(G,o),stay=o.cid===G.cid;
+ const sign=last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt';
  const highlight=o.mega||o.fortune||o.lastCL||o.match||o.roots||c.lg==='sa'||o.own||comesHome(G,o.cid);
  const notes=`${comesHome(G,o.cid)?'<p class=pl>Wyjechałeś jako dzieciak, wracasz jako gwiazda. Miasto szykuje powitanie!</p>':''}${o.tip||G.assistantClub===c.id?`<p class=pl>🧑‍💼 ${assistantLabel()}</p>`:''}${o.mega?`<p class=pl>+${fmtE(Math.round(o.sal*.5))} za minimum 25 występów i średnią 7,30 w pierwszym sezonie.</p>`:''}${o.lastCL?'<p>Roczny kontrakt i miejsce w Lidze Mistrzów. Zdobądź swój pierwszy puchar!</p>':''}${c.lg==='sa'?'<p class=mut>Wysoka pensja, brak europejskich pucharów i −5 pkt w walce o Złotą Piłkę.</p>':o.own?'<p class=pl>To Twój klub, więc masz pewne miejsce w składzie. Kibice czekają na prezesa na boisku.</p>':o.roots?'<p class=mut>Twój pierwszy klub znów chce Cię w składzie.</p>':''}${last?'<p class=mut>Za rok odejdziesz za darmo i nowy klub zapłaci Ci premię za podpis.</p>':o.extend?'<p class=mut>Klub boi się, że za rok odejdziesz za darmo, więc płaci więcej.</p>':''}${keepLine(o)}`;
  return `<div class="pane offerTerms ${o.war||o.saga?'warOffer':''}">
- <div class=dealHeading>${careerCrest(c.name,45)}<div><strong>${esc(c.name)}</strong><span>${flag(L.c)} ${esc(L.n)}</span></div>
- ${rank>=0&&record?`<div class=tinyCup>${trophyArt('Liga Mistrzów')}<div>Faworyt<br>Ligi Mistrzów</div></div>`:''}</div>
- <div class=bidTags>${o.stay?'':lgMove(o.cid)}${roleTag(o.role)}</div>
- <div class=dealTerms><strong>${offerTitle(o)}</strong><b>${fmtE(o.sal)} / sezon${raised}</b></div>
- <div class=kv>${transferEurope(pools,c.id)}${transferPlace(c,G.year)}${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>
- ${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ <div class=bidActions>
+ ${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Anuluj':'Negocjuj'}</button>`:''}
+ <button class=btn data-a=pickoff data-i=${i} ${UI.neg===i?'disabled':''} aria-label="${sign} · ${esc(c.name)}">${sign}</button>
+ </div>
+  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
+ ${o.note?`<p class=offerNote>${o.note}</p>`:''}
+ <div class=dealTerms><strong>${offerTitle(o)}</strong>${raised}</div>
+ <div class=kv>${feeRow(o)}${o.signBonus||o.freeBonus?`<span>Premia za podpis</span><b class=pl>+${walletE((o.signBonus||0)+(o.freeBonus||0))}</b>`:''}<span>Kontrakt</span><b>${o.yrs} ${o.yrs===1?'rok':'lata'}</b></div>
+ ${rivalMove(G,c.id)?'<p class=mi>😈 Transfer do rywala. Stracisz 10% fanów, a dawni kibice będą Cię wygwizdywać.</p>':''}
  ${highlight?notes:''}
  ${stay&&stayYears(G)>0?`<p class=loyalty>Za wierność · ${[stayBonus(G,o)?'+'+walletE(stayBonus(G,o)):'',...stayGains(stayYears(G)+1)].filter(Boolean).join(' · ')}</p>`:''}
+ ${UI.offerFocus===o?offerScene(record,rank,c,o):''}
  <details><summary class=moreDeal>Szczegóły kontraktu ${ic('down',16)}</summary>
+ <div class=kv>${transferEurope(pools,c.id)}${transferPlace(c,G.year)}</div>
  ${rank<0?'':favouriteBanner(rank)}${recordBanner(o)}
  ${highlight?'':notes}
  ${stay?stayOffer(o):''}
- <p class=mut>Wyższa liga to wyższe zarobki i trudniejsza rywalizacja. W niższej lidze łatwiej o grę.</p></details>
-  ${UI.neg===i&&canHaggle(o)?`<div class=haggle><button data-a=haggle data-i=${i} data-k=some><b>Proszę o trochę więcej</b><small>+15% pensji. Zwykle się zgadzają.</small></button><button data-a=haggle data-i=${i} data-k=all><b>Idę na całość</b><small>+40% pensji. Mogą zerwać rozmowy.</small></button></div>`:''}
- <div class=action><button class=btn data-a=pickoff data-i=${i} ${UI.neg===i?'disabled':''}>${last?'Gram ostatni rok':o.extend?'Przedłużam':o.stay?'Zostaję':o.own?'Gram u siebie':'Podpisz kontrakt'} · ${esc(c.name)}</button></div>${canHaggle(o)?`<button class="btn s" data-a=neg data-i=${i} aria-expanded=${UI.neg===i}>${UI.neg===i?'Zamknij':'Negocjuj'}</button>`:''}</div>`;
+ <p class=mut>Wyższa liga to wyższe zarobki i trudniejsza rywalizacja. W niższej lidze łatwiej o grę.</p></details></div>`;
 }
 function warCard(){
  const w=G.war;if(!w)return '';
@@ -1845,6 +1844,8 @@ function retScr(){
  const best=hist.filter(h=>h.m>0).sort((a,b)=>b.rt-a.rt||b.m-a.m)[0];
  const stats=[[c.m,'Mecze'],...endNumbers(c.pos,c).map(([v,label])=>[v,capital(label)]),[c.caps,'W kadrze'],[c.titles,'Trofea'],[c.balls,'Złote Piłki'],...(c.superBalls?[[c.superBalls,'Super Złote Piłki']]:[]),...(c.decadeXI?[[c.decadeXI,'Jedenastki dekady']]:[]),[c.peak,'Max OVR'],[c.seasons,'Sezony']];
  const details=[['Kibice',(c.fans||0).toLocaleString('pl-PL')],['Najwyższa wartość',fmtV(c.pv||0)],['Stan konta',fmtE(c.money||0)]];
+ const chapter=(title,body)=>body?`<details class=endChapter><summary>${title}${ic('down',18)}</summary>${body}</details>`:'';
+ const movies=(hist.length?'<button class="btn s" data-a=film>▶ Wspomnienia z kariery</button>':'')+reelButton();
  return `<section class=careerEnd>
  <header class=endHero>
  <div class=endTop><span>Podsumowanie kariery</span><span>${hist.length?hist[0].y+' – '+(hist.at(-1).y+1):''}</span></div>
@@ -1852,19 +1853,20 @@ function retScr(){
  <div class=endScore><b>${careerScore(c)}</b>pkt</div></div>
  <div class=endGrade>${careerGrade(c)}</div>
  ${rank<=3?`<p class=endRank>Ranking wszech czasów · ${rank}. miejsce</p>`:''}</header>
- ${letterCard()}${playerFriends?.keepCard()||''}${originCard()}${capsuleCard()}${songCard()}${memoryShelf()}
- ${hist.length?'<button class="btn s" data-a=film>▶ Wspomnienia z kariery</button>':''}${reelButton()}
- ${shirtCard(G.retiredShirt)}
- ${ownStory()}${danceResult(G.sum?.dance)}${statueCard()}${arenaCard()}
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
  <p class=mut>Mecze ${best.m} · ${endNumbers(c.pos,best).map(([v,label])=>capital(label)+' '+v).join(' · ')}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
- ${momentAlbum()}
- ${farewellCard()}
+ ${movies?`<div class=endMovies>${movies}</div>`:''}
+ ${playerFriends?.keepCard()||''}
+ ${G.wcode?winnerCard()+secretReveal()+watchCard():''}
+ ${letterCard()}
+ ${chapter('Porównanie karier', (G.wcode?'':winnerCard())+roomCmp())}
+ ${chapter('Karty, okładki i zdjęcia',memoryShelf()+momentAlbum())}
+ ${chapter('Twoja historia',originCard()+capsuleCard()+songCard()+shirtCard(G.retiredShirt)+ownStory()+danceResult(G.sum?.dance)+statueCard()+arenaCard())}
  <div class="card endDetails">${details.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}
  <details><summary>Historia klubów (${c.clubs.length})</summary>
  ${hist.length?hist.map(h=>`<div class=endYear><span>${sy(h.y)}</span><b>${esc(h.club)}</b><span>${h.ovr??"–"} OVR</span></div>`).join(''):esc(c.clubs.join(', '))}</details></div>
- ${watchCard()}${secretReveal()}${winnerCard()}${roomCmp()}<button class=btn data-a=home2>Nowa kariera</button></section>`;
+ ${farewellCard()}<button class=btn data-a=home2>Nowa kariera</button></section>`;
 }
 // ===== LIST PO LATACH =====
 function kidCard(k){
@@ -2428,15 +2430,23 @@ function act(a,d,el){
  case'cutpick':if(G.hairPick&&!G.hairPick.s&&Object.hasOwn(CUTS,d.k)){G.hairPick.s=d.k;save();lobbyNotice(G.hairPick.name+' dostaje: '+cutName(d.k)+' 💈');syncHair();}break;
  case'answer':answerInterview(+d.i);break;
  case'clubnum':takeClubNumber(+d.n);return;
- case'offerBack':UI.offerFocus=null;UI.neg=null;UI.sy=0;break;
  case'offerView':{
-  if(G.phase!=='offers'||!G.offers[+d.i])return;
-  UI.offerFocus=G.offers[+d.i];UI.neg=null;UI.sy=0;render();
-  const panel=app.querySelector('.offerTerms');
-  if(panel&&!app.querySelector('.fullOffer'))panel.scrollIntoView({block:'nearest'});
+  const offer=G.offers?.[+d.i];if(G.phase!=='offers'||!offer)return;
+  UI.offerFocus=UI.offerFocus===offer?null:offer;
+  UI.neg=null;render();
+  const row=app.querySelector('.bid.selected');
+  if(row){
+   const bottom=app.querySelector('.bidActions').getBoundingClientRect().bottom;
+   const limit=app.querySelector('nav')?.getBoundingClientRect().top||window.innerHeight;
+   if(row.getBoundingClientRect().top<0||bottom>limit-12)row.scrollIntoView({block:'start'});
+  }
   return;
  }
- case'neg':UI.neg=UI.neg===+d.i?null:+d.i;render();app.querySelector('.haggle')?.scrollIntoView({block:'center'});return;
+ case'neg':{
+  const offer=G.offers?.[+d.i];if(!offer||offer!==UI.offerFocus||!canHaggle(offer))return;
+  UI.neg=UI.neg===+d.i?null:+d.i;render();
+  app.querySelector('.haggle')?.scrollIntoView({block:'nearest'});return;
+ }
  case'haggle':{
   const offer=G.offers[+d.i];UI.neg=null;haggle(G,+d.i,d.k);
   if(!G.offers.includes(offer)){UI.offerFocus=null;UI.sy=0;}
@@ -2905,25 +2915,32 @@ function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
  const evs=liveEvents(L);
  if(L.intro>0){if(el.dataset.m==='intro')return;el.dataset.m='intro';el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lbig>${L.big}</div><div class=lsub>${esc(L.title)}</div>${isRoomFinal(L.match)?finalIntro(L.match):duelIntro(L.match)||(L.match.duel?duelCard(L.match.duel):`<div class=lvs><b>${esc(L.home)}</b><i>vs</i><b>${esc(L.away)}</b></div>`)}<div class=lbtn><button class="btn s" data-l=skip>⏭ Pomiń symulację</button></div></div></div>`;if(isRoomFinal(L.match))startTunnel(el,L.match);return;}
- const again=el.dataset.m==='';el.dataset.m='';
+ const stage=L.done?'finished':'playing',again=el.dataset.m===stage;el.dataset.m=stage;
  const summary=L.done?(L.pens?`Karne ${L.pens[0]}:${L.pens[1]}`:'Koniec meczu'):L.min+'′'+(L.min>90?' · dogrywka':'');
- const result=L.done?(st==='win'?'Wygrana!':st==='loss'?'Porażka':'Remis'):L.flash?(L.ev[L.shown-1]?.sig?esc(sigLabel()):'GOOOL!'):'';
+ const last=L.ev[L.shown-1],flash=!L.done&&L.flash&&last;
+ const result=L.done?(st==='win'?'Wygrana!':st==='loss'?'Porażka':'Remis'):
+  flash?(!ourGoal(L,last)?'Gol rywali':last.sig?esc(sigLabel()):'Nasz gol!'):'';
+ const team=(name,home)=>{
+  const ours=home===L.meHome,won=L.done&&st!=='draw'&&ours===(st==='win');
+  return `<div class="matchTeam ${ours?'ourGoal':'theirGoal'}">${careerCrest(name,82)}<span>${esc(name)}</span><small>${won?'Zwycięzca':ours?'Twój zespół':'Rywal'}</small></div>`;
+ };
  const latest=el.dataset.shown!==String(L.shown);el.dataset.shown=String(L.shown);
  setHtml(el,`<div class="lv careerUI matchView ${st}"><section class=arena>
  ${matchSky()}<div class=rivalry>${esc(L.title)}</div>${L.ground?`<small>${esc(L.ground)}</small>`:''}
- <div class=scoreboard><div>${careerCrest(L.home,82)}${esc(L.home)}</div><div class=finalscore>${L.h}<i>:</i>${L.a}</div><div>${careerCrest(L.away,82)}${esc(L.away)}</div></div>
- <div class=matchOutcome><div class=label>${summary}</div><div>${result}</div></div>
+ <div class=scoreboard>${team(L.home,true)}<div class=finalscore>${L.h}<i>:</i>${L.a}</div>${team(L.away,false)}</div>
+ <div class="matchOutcome ${flash?(ourGoal(L,last)?'ourGoal':'theirGoal'):''}"><div class=label>${summary}</div><div role=status>${result}</div></div>
  ${L.done?'':careerMeter(L.min,L.maxMin)}</section>
- <section class=events>
+ <section class=events aria-label="Przebieg meczu" tabindex=0>
   ${L.done?playReport(L.match):''}${isRoomFinal(L.match)?finalFaces(L.match):''}
  ${L.done&&L.match.shootout?.moment?`<p class=kickResult>90′ · ${esc(L.match.shootout.moment.action)} · ${L.match.shootout.moment.goal<0?'Gol rywali':L.match.shootout.moment.goal?'Zwycięski gol!':'Remis i karne'}</p>`:''}
  ${L.done&&L.match.shootout?.shooter&&!L.match.shootout.moment?.goal?`<p class=kickResult>${esc(L.match.shootout.shooter)} · strzał: ${kickSides[L.match.shootout.side]} · bramkarz: ${kickSides[L.match.shootout.keeper]} · ${L.match.shootout.winner===L.match.shootout.team?'GOL!':'OBRONA!'}</p>`:''}
  ${liveSong(L)}
- <div class=eventheader><span>${careerCrest(L.home,25)} ${esc(L.home)}</span><div>Gole</div><span>${esc(L.away)} ${careerCrest(L.away,25)}</span></div>
- ${evs||'<p class=mut>Sędzia gwiżdże, zaczynamy…</p>'}</section>
+ <div class=eventheader><span class=${L.meHome?'ourGoal':'theirGoal'}>${esc(L.home)}</span><div>Gole</div><span class=${L.meHome?'theirGoal':'ourGoal'}>${esc(L.away)}</span></div>
+ ${evs||`<p class=mut>${L.done?'Mecz bez bramek.':L.min?'Na razie bez bramek.':'Sędzia gwiżdże, zaczynamy…'}</p>`}</section>
  <div class=action>${L.done?'<button class=btn data-l=close>Dalej →</button>':'<button class=btn data-l=skip>Pomiń symulację</button>'}</div>
  </div>`,again);
- if(latest&&L.shown){const view=el.querySelector?.('.matchView');if(view)view.scrollTop=view.scrollHeight;}
+ // Only the timeline follows live goals. The final whistle starts a fresh, top-aligned report.
+ if(!L.done&&latest&&L.shown){const events=el.querySelector?.('.events');if(events)events.scrollTop=events.scrollHeight;}
 }
 
 // ===== WIECZNY RYWAL — karta =====
