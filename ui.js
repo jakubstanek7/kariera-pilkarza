@@ -129,10 +129,10 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    if(taken.error)throw taken.error;
    return taken.data.length===1;
   },
-  async saveWorld(code,data,previous){
-   const row={coll:'worlds',id:code,world:code,data,updated_at:new Date(Math.max(Date.now(),previous?Date.parse(previous)+1:0)).toISOString()};
+  async saveWorld(code,data,previous,coll='worlds'){
+   const row={coll,id:code,world:code,data,updated_at:new Date(Math.max(Date.now(),previous?Date.parse(previous)+1:0)).toISOString()};
    const docs=sb.from('docs');
-   const write=previous?docs.update(row).eq('coll','worlds').eq('id',code).eq('updated_at',previous):docs.insert(row);
+   const write=previous?docs.update(row).eq('coll',coll).eq('id',code).eq('updated_at',previous):docs.insert(row);
    const result=await write.select('id');
    if(result.error?.code==='23505')return false;
    if(result.error)throw result.error;
@@ -764,7 +764,7 @@ function home(){
  <circle r="65" fill="url(#matchBall)"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
  <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>
  ${live?.g.manager?ManagerView.lead(live.g):live?`<div class=leadPlayer><div><h2>${esc(live.g.p.name)}</h2><b>${club(live.g)}</b><small>${esc(live.g.p.age)} ${live.g.p.age>20&&[2,3,4].includes(live.g.p.age%10)?'lata':'lat'} · sezon ${esc(sy(live.g.year))}</small></div><div class=leadRating><b>${esc(live.g.p.ovr)}</b>Ocena</div></div>`:''}
- ${live?`<button class=btn data-a=cont data-n=${live.n}>${live.g.manager?'Kontynuuj jako menadżer':'Kontynuuj karierę'}</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
+ ${live?`<button class=btn data-a=cont data-n=${live.n}>${live.g.manager?.online?'Kontynuuj ze znajomymi':live.g.manager?'Kontynuuj jako menadżer':'Kontynuuj karierę'}</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
  <div class=saveTools>${live&&free?`<button data-a=new data-n=${free.n}>+ Nowa kariera</button>`:''}
  <details class=saveList><summary>Twoje zapisy <span>${used.length} / 3</span></summary>${saves}</details></div></section>
  ${invite?'':room}
@@ -2234,7 +2234,7 @@ function setHtml(el,html,inPlace){
  const box=document.createElement('template');box.innerHTML=html;morph(el,box.content);
 }
 function render(){let h='';const inGame=!!G&&G.phase;
- if(UI.screen==='manager'&&G?.manager)h=ManagerView.screen();else if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
+ if(UI.screen==='manager'&&(G?.manager||UI.mgLobby))h=ManagerView.screen();else if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
  else{const f={hub,agent:scoutCard,barber:barberScr,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():f();}
  const nav=UI.screen==='manager'?ManagerView.nav():G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
  const k=[UI.screen,UI.screen==='manager'?UI.mgPage:UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
@@ -2492,7 +2492,7 @@ function act(a,d,el){
  case'weekcard':claimWeek();return;
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
- case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
+ case'home':if(UI.screen==='manager')CoachOnline.stop();UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
  case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired'&&G.manager)ManagerView.resume();break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;

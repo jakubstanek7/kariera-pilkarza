@@ -1,6 +1,6 @@
 // Run with node test_accounts.js. Each client has a different device and local storage.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const script=['engine.js','manager_league.js','manager.js','manager_ui.js','ui.js','accounts.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+const script=['engine.js','manager_league.js','manager.js','manager_room.js','manager_online.js','manager_ui.js','ui.js','accounts.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 const rows=new Map(),noop=()=>{};
 function browser(){
  const storage=new Map(),app={querySelector:()=>null},db={

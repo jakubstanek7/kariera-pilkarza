@@ -35,7 +35,7 @@ const Manager = (() => {
     return player({name,pos,ovr:clamp(Math.round(ovr),25,95),age});
   }
   const base = m => m.league.clubs[m.league.cid].s0;
-  const rng = (m,key) => seeded([m.league.seed,m.league.year,key].join('|'));
+  const rng = (m,key) => seeded([m.league.seed,m.league.year,m.league.cid,key].join('|'));
   const grant = m => Math.round(5000*Math.pow(1.17,base(m)-30)/100)*100;
   const winter = m => Math.floor(m.league.total/2);
   const windowOpen = m => m.league.round<4 || (m.league.round>=winter(m) && m.league.round<winter(m)+4 && m.league.round<m.league.total);
@@ -71,6 +71,8 @@ const Manager = (() => {
     m.goal=clamp(rank+1,2,Math.max(2,league.length-2));
     m.budget=Math.round((Math.min(m.budget,grant(m)) + grant(m)*(bonus?1.35:1))/100)*100;
     m.signed=[];
+    m.funds=m.budget;
+    m.promise=false;
     m.report=null;
     m.last=[];
     auto(m);
@@ -98,17 +100,56 @@ const Manager = (() => {
   function summary(m) {
     const l=m.league, rows=ManagerLeague.table(l), place=rows.findIndex(t=>t.id===l.cid)+1;
     const row=rows[place-1], top=[...m.team].sort((a,b)=>b.goals-a.goals)[0];
-    return {year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
+    return {...review(m,rows),club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
       scorer:top.goals?top.name:'',goals:top.goals};
   }
-  function play(m,n=1) {
+  // A near miss can be forgiven. A repeated miss, overspending the reserve
+  // or breaking a promise adds pressure. Only the final review can sack a coach.
+  function review(m,rows=ManagerLeague.table(m.league)) {
+    const l=m.league, place=rows.findIndex(x=>x.id===l.cid)+1;
+    const run=l.results.slice(-5),form=run.reduce((n,x)=>n+Math.sign(x.gf-x.ga),0);
+    const gap=place-m.goal, progress=l.round/Math.max(1,l.total);
+    const reserve=Math.ceil((m.funds??grant(m))*.15);
+    const careful=m.budget>=reserve;
+    const miss=m.strikes||0;
+    const trust=clamp(Math.round(68-18*miss+(gap<=0?12:-gap*10)*Math.min(1,progress*3)
+      +form*3+(careful?4:-6)-(m.promise&&gap>0?14:0)),0,100);
+    const relegated=PLS.indexOf(l.lg)>0 && place>rows.length-2;
+    const fired=gap>0&&(relegated||trust<35||gap>=6||miss>=2);
+    return {trust,careful,reserve,relegated,fired,place};
+  }
+  function promise(m){
+    if(m.league.round||m.promise||m.report||m.goal<=1) return false;
+    m.promise=true;
+    m.goal=Math.max(1,m.goal-2);
+    m.budget+=Math.round(grant(m)*.25);
+    return true;
+  }
+  function offers(m,blocked=[]){
+    if(!m.report?.fired)return [];
+    const l=ManagerLeague.next(m.league);
+    const pool=l.clubs.filter(c=>c.id!==l.cid&&!blocked.includes(c.id)&&c.lg!=='u17');
+    const score=c=>Math.abs(c.s0-base(m)+4)+(c.lg===l.lg?0:12);
+    return pool.sort((a,b)=>score(a)-score(b)||a.id-b.id).slice(0,3);
+  }
+  function hire(l,coach){
+    const m={league:l,coach,team:[],market:[],formation:'4-3-3',style:'balanced',budget:0,history:[]};
+    const r=rng(m,'squad'+l.cid);
+    for(const pos of roles){
+      for(let i=0;i<limits[pos];i++) m.team.push(recruit(m,pos,r,base(m)-6+r()*10,18+Math.floor(r()*16)));
+    }
+    start(m,false);
+    return m;
+  }
+  const tactics=m=>({power:power(m),style:m.style,formation:m.formation});
+  function play(m,n=1,opponent) {
     const l=m.league;
     if(!ManagerLeague.fixture(l)) return false;
     m.last=[];
     for(let i=0;i<n&&ManagerLeague.fixture(l);i++){
       if(i) auto(m);
       const wasFirstHalf=l.round<winter(m);
-      const game=ManagerLeague.play(l,{power:power(m),style:m.style,formation:m.formation});
+      const game=ManagerLeague.play(l,tactics(m),opponent);
       const r=rng(m,'match'+l.round), scorers=[];
       const pool=m.xi.flatMap(j=>Array(({GK:0,DEF:1,MID:4,ATT:9})[m.team[j].pos]).fill(m.team[j]));
       for(let j=0;j<game.gf;j++){
@@ -129,15 +170,25 @@ const Manager = (() => {
         break;
       }
     }
-    if(!ManagerLeague.fixture(l)) {
-      m.report=summary(m);
-      m.report.to=ManagerLeague.next(l).lg;
-    }
+    if(!ManagerLeague.fixture(l)) finish(m);
     return true;
   }
-  function next(m) {
+  function finish(m){
+    m.report=summary(m);
+    m.report.to=ManagerLeague.next(m.league).lg;
+  }
+  function next(m,job,blocked=[]) {
     if(!m.report) return false;
     const before=m.report, r=rng(m,'growth');
+    if(before.fired){
+      if(!offers(m,blocked).some(c=>c.id===job))return false;
+      const l=ManagerLeague.next(m.league);
+      const club=ManagerLeague.season(l.seed,job,l.year,l.clubs,l.anchor);
+      const replacement=hire(club,m.coach);
+      Object.assign(m,replacement,{history:[before,...m.history],strikes:0});
+      return true;
+    }
+    m.strikes=before.place>before.goal?(m.strikes||0)+1:0;
     m.league=ManagerLeague.next(m.league);
     m.history.unshift(before);
     // Expiring contracts go to the weakest reserves. Young regulars develop faster.
@@ -155,5 +206,5 @@ const Manager = (() => {
     start(m,before.place<=before.goal);
     return true;
   }
-  return {create,clubs,formations,styles,roles,counts,auto,swap,ready,power,windowOpen,winter,sign,play,next};
+  return {create,finish,review,promise,offers,hire,tactics,clubs,formations,styles,roles,counts,auto,swap,ready,power,windowOpen,winter,sign,play,next};
 })();

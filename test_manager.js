@@ -54,12 +54,14 @@ function tests(){
   assert.ok(m.team.every(p=>p.fit===100));
   for(let n=0;n<6;n++){
     while(M.play(m,5)) checkTeam();
-    assert.equal(m.report.place,L.table(m.league).findIndex(t=>t.id===g.cid)+1);
+    assert.equal(m.report.place,L.table(m.league).findIndex(t=>t.id===m.league.cid)+1);
     assert.equal(m.team.reduce((s,p)=>s+p.goals,0),m.league.results.reduce((s,t)=>s+t.gf,0));
     const {year,to}=m.report;
-    assert.ok(M.next(m));
+    const job=M.offers(m)[0];
+    if(m.report.fired) assert.ok(!M.next(m));
+    assert.ok(M.next(m,job?.id));
     assert.equal(m.league.year,year+1);
-    assert.equal(m.league.lg,to);
+    assert.equal(m.league.lg,job?.lg||to);
     assert.equal(m.history.length,n+1);
     assert.equal(m.team.length,20);
     assert.ok(m.team.every(p=>p.age<=36&&p.apps===0&&p.fit===100));

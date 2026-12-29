@@ -57,7 +57,7 @@ const ManagerLeague = (() => {
     }
     if (ids.length % 2) {
       // The first club would rest in round 1, and my season always opens with a match.
-      if (ids[0] === l.cid) [ids[0], ids[1]] = [ids[1], ids[0]];
+      if (ids[0] === (l.anchor ?? l.cid)) [ids[0], ids[1]] = [ids[1], ids[0]];
       ids.push(BYE);
     }
     return fixtures(ids);
@@ -79,7 +79,9 @@ const ManagerLeague = (() => {
     schedule(l, lg).slice(0, rounds).forEach(rd => rd.forEach(([h, a]) => {
       if (h === BYE || a === BYE) return;
       let gh, ga;
-      if (h === l.cid || a === l.cid) {
+      const shared=l.scores?.[h+'-'+a];
+      if (shared) [gh,ga]=shared;
+      else if (h === l.cid || a === l.cid) {
         const home = h === l.cid, x = mine[(home ? a : h) + '|' + home];
         [gh, ga] = home ? [x.gf, x.ga] : [x.ga, x.gf];
       } else [gh, ga] = draw(l, h, a, ...means(str[h], str[a]));
@@ -89,9 +91,12 @@ const ManagerLeague = (() => {
       b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.id - b.id);
   }
 
-  function season(seed, cid, year, clubs) {
+  function season(seed, cid, year, clubs, anchor) {
     const l = { v: 1, seed, cid, year, lg: clubs[cid].lg, round: 0, total: 0, clubs, results: [] };
-    l.total = schedule(l, l.lg).length;
+    if(anchor!=null){l.anchor=anchor;l.scores={};}
+    const plan=schedule(l,l.lg);
+    l.total=plan.length;
+    while(l.round<l.total&&!myMatch(l,plan[l.round])) l.round++;
     return l;
   }
 
@@ -109,23 +114,29 @@ const ManagerLeague = (() => {
     return { opp: h === l.cid ? a : h, home: h === l.cid };
   }
 
-  function play(l, choice) {
-    const next = fixture(l);
-    if (!next) return null;
-    const { power, style, formation } = choice || {}, { opp, home } = next;
-    const me = clamp(Number.isFinite(power) ? power : l.clubs[l.cid].s0, 25, 99), him = strength(l, opp);
-    const edge = clamp((me - him) / 10, -1, 1);
-    const parts = [own(STYLES, style, STYLES.balanced)(edge, home), own(FORMATIONS, formation, FORMATIONS['4-3-3']),
-      own(FITS, style + '|' + formation, [0, 0])];
-    const att = Math.exp(parts.reduce((s, x) => s + x[0], 0)), con = Math.exp(parts.reduce((s, x) => s + x[1], 0));
-    let gf, ga;
-    if (home) {
-      const [mh, ma] = means(me, him);
-      [gf, ga] = draw(l, l.cid, opp, mh * att, ma * con);
-    } else {
-      const [mh, ma] = means(him, me);
-      [ga, gf] = draw(l, opp, l.cid, mh * con, ma * att);
-    }
+  function effects(choice,edge,home) {
+    const {style,formation}=choice;
+    const parts=[own(STYLES,style,STYLES.balanced)(edge,home),own(FORMATIONS,formation,FORMATIONS['4-3-3']),
+      own(FITS,style+'|'+formation,[0,0])];
+    return parts.reduce(([a,b],[x,y])=>[a+x,b+y],[0,0]);
+  }
+
+  // Always calculate from the home side so both managers see exactly the same score.
+  function play(l, choice={}, opponent) {
+    const match=fixture(l);
+    if(!match) return null;
+    const {opp,home}=match;
+    const [h,a]=home?[l.cid,opp]:[opp,l.cid];
+    const me=clamp(Number.isFinite(choice.power)?choice.power:l.clubs[l.cid].s0,25,99);
+    const him=opponent?clamp(opponent.power,25,99):strength(l,opp);
+    const edge=clamp((me-him)/10,-1,1);
+    const [att,con]=effects(choice,edge,home);
+    const [oa,oc]=opponent?effects(opponent,-edge,!home):[0,0];
+    const [mh,ma]=home?means(me,him):means(him,me);
+    const key=h+'-'+a;
+    const score=l.scores?.[key] || draw(l,h,a,mh*Math.exp(home?att+oc:oa+con),ma*Math.exp(home?oa+con:att+oc));
+    if(l.scores) l.scores[key]=score;
+    const [gf,ga]=home?score:[score[1],score[0]];
     const result = { opp, home, gf, ga };
     l.results.push(result);
     l.round++;
@@ -133,6 +144,19 @@ const ManagerLeague = (() => {
     const plan = schedule(l, l.lg);
     while (l.round < l.total && !myMatch(l, plan[l.round])) l.round++;
     return { ...result };
+  }
+
+  // When a friend retires late, take over the club's existing results unchanged.
+  function catchUp(l,round) {
+    const plan=schedule(l,l.lg);
+    while(l.round<Math.min(round,l.total)){
+      const pair=myMatch(l,plan[l.round++]);
+      if(!pair) continue;
+      const [h,a]=pair,home=h===l.cid;
+      const [gf,ga]=l.scores[h+'-'+a]||draw(l,h,a,...means(strength(l,h),strength(l,a)));
+      l.results.push({home,opp:home?a:h,gf:home?gf:ga,ga:home?ga:gf});
+    }
+    while(l.round<l.total&&!myMatch(l,plan[l.round]))l.round++;
   }
 
   const table = l => standings(l, l.lg, l.round);
@@ -153,8 +177,8 @@ const ManagerLeague = (() => {
       const s0 = c.s0 + change, noise = normal(seeded([l.seed, l.year, 'd', c.id].join('|')), 1.3);
       return { ...c, lg, s0: round1(clamp(s0 + ((L.lo + L.hi) / 2 - s0) * .1 + noise, 25, 99)) };
     });
-    return season(l.seed, l.cid, l.year + 1, clubs);
+    return season(l.seed, l.cid, l.year + 1, clubs, l.anchor);
   }
 
-  return { create, fixture, play, table, next };
+  return { create, fixture, play, table, next, season, catchUp };
 })();
