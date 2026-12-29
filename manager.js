@@ -68,7 +68,7 @@ const Manager = (() => {
   function start(m,bonus) {
     const l=m.league, league=l.clubs.filter(c=>c.lg===l.lg);
     const rank=1+league.filter(c=>c.s0>base(m)).length;
-    m.goal=clamp(rank+1,2,Math.max(2,league.length-2));
+    m.goal=clamp(rank+1,2,Math.max(2,league.length-(directDrop(m.league.lg)||2)));
     m.budget=Math.round((Math.min(m.budget,grant(m)) + grant(m)*(bonus?1.35:1))/100)*100;
     m.signed=[];
     m.funds=m.budget;
@@ -100,12 +100,13 @@ const Manager = (() => {
   function summary(m) {
     const l=m.league, rows=ManagerLeague.table(l), place=rows.findIndex(t=>t.id===l.cid)+1;
     const row=rows[place-1], top=[...m.team].sort((a,b)=>b.goals-a.goals)[0];
-    return {...review(m,rows),club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
+    const to=ManagerLeague.next(l).lg;
+    return {...review(m,rows,to),to,playoff:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Play',club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
       scorer:top.goals?top.name:'',goals:top.goals};
   }
   // A near miss can be forgiven. A repeated miss, overspending the reserve
   // or breaking a promise adds pressure. Only the final review can sack a coach.
-  function review(m,rows=ManagerLeague.table(m.league)) {
+  function review(m,rows=ManagerLeague.table(m.league),to=m.report?.to) {
     const l=m.league, place=rows.findIndex(x=>x.id===l.cid)+1;
     const run=l.results.slice(-5),form=run.reduce((n,x)=>n+Math.sign(x.gf-x.ga),0);
     const gap=place-m.goal, progress=l.round/Math.max(1,l.total);
@@ -114,8 +115,8 @@ const Manager = (() => {
     const miss=m.strikes||0;
     const trust=clamp(Math.round(68-18*miss+(gap<=0?12:-gap*10)*Math.min(1,progress*3)
       +form*3+(careful?4:-6)-(m.promise&&gap>0?14:0)),0,100);
-    const relegated=PLS.indexOf(l.lg)>0 && place>rows.length-2;
-    const fired=gap>0&&(relegated||trust<35||gap>=6||miss>=2);
+    const relegated=to?LGBY[to].t<LGBY[l.lg].t:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Down';
+    const fired=relegated||gap>0&&(trust<35||gap>=6||miss>=2);
     return {trust,careful,reserve,relegated,fired,place};
   }
   function promise(m){
@@ -175,7 +176,6 @@ const Manager = (() => {
   }
   function finish(m){
     m.report=summary(m);
-    m.report.to=ManagerLeague.next(m.league).lg;
   }
   function next(m,job,blocked=[]) {
     if(!m.report) return false;

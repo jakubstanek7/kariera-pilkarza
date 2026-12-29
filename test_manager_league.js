@@ -2,8 +2,8 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ctx = vm.createContext({ console });
 vm.runInContext(['engine.js', 'manager_league.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n') +
-  '\n;globalThis.T={ML:ManagerLeague,newCareer,PLS,LG,setRand:f=>{rand=f;}};', ctx);
-const { ML, newCareer, PLS, LG, setRand } = ctx.T;
+  '\n;globalThis.T={ML:ManagerLeague,newCareer,PLS,LG,SECOND,setRand:f=>{rand=f;}};', ctx);
+const { ML, newCareer, PLS, LG, SECOND, setRand } = ctx.T;
 const J = JSON.stringify, copy = x => JSON.parse(J(x)), same = (a, b, m) => assert.equal(J(a), J(b), m);
 const G = newCareer('Jan Kos', 'ATT', {}, { region: 'wlkp_n', code: 'liga-test' });
 const cidOf = lg => G.clubs.find(c => c.lg === lg).id;
@@ -43,13 +43,13 @@ for (const { id: lg } of LG) {
       ML.play(a, { power: 60, ...TAC }); b = copy(b); ML.play(b, { power: 60, ...TAC });
       same(ML.table(a), ML.table(b)); same(a, b);
     }
-    assert.ok(J(a).length < 25000, 'save size ' + J(a).length);
+    assert.ok(J(a).length < 34000, 'save size ' + J(a).length);
     const s = J(a), n = ML.next(a); assert.equal(J(a), s); same(n, ML.next(b)); assert.notEqual(n.clubs[0], a.clubs[0]);
     assert.throws(() => ML.next(n)); Object.assign(a, n); b = copy(n);
   }
 }
 
-// Two up and two down between Polish leagues, sizes kept for 30 years, foreign leagues closed.
+// Two up and two down between Polish leagues, sizes kept for 30 years, foreign clubs stay in their national pyramid.
 {
   let l = ML.create(G, cidOf('ii'), 2040); const size = {}; l.clubs.forEach(c => { size[c.lg] = (size[c.lg] || 0) + 1; });
   for (let y = 0; y < 30; y++) {
@@ -59,14 +59,14 @@ for (const { id: lg } of LG) {
       i < 2 && PLS[k + 1] ? PLS[k + 1] : i >= t.length - 2 && k ? PLS[k - 1] : l.lg));
     const now = {}; n.clubs.forEach((c, i) => {
       assert.equal(c.id, i); now[c.lg] = (now[c.lg] || 0) + 1; assert.ok(c.s0 >= 25 && c.s0 <= 99);
-      const was = l.clubs[i].lg; if (!PLS.includes(was)) assert.equal(c.lg, was);
+      const was = l.clubs[i].lg; if (!PLS.includes(was)) assert.ok(c.lg===was || SECOND[c.lg]===was || SECOND[was]===c.lg);
       else assert.ok(Math.abs(PLS.indexOf(c.lg) - PLS.indexOf(was)) <= 1);
     });
     assert.deepEqual(now, size); l = n;
   }
   const up = ML.next(finish(ML.create(G, cidOf('klb'), 2040), 99)); assert.equal(up.lg, 'kla');
   const down = ML.next(finish(ML.create(G, cidOf('ekl'), 2040), 25)); assert.equal(down.lg, 'i');
-  assert.equal(ML.next(finish(ML.create(G, cidOf('epl'), 2040), 25)).lg, 'epl');
+  assert.equal(ML.next(finish(ML.create(G, cidOf('epl'), 2040), 25)).lg, 'champ');
   assert.equal(ML.next(finish(ML.create(G, cidOf('klb'), 2040), 25)).lg, 'klb');
 }
 

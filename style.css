@@ -1719,9 +1719,9 @@ body:has(#app .careerUI){padding-bottom:0}
 .heroNumber{font-size:30px;font-weight:850;letter-spacing:-.8px;color:var(--gold);line-height:1.1;text-align:center;min-width:40px}
 .heroNumber small{display:block;font-size:13px;letter-spacing:0;font-weight:600;color:#dce7ed;margin-top:3px}
 .zoneKey{display:flex;align-items:center;gap:10px;padding:12px 3px;font-size:13px;color:var(--soft);flex-wrap:wrap}
-.zoneKey .zoneUp,.zoneKey .zoneDown{display:flex;align-items:center;gap:6px;color:var(--tx);font-weight:600}
-.zoneUp{--zone:#74f6bd}.zoneDown{--zone:#ff918d}
-.zoneKey .zoneUp:before,.zoneKey .zoneDown:before{content:"";width:4px;height:14px;background:var(--zone);border-radius:4px}
+.zoneKey .zoneUp,.zoneKey .zoneDown,.zoneKey .zonePlay{display:flex;align-items:center;gap:6px;color:var(--tx);font-weight:600}
+.zoneUp{--zone:#74f6bd}.zoneDown{--zone:#ff918d}.zonePlay{--zone:#ffd276}
+.zoneKey .zoneUp:before,.zoneKey .zoneDown:before,.zoneKey .zonePlay:before{content:"";width:4px;height:14px;background:var(--zone);border-radius:4px}
 .sideView .leagueBoard{border-radius:16px;min-width:0}
 .leagueBoard table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 .leagueBoard td,.leagueBoard th{padding:0 2px;text-align:center;font-size:14px;line-height:1.2}

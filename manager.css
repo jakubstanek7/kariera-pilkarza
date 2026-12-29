@@ -78,6 +78,8 @@
 .mgTable>div:nth-child(even){background:#ffffff05}
 .mgTable>div.mgUp{border-color:var(--mint)}
 .mgTable>div.mgDown{border-color:#ff998b}
+.mgTable>div.mgPlay{border-color:#ffd276}
+span.mgPlay{color:#ffd276}
 .mgTable>div.mine{background:#254740;color:var(--mint)}
 #app nav.mgNav{bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#0b1a27;border-color:#2d4858}
 #app .mgNav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#b7cbd7;max-width:none;min-height:54px;font-size:13px}

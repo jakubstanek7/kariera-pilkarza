@@ -1610,7 +1610,7 @@ function sumScr(){const s=G.sum,st=s.st;
  ${s.ballon.pending?ballonCard():''}
  <section class="pane seasonPodium"><div class="label">Podsumowanie sezonu ${sy(s.y)}</div><div class="hflex">${careerCrest(s.club,55)}<div><div class="big">${esc(s.club)}</div><div class="sub">${esc(s.lg)} · ${s.row.pts} pkt</div></div><div class="place">${s.pos}.<span> / ${s.sz}</span></div></div>
  <div aria-label="Twoje liczby">${careerFigures([[st.m,'Mecze'],...ownNumbers(G.p.pos,st),[s.avg.toFixed(2).replace('.',','),'Śr. ocena']])}</div>
- ${s.promo?'<strong class=pl>Awans ↑</strong>':s.rel?'<strong class=mi>Spadek ↓</strong>':''}
+ ${s.promo||s.rel||s.playoff?`<strong class=${s.rel||s.playoff&&!s.promo&&TOP_OF[s.lgId]?'mi':'pl'}>${divisionResult(s.lgId,s.promo,s.rel,s.playoff)} · ${esc(s.newLg)}</strong>`:''}
  ${s.inj?`<p class=mi style="margin-top:8px">🩹 ${s.inj.name||(s.inj.sv?'Poważna kontuzja':'Kontuzja')} · przerwa na ${s.inj.d} ${s.inj.d===1?'kolejkę':s.inj.d<=4?'kolejki':'kolejek'}</p>`:''}</section>
  <section class="pane progressrows">
  ${careerFold('up','Ocena zawodnika',s.ovr0+' → '+s.ovr1,`<p class=mut style="margin-top:6px">Zmiany umiejętności po sezonie: ${skillsFor(G.p.pos).map(([k,n])=>`${n} ${s.dev[k]>0?'+':''}${s.dev[k]}`).join(' · ')}</p>${st.styleGames?`<p class=pl>⚡ ${st.styleName||'Styl gry'} · mecze z premią do oceny: ${st.styleGames}</p>`:''} ${s.discovery?`<div class=card><h3>🧬 ${s.discovery.first?'Odkrywasz swój talent!':'Rozwijasz talent'}</h3><p>${s.discovery.name} +${s.discovery.delta}</p></div>`:''} ${(s.newTraits||[]).length?`<div class=card><h3>Nowa cecha!</h3>${s.newTraits.map(t=>`<p><span class=bd>${TRAITS[t][0]}</span> ${TRAITS[t][1]}</p>`).join('')}</div>`:''}`,s.ovr1>=s.ovr0?'green':'mi')}
@@ -1909,21 +1909,27 @@ function standingsLeague(){
  return LG.find(l=>G.tables?.[l.id]?.some(row=>row.id===G.cid))?.id||clubOf().lg;
 }
 function leaguePicker(id,action){
- return `<label class=leaguePicker>${flag(LGBY[id].c)}<select aria-label="Liga" data-a=${action}>${LG.map(l=>`<option value="${l.id}" ${l.id===id?'selected':''}>${esc(l.n)}</option>`).join('')}</select>${ic('down',17)}</label>`;
+ return `<label class=leaguePicker>${flag(LGBY[id].c)}<select aria-label="Liga" data-a=${action}>${LG.filter(l=>!TOP_OF[l.id]).flatMap(l=>SECOND[l.id]?[l,LGBY[SECOND[l.id]]]:[l]).map(l=>`<option value="${l.id}" ${l.id===id?'selected':''}>${esc(l.n)}</option>`).join('')}</select>${ic('down',17)}</label>`;
 }
 function viewSwitch(action,selected,options){
  return `<div class=viewSwitch>${options.map(([k,label,full])=>`<button data-a="${action}" data-k="${k}" aria-pressed="${k===selected}" ${full?`aria-label="${esc(full)}" title="${esc(full)}"`:''}>${label}</button>`).join('')}</div>`;
+}
+function divisionResult(id,up,down,playoff){
+ if(!playoff)return up?'Awans ↑':down?'Spadek ↓':'';
+ if(up)return 'Awans po barażach ↑';
+ if(down)return 'Spadek po barażach ↓';
+ return TOP_OF[id]?'Przegrane baraże o awans':'Utrzymanie po barażach';
 }
 function tableScr(){
  const id=UI.sel.lg,tab=G.tables?.[id],played=!!tab?.length&&tab.every(r=>G.clubs[r.id]);
  const rows=played?tab:G.clubs.filter(c=>c.lg===id).sort((a,b)=>b.s0-a.s0).map(c=>({id:c.id}));
  const place=rows.findIndex(r=>r.id===G.cid),index=Math.max(0,place),row=rows[index];
- const tier=PLS.indexOf(id),promote=played&&tier>=0&&tier<PLS.length-1,drop=played&&tier>0;
+ const zones=played?leagueZones(id,rows,G.clubs):{},keys=new Set(Object.values(zones));
  const year=played?(G.S?.year??G.hist?.at(-1)?.y??G.year):G.year;
  const team=r=>G.clubs[r.id],tag=place>=0?'Twój klub':played?'Lider':'Najsilniejszy klub';
  const goals=r=>r.gf!=null&&r.ga!=null?r.gf+':'+r.ga:'–';
  const diff=r=>r.gf!=null&&r.ga!=null?(r.gf>r.ga?'+':'')+(r.gf-r.ga):'–';
- const zone=i=>promote&&i<2?'zoneUp':drop&&i>=rows.length-2?'zoneDown':'';
+ const zone=i=>zones[rows[i].id]?'zone'+zones[rows[i].id]:'';
  const summary=row?`<button class="panelHero tableHero" data-a=jumpRow data-k="league-${row.id}" title="Pokaż w tabeli">
   ${careerCrest(team(row).name,56)}
   <span class=heroCopy><span class=label>${tag}</span><strong>${esc(team(row).name)}</strong>
@@ -1932,7 +1938,7 @@ function tableScr(){
  return `<section class="careerUI sideView leagueView"><div class=panelTop>
  <header class=panelTitle><h2>Tabela</h2><span>${sy(year)}</span></header>
  ${leaguePicker(id,'lgsel')}${summary}
- <div class=zoneKey>${played?`${promote?'<span class=zoneUp>Awans</span>':''}${drop?'<span class=zoneDown>Spadek</span>':''}<span>Wybierz klub, żeby zobaczyć skład.</span>`:'Liga jeszcze nie grała. Kolejność według siły klubów.'}</div>
+ <div class=zoneKey>${played?`${keys.has('Up')?'<span class=zoneUp>Awans</span>':''}${keys.has('Play')?'<span class=zonePlay>Baraże</span>':''}${keys.has('Down')?'<span class=zoneDown>Spadek</span>':''}<span>Wybierz klub, żeby zobaczyć skład.</span>`:'Liga jeszcze nie grała. Kolejność według siły klubów.'}</div>
  </div><div class="pane leagueBoard"><table><thead><tr><th scope=col>#</th><th scope=col>Klub</th>
  ${played?'<th class=wideStat scope=col>M</th><th scope=col title="Zwycięstwa">Z</th><th scope=col title="Remisy">R</th><th scope=col title="Porażki">P</th><th class=wideStat scope=col>Bramki</th><th class=wideStat scope=col>+/−</th><th scope=col>Pkt</th>':'<th scope=col>Siła</th>'}</tr></thead>
  <tbody>${rows.map((r,i)=>{
@@ -2493,7 +2499,7 @@ function act(a,d,el){
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':if(UI.screen==='manager')CoachOnline.stop();UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired'&&G.manager)ManagerView.resume();break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);expandLeagues(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired'&&G.manager)ManagerView.resume();break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;
@@ -4131,6 +4137,7 @@ const {trophyArt,trophyRank}=(()=>{
 const METAL={gold:['#8a5a12','#f3c04a','#fff4bf','#d79a28'],silver:['#5d6a78','#c3ced9','#ffffff','#93a1b0'],bronze:['#6d3a17','#cf8547','#ffdcb8','#a55d29'],
  rose:['#7d3d3a','#dd9a86','#ffe6da','#b56c5c'],pewter:['#3f4549','#8b959a','#dde3e5','#666f74'],royal:['#3b2580','#8b6cf0','#efe6ff','#5d3fc4']};
 const LEAGUE_LOOK={klb:['B','#8a6a45'],kla:['A','#b06f3a'],okr:['OKR','#a8542f'],v:['V','#5d8a4d'],iv:['IV','#3e8f83'],iii:['III','#3d75a8'],ii:['II','#5862b5'],i:['I','#a13e60'],ekl:['EKL','#d42b3f'],
+ champ:['EFL','#1356a4'],segunda:['LL2','#b04335'],bund2:['2.BL','#a42f39'],serieb:['SB','#168056'],lig2:['L2','#124875'],
  ere:['ERE','#ef7a1a'],por:['POR','#1b8a4b'],lig1:['L1','#1f3f96'],seria:['SA','#1665b5'],bund:['BUN','#c81f2d'],liga:['LL','#e8562a'],epl:['PL','#5b2a86'],u17:['U17','#22a3c4'],sa:['KSA','#157a4a']};
 // w = wypełnienie metalem, c = kolor wstążki lub emalii
 const base=(txt='',c='#2b2f3a',w=46)=>`<path d="M${60-w/2} 112h${w}l5 14H${55-w/2}z" fill="${c}"/><path d="M${60-w/2} 112h${w}" stroke="#ffffff55" stroke-width="1.5"/>${txt?`<text x="60" y="122.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffe7ad" font-family="system-ui">${txt}</text>`:''}`;
@@ -4205,7 +4212,7 @@ function trophyDesign(t,icon){
  const id=league&&LG.find(l=>l.n===league)?.id;
  if(id){
   const [code,c]=LEAGUE_LOOK[id];
-  if(kind==='Mistrzostwo'){const [m,f,b]=LEAGUE_ART[id];return [m,w=>f(w,c)+base(code,b)];}
+  if(kind==='Mistrzostwo'){const [m,f,b]=LEAGUE_ART[TOP_OF[id]||id];return [TOP_OF[id]?'silver':m,w=>f(w,c)+base(code,TOP_OF[id]?c:b)];}
   const m=LGBY[id].t>=9?'gold':LGBY[id].t>=5?'silver':'bronze';
   return [m,w=>({'Król strzelców':bootArt,'Król asyst':assistArt,'Obrońca sezonu':shieldArt,'Złota Rękawica':gloveArt}[kind]||starArt)(w,c)+base(code,c)];
  }

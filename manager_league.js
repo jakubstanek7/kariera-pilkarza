@@ -2,7 +2,6 @@
 // Never touches G or the engine's shared random generator. Only my own results are saved:
 // every other score is recomputed from l.seed, so the save stays small and a reload changes nothing.
 const ManagerLeague = (() => {
-  const MOVES = 2; // clubs going up and down between neighbouring Polish leagues, as in the player's career
   const BYE = -1;
   const round1 = x => Math.round(x * 10) / 10;
 
@@ -103,6 +102,7 @@ const ManagerLeague = (() => {
   function create(G, cid, year) {
     if (!G.clubs[cid]) throw new Error('ManagerLeague: unknown club ' + cid);
     const clubs = G.clubs.map((c, id) => ({ id, name: c.name, lg: c.lg, s0: round1(c.s0) }));
+    expandLeagues(clubs,true);
     const p = G.p || {}, cs = p.cs || {};
     const r = seeded(['manager', G.wcode, G.region, p.name, p.pos, cs.m, cs.g, cs.a, p.money, cid, year].join('|'));
     return season(Math.floor(r() * 2 ** 32).toString(36), cid, year, clubs);
@@ -163,20 +163,17 @@ const ManagerLeague = (() => {
 
   function next(l) {
     if (l.round < l.total) throw new Error('ManagerLeague: the season is not over');
-    const move = {}, tables = PLS.map(lg => standings(l, lg, Infinity));
-    for (let k = 0; k < PLS.length - 1; k++) {
-      const low = tables[k], high = tables[k + 1];
-      const n = Math.min(MOVES, Math.floor(low.length / 2), Math.floor(high.length / 2));
-      if (!n) continue;
-      low.slice(0, n).forEach(r => { move[r.id] = [PLS[k + 1], 3]; });
-      high.slice(-n).forEach(r => { move[r.id] = [PLS[k], -3]; });
-    }
+    const tables = {};
+    for (const id of [...PLS,...BIG5,...Object.values(SECOND)]) tables[id]=standings(l,id,Infinity);
+    const move=leagueMoves(tables,l.clubs,[l.seed,l.year].join('|'));
     // Clubs drift towards the level of their league, as in the player's career.
     const clubs = l.clubs.map(c => {
-      const [lg, change] = move[c.id] || [c.lg, 0], L = LGBY[lg];
+      const lg = move[c.id] || c.lg, L = LGBY[lg];
+      const change = lg===c.lg ? 0 : L.t>LGBY[c.lg].t ? 3 : -3;
       const s0 = c.s0 + change, noise = normal(seeded([l.seed, l.year, 'd', c.id].join('|')), 1.3);
       return { ...c, lg, s0: round1(clamp(s0 + ((L.lo + L.hi) / 2 - s0) * .1 + noise, 25, 99)) };
     });
+    expandLeagues(clubs,true);
     return season(l.seed, l.cid, l.year + 1, clubs, l.anchor);
   }
 

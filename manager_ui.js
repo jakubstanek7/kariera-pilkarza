@@ -63,7 +63,7 @@ const ManagerView = (() => {
       ${previous.length?`<details><summary>Pozostałe wyniki (${previous.length})</summary>${previous.map(g=>result(l,g)).join('')}</details>`:''}</div>`:'';
     if(m.report){
       const h=m.report, to=h.to;
-      const news=to!==l.lg?(PLS.indexOf(to)>PLS.indexOf(l.lg)?'Awans do ligi':'Spadek do ligi')+' · '+leagueName(to):'';
+      const news=to!==l.lg||h.playoff?divisionResult(l.lg,LGBY[to].t>LGBY[l.lg].t,to!==l.lg&&LGBY[to].t<LGBY[l.lg].t,h.playoff)+' · '+leagueName(to):'';
       return `<div class="mgPanel mgFinish"><small>Koniec sezonu ${sy(l.year)}</small>
         <h2>${h.place===1?'Mistrzostwo!':h.place+'. miejsce'}</h2><b>${news}</b>
         ${metrics([[h.pts,'Punkty'],[h.w,'Wygrane'],[h.d,'Remisy'],[h.l,'Porażki']])}
@@ -120,12 +120,12 @@ const ManagerView = (() => {
         ${UI.mgOffer===i?`<div class=mgPlay>${action('sign',i,'Podpisz kontrakt','mgMain')}${action('offer',i,'Anuluj','mgFast')}</div>`:''}`).join('')||'<p>Wszyscy zawodnicy podpisali kontrakty.</p>'}</div>`:''}`;
   }
   function league(m){
-    const l=m.league,rows=L.table(l),index=PLS.indexOf(l.lg);
-    const zone=i=>i<2&&index>=0&&index<PLS.length-1?'mgUp':i>=rows.length-2&&index>0?'mgDown':'';
+    const l=m.league,rows=L.table(l),zones=leagueZones(l.lg,rows,l.clubs),keys=new Set(Object.values(zones));
+    const zone=i=>zones[rows[i].id]?'mg'+zones[rows[i].id]:'';
     return `<div class=mgPanel>${title('cup',leagueName(l.lg),'<small>'+sy(l.year)+'</small>')}
       <div class=mgTable><div><span>#</span><span>Klub</span><span>M</span><span>Gole</span><span>Pkt</span></div>
       ${rows.map((t,i)=>`<div class="${zone(i)} ${t.id===l.cid?'mine':''}"><span>${i+1}</span><b>${esc(l.clubs[t.id].name)}${m.online&&CoachOnline.coach(t.id)?'<small class=mgWin>'+esc(CoachOnline.coach(t.id))+'</small>':''}</b><span>${t.m}</span><span>${t.gf}–${t.ga}</span><b>${t.pts}</b></div>`).join('')}</div>
-      <p>${zone(0)?'<span class=mgWin>Awans ↑</span> ':''}${zone(rows.length-1)?'<span class=mgLoss>Spadek ↓</span>':''}</p></div>
+      <p>${keys.has('Up')?'<span class=mgWin>Awans ↑</span> ':''}${keys.has('Play')?'<span class=mgPlay>Baraże</span> ':''}${keys.has('Down')?'<span class=mgLoss>Spadek ↓</span>':''}</p></div>
       ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${esc(h.club||l.clubs[l.cid].name)}</b><small>${leagueName(h.lg)} · ${sy(h.year)} · ${h.pts} pkt${h.fired?' · Zwolnienie':''}</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
       ${l.results.length?`<div class=mgPanel>${title('clock','Wyniki','<small>Twój wynik</small>')}${l.results.slice().reverse().map(g=>result(l,g)).join('')}</div>`:''}`;
   }

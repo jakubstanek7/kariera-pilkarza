@@ -22,7 +22,7 @@ const sb = {from(){
 const db=vm.runInNewContext('({'+ui.slice(ui.indexOf('async europe('),ui.indexOf('async nationalRoster('))+'})',{sb});
 const source = engine + '\n' + ui.slice(ui.indexOf('async function simulateSeason'),ui.indexOf('async function seasonAction'));
 const script=new vm.Script(source+`
-const G=newCareer('Adam','ATT',{},{code:'atleti10'});
+const G=newCareer('Adam','ATT',{},{code:'atleti9'}); // Atlético wins this bracket in the expanded world.
 const atletico=G.clubs.find(c=>c.name==='Atlético Madryt');
 G.cid=atletico.id;
 atletico.lastPos=0;
