@@ -122,3 +122,15 @@
 .mg .mgReady{display:grid;gap:4px}
 .mgCoaches .mgItem>small{max-width:42%;text-align:right}
 .mg details summary{cursor:pointer;padding:12px 0;font-weight:650}
+
+.mgCoaches .mgMeter i{background:var(--mint);transition:width .25s ease}
+.mgCoaches .mgTitle{flex-wrap:wrap;font-size:15px}
+.mgPeer{border-bottom:1px solid var(--edge);padding:11px 0}
+.mgPeer:last-child{border:0;padding-bottom:0}
+.mgPeer .mgItem{margin:0;padding:0;border:0}
+.mgPeer.self .mgItem b{color:var(--mint)}
+.mgPeerStats,.mgPeerStats>div{display:flex;align-items:center;gap:4px}
+.mgPeerStats{justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+.mgPeerStats span{width:20px;line-height:20px;border-radius:6px;color:#0b141f;text-align:center;font-size:11px;font-weight:800}
+.mgPeerStats .win{background:#85ebbd}.mgPeerStats .loss{background:#ff938e}.mgPeerStats .draw{background:#c9d4e0}
+.mgPeer>small{margin-top:5px}

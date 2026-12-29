@@ -92,7 +92,7 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
    members.push(me);
    // A draw can precede the last player's first presence update.
    if(joining)for(const x of joining){
-     if(x.uid!==me.uid&&!registered.some(y=>y.uid===x.uid))members.push({...x,club:me.club,ovr:x.ovr??me.ovr,inj:null});
+     if(x.uid!==me.uid&&!registered.some(y=>y.uid===x.uid))members.push({...x,club:x.pairClub||x.startClub||me.club,ovr:x.ovr??me.ovr,inj:null});
    }
    const squad=members.map(x=>{
      const h=x.h?.[year]||x;
@@ -2720,6 +2720,7 @@ function sequenceView(L){
  const options=s&&L.canChoose?s.options.map(({title,hint,id:i})=>
   '<button data-kick="'+i+'"><strong>'+title+'</strong>'+(hint?'<span>'+hint+'</span>':'')+'</button>').join(''):'';
  return '<div class=lv><div class="lbx kicks clutch"><small>90′ · FINAŁ</small><h2>'+esc(L.home)+' '+L.hs+' : '+L.as+' '+esc(L.away)+'</h2>'+
+  (L.canChoose&&['ATT','GK'].includes(s?.role)&&typeof MatchScene!=='undefined'?MatchScene.canvas:'')+
   '<ol class=moveLog>'+log+'</ol>'+
   (L.error?'<button data-kick="retry">Ponów połączenie</button>':!s?'<p>Ustawianie drużyn…</p>':
    s.review?'':'<strong>'+esc(s.actor.name)+' · '+esc(s.actor.team)+'</strong><p>'+(L.canChoose?{DEF:'Zatrzymaj atak',MID:'Co robisz z piłką?',ATT:'Gdzie strzelasz?',GK:'Wybierz stronę obrony'}[s.role]:'Czekasz na decyzję…')+'</p>'+options+
@@ -2751,6 +2752,10 @@ async function playSequence(m,L=null,input=null){
     }
     if(!L)return step;
     L.moment=step;
+    if(step.flight&&typeof MatchScene!=='undefined'){
+     await MatchScene.play(L,{...step.flight,saved:!!step.save,team:step.team});
+     if(!L.on||L.match!==m)return;
+    }
     if(step.reviewed){L.step={log:[...step.log.filter(x=>!x.startsWith('VAR')),'GOOOL! Sędzia idzie do monitora…'],review:true};liveRender();await reviewGoal(90,step.denied);}
     L.sequence=false;L.step=null;
     if(m.shootout)return takeKick(null);
@@ -2788,6 +2793,13 @@ async function playSequence(m,L=null,input=null){
     return;
    }
    state.moves.push(choice);input=null;
+   if(L&&typeof MatchScene!=='undefined'&&(step.role==='DEF'||step.role==='MID'&&choice!==2)){
+    const after=finalSequence(lineup,team,opp,id,state.moves);
+    const defender=step.role==='DEF',lost=after.log.includes('Rywal przejmuje piłkę');
+    await MatchScene.play(L,{mode:defender?'defend':choice?'pass':'hold',
+     team:defender?opp:step.actor.team,slide:choice===0,cleared:!lost,
+     label:defender?(lost?'Rywal przejmuje piłkę':choice?'Odbiór piłki':'Udany wślizg'):choice?'Podanie do napastnika':'Gra na czas'});
+   }
   }
  }catch(e){
   if(!L)throw e;
@@ -2824,6 +2836,10 @@ async function takeKick(side){
   if(!m.shootout&&!myKick(m)&&G.wcode&&(m.kicker||syncFriends(m).length))await waitForKick(m,L.kickUntil||Date.now()+45000);
   const result=await settleKick(m,myKick(m)&&(!L.kickUntil||Date.now()<L.kickUntil)?side:null,L.moment);
   clearInterval(L.kickTimer);
+  if(!result.moment?.goal&&Number.isInteger(result.side)&&Number.isInteger(result.keeper)&&typeof MatchScene!=='undefined'){
+   await MatchScene.play(L,{side:result.side,keeper:result.keeper,saved:result.side===result.keeper,penalty:true,team:result.team});
+   if(!L.on||L.match!==m)return;
+  }
   if(result.moment?.goal){
    L.pens=null;L.hs=m.gh;L.as=m.ga2;
    if(!L.ev.some(x=>x.decision))L.ev.push({decision:true,min:90,side:result.winner===L.home?'h':'a',who:result.moment.scorer?.name||result.shooter||result.winner,as:result.moment.assist?.name||''});
@@ -2838,6 +2854,7 @@ function kickScreen(){
  const prompt=mine?'Wybierz kierunek strzału.':name?'Czekasz na decyzję wykonawcy.':'Oglądasz serię z ławki rezerwowych.';
  return `<div class="lv"><div class="lbx kicks"><h2>Decydujący karny</h2>
  <p>${L.moment?esc(L.moment.action)+' · Nadal remis. ':''}${esc(m.me)} · ${esc(m.opp)}</p>
+ ${mine&&typeof MatchScene!=='undefined'?MatchScene.canvas:''}
  <strong class=kickerName>${mine?'⚽ Ty strzelasz!':name?'⚽ '+esc(name)+' · '+esc(m.kicker.team):'Seria rzutów karnych'}</strong>
  <p>${L.error?'Brak połączenia. Spróbuj ponownie.':L.busy&&mine?'Sprawdzam wynik…':prompt}</p>
  ${!mine?(L.error?'<button class=btn data-kick="0">Ponów</button>':''):`<div class=net>${kickSides.map((label,i)=>`<button data-kick="${i}" ${L.busy?'disabled':''}>${['↖','↑','↗'][i]}<br>${label}</button>`).join('')}</div>`}
@@ -2913,7 +2930,7 @@ function liveClose(){
  if(LIVE.match.comp==='F'&&!G.farewell.seen){G.farewell.seen=true;save();render();}
 }
 function liveRender(){const L=LIVE;let el=document.getElementById('live');if(!el){el=document.createElement('div');el.id='live';document.body.appendChild(el);bindTaps(el,'l',liveTap,liveClose);}
- if(L.shooting){el.dataset.m='kick';el.innerHTML=kickScreen();return;}
+ if(L.shooting){el.dataset.m='kick';el.innerHTML=kickScreen();if(typeof MatchScene!=='undefined')MatchScene.preview(el,L);return;}
  const myS=L.meHome?L.h:L.a,opS=L.meHome?L.a:L.h,st=L.done?(L.pens?(((L.meHome?L.pens[0]>L.pens[1]:L.pens[1]>L.pens[0]))?'win':'loss'):myS>opS?'win':myS<opS?'loss':'draw'):'';
  const evs=liveEvents(L);
  if(L.intro>0){if(el.dataset.m==='intro')return;el.dataset.m='intro';el.innerHTML=`<div class="lv intro"><div class=lintro><div class=lbig>${L.big}</div><div class=lsub>${esc(L.title)}</div>${isRoomFinal(L.match)?finalIntro(L.match):duelIntro(L.match)||(L.match.duel?duelCard(L.match.duel):`<div class=lvs><b>${esc(L.home)}</b><i>vs</i><b>${esc(L.away)}</b></div>`)}<div class=lbtn><button class="btn s" data-l=skip>⏭ Pomiń symulację</button></div></div></div>`;if(isRoomFinal(L.match))startTunnel(el,L.match);return;}
@@ -2982,13 +2999,17 @@ function startPlayer(w,name,code){
  const town=w.town||null;
  G=newCareer(name,p.pos,p.ex,{region:w.region,customs:w.customs||[],code,town,st:town,sharedStart:!!w.drawn,acad:code||p.story?null:p.acad});
  G.p.num=cleanNumber(w.num)||NUMBER_BY_POS[p.pos];
- if(w.drawPlayers)G.drawPlayers=w.drawPlayers;
+ if(w.drawPlayers)G.drawPlayers=w.drawPlayers.map(x=>{
+  const id=roomStory(w.stories,code,x.uid),story=ORIGINS[id];
+  const startClub=G.clubs[G.cid].name;
+  return {...x,startClub,...(story?.pairClub?{pairClub:story.pairClub,ovr:story.level[x.pos]}:{})};
+ });
  resetCareerTasks(G);autoAlloc(G.p,p.left);G.goal=p.task||null;
  const story=code?roomStory(w.stories,code,MP.uid):null;
  if(code?story&&startOrigin(G,story):p.story&&startOrigin(G))UI.celeb.push(originScene(),{origin:true});
  UI.screen='game';recordActivity();UI.tab='game';UI.sel={lg:G.clubs[G.cid].lg,club:null};UI.sub=null;
  save();mpWorldSub();mpPublish();mpPresence();
- if(w.drawn)lobbyNotice('Wylosowano: '+town+' · '+clubOf().name);
+ if(w.drawn)lobbyNotice(originOf(G)?.pairClub?'El Clásico · '+clubOf().name:'Wylosowano: '+town+' · '+clubOf().name);
  render();
 }
 async function createRoom(){
@@ -3031,7 +3052,7 @@ function lobbyScr(){
  <div>${players.map(row).join('')}</div>
  <div>${isHost&&removed.length?`<h3>Usunięci gracze</h3>${removed.map(p=>`<div class=roomReturn><b>${esc(p.name)}</b><button class="btn s" data-a=restoreGuest data-uid="${esc(p.uid)}">Zezwól na powrót</button></div>`).join('')}`:''}</div></section>
  <section class=lobbyStory>${isHost?`<h3>Początek kariery</h3><div class=seg>${['Zwykły start','Losowe historie'].map((label,i)=>`<button data-a=lobbyStory data-k="${i||''}" aria-pressed="${!!story===!!i}" class="${!!story===!!i?'on':''}" ${disabled}>${label}</button>`).join('')}</div>`:`<h3>${story?'Losowe historie':'Zwykły start'}</h3>`}
- <p>${story?'Każdy losuje własną historię.':'Na starcie każdy ma 16 lat.'} Losujemy wspólny klub.</p></section>
+ <p>${story?'Każdy losuje historię. Jeśli padnie „Messi kontra Ronaldo”, dwie osoby zaczną w Barcelonie i Realu. Reszta zacznie razem.':'Na starcie każdy ma 16 lat. Losujemy wspólny klub.'}</p></section>
  ${lobbyMuseum()}
  <p class=mut>Do pokoju można dołączyć do początku 5. sezonu.</p>
  ${isHost?`<footer><button class=btn data-a=draw ${alone?'disabled':disabled}>Rozpocznij grę i losuj klub</button></footer>`:''}</div>`;
@@ -6996,6 +7017,93 @@ function originArt(x,id,who,W=300,H=220){
  const TAU=Math.PI*2,rnd=seeded('historia|'+id),fig=(p,u,ground,s,pose={turn:1})=>{x.fillStyle='#0005';x.beginPath();x.ellipse(u,ground,42*s,7*s,0,0,TAU);x.fill();x.save();x.translate(u,ground-142*s);x.scale(s,s);drawFigure(x,p,pose);x.restore();};
  const sky=(...c)=>{const g=x.createLinearGradient(0,0,0,H);c.forEach((v,i)=>g.addColorStop(i/(c.length-1),v));x.fillStyle=g;x.fillRect(0,0,W,H);},ground=(v,c)=>{x.fillStyle=c;x.fillRect(0,v,W,H-v);};
  const wear=(colors,pattern='plain',extra={})=>({...who,kit:{colors,pattern},...extra});
+ if(CLASSIC_PAIR.includes(id)){
+  const barca=id===CLASSIC_PAIR[0];
+  sky('#0c1433','#8d3962');x.fillStyle='#214285';x.fillRect(0,0,145,H);
+  for(let i=0;i<4;i++){x.fillStyle='#941b4e';x.fillRect(i*42,0,19,H);}
+  x.fillStyle='#e2e8fa';x.beginPath();x.moveTo(176,0);x.lineTo(W,0);x.lineTo(W,H);x.lineTo(120,H);x.fill();
+  x.fillStyle='#15182d';x.fillRect(0,0,W,29);x.fillStyle='#ffdc87';x.font='900 16px system-ui';x.textAlign='center';x.fillText('EL CLÁSICO',150,20);
+  ground(170,'#163d39');x.fillStyle='#efebd8';x.fillRect(149,170,2,50);
+  const a=wear(['#911440','#2052ad'],'stripes'),b=wear(['#fafaff','#d6ae47'],'plain');
+  const rival={...who.look,hair:'short',color:'brown',tint:undefined,beard:'none'};
+  fig(barca?a:{...a,look:rival,number:''},79,207,.69,{turn:1});fig(barca?{...b,look:rival,number:''}:b,221,207,.69,{turn:-1});drawBall(x,150,194,16);
+ }
+ if(id==='lod'){
+  sky('#092443','#639cbc','#f3ffff');ground(138,'#c7e9f4');
+  x.fillStyle='#e5fffe';x.fillRect(0,103,W,34);x.fillStyle='#c92247';x.fillRect(0,101,W,5);
+  x.strokeStyle='#e55368';x.lineWidth=3;x.beginPath();x.ellipse(76,178,66,21,0,0,TAU);x.stroke();
+  for(let i=0;i<55;i++){x.fillStyle='#ffffffbb';x.fillRect(rnd()*W,rnd()*99,2,2);}
+  x.strokeStyle='#533c36';x.lineWidth=7;x.beginPath();x.moveTo(41,49);x.lineTo(75,173);x.lineTo(116,173);x.stroke();x.fillStyle='#161c32';x.fillRect(102,186,19,6);
+  fig(wear(['#126195','#efebfd']),211,211,.78);drawBall(x,164,203,12);
+ }
+ if(id==='zmiana'){
+  sky('#0f1934','#547176');ground(146,'#398252');
+  x.fillStyle='#202e4c';x.fillRect(0,44,W,100);
+  x.fillStyle='#b9daef';x.fillRect(0,35,W,8);
+  for(let u=0;u<W;u+=49){x.fillStyle='#344d85';x.fillRect(u,72,41,62);x.fillStyle='#6490c9';x.fillRect(u,123,41,14);}
+  x.fillStyle='#061322';x.fillRect(11,138,113,59);x.fillStyle='#9afa55';x.font='bold 34px monospace';x.fillText('↑12',20,178);fig({...who,number:12},207,209,.79);
+ }
+ if(id==='latarnia'){
+  sky('#5a3976','#ffab72','#f8e386');x.fillStyle='#3c979f';x.fillRect(0,122,W,80);ground(156,'#dfba84');
+  for(let i=0;i<7;i++){x.fillStyle='#b9f4e3';x.fillRect(i*42,135+rnd()*21,34,2);}
+  x.fillStyle='#fff5d5';x.fillRect(53,45,33,81);x.fillStyle='#d54546';x.fillRect(53,68,33,16);x.fillRect(53,100,33,16);x.fillRect(47,41,45,6);
+  x.fillStyle='#fff6a4';x.fillRect(58,26,23,16);x.fillStyle='#3f3750';x.fillRect(52,21,35,6);x.fillStyle='#fffbcc70';x.beginPath();x.moveTo(78,28);x.lineTo(300,0);x.lineTo(300,78);x.lineTo(78,39);x.fill();
+  fig(who,202,210,.77,{turn:-1,walk:.6});drawBall(x,116,194,16);
+ }
+ if(id==='hala'){
+  sky('#16283e','#326276');ground(129,'#c88a50');
+  for(let i=0;i<13;i++){x.fillStyle=i%2?'#ffffff10':'#53280a14';x.fillRect(0,129+i*7,W,7);}
+  x.fillStyle='#ffedb5';for(let i=0;i<4;i++)x.fillRect(i*80+8,15,54,5);
+  x.strokeStyle='#fff7dc';x.lineWidth=3;x.beginPath();x.ellipse(86,146,112,37,0,0,TAU);x.stroke();
+  for(let i=0;i<13;i++){x.fillStyle=i%2?'#e24135':'#fff';x.fillRect(16+i*10,54,10,7);if(i<8)for(const u of [16,139])x.fillRect(u,61+i*10,7,10);}
+  x.strokeStyle='#ffffff44';x.lineWidth=1;for(let i=0;i<12;i++)x.strokeRect(24+9*i,62,8,74);
+  fig(wear(['#e3ff52','#123659'],'sash'),206,208,.80,{turn:-1,walk:1});drawBall(x,147,194,15);
+ }
+ if(id==='bus'||id==='walizka'){
+  const bus=id==='bus';
+  sky(...(bus?['#172044','#796084','#ef996f']:['#7bc6dc','#f9dbc2']));ground(155,'#374652');
+  for(let i=0;i<9;i++){x.fillStyle='#17273b70';x.fillRect(i*36,55+rnd()*40,35,110);}
+  x.fillStyle=bus?'#ffc03e':'#d9e2e5';x.beginPath();x.roundRect(-22,43,222,115,14);x.fill();
+  x.fillStyle=bus?'#bb3b26':'#b4233b';x.fillRect(0,118,200,12);
+  for(let i=0;i<4;i++){x.fillStyle='#172739';x.fillRect(i*47,67,40,42);x.fillStyle='#486172';x.fillRect(i*47+3,70,34,18);}
+  x.fillStyle='#131c25';x.fillRect(18,47,114,18);x.font='bold 11px monospace';x.fillStyle='#ffda65';x.fillText(bus?'17  STADION':'IC  16:45',30,60);
+  if(!bus){
+   x.fillStyle='#223d54';x.fillRect(0,132,200,26);x.fillRect(0,39,188,5);
+   x.strokeStyle='#253344';x.lineWidth=3;x.beginPath();x.moveTo(70,40);x.lineTo(110,19);x.lineTo(69,5);x.stroke();
+   x.fillStyle='#1b2a34';x.fillRect(0,164,W,9);x.fillRect(0,4,W,2);
+  }
+  for(const u of [26,154]){x.fillStyle='#131e29';x.beginPath();x.arc(u,154,17,0,TAU);x.fill();x.fillStyle='#8396a0';x.beginPath();x.arc(u,154,7,0,TAU);x.fill();}
+  ground(173,bus?'#515166':'#9e8c76');x.fillStyle='#ffdd75';x.fillRect(0,174,W,3);
+  fig(who,222,209,.79,{turn:-1});
+  if(bus)drawBall(x,159,197,12);
+  else{for(const u of [117,138]){x.fillStyle='#253344';x.fillRect(u,133,4,50);}x.fillRect(117,131,25,5);
+   x.fillStyle='#942f31';x.beginPath();x.roundRect(97,152,62,54,7);x.fill();x.fillStyle='#f9b757';x.fillRect(111,152,5,54);x.fillRect(143,152,5,54);x.fillStyle='#f2e7cb';x.fillRect(119,168,18,14);}
+ }
+ if(id==='notes'||id==='radio'){
+  const mic=id==='radio';
+  sky('#122034','#45566c');ground(157,'#182937');
+  for(let i=0;i<9;i++){x.fillStyle='#34495a';x.fillRect(i*36,0,3,155);}
+  fig(who,218,206,.83,{turn:-1});
+  if(mic){
+   x.fillStyle='#fd4d51';x.fillRect(16,28,119,35);x.font='900 20px system-ui';x.fillStyle='#fff';x.fillText('NA ŻYWO',24,53);
+   x.fillStyle='#885239';x.fillRect(0,172,174,48);
+   x.fillStyle='#152032';x.fillRect(71,122,7,57);x.fillRect(44,176,62,7);
+   x.fillStyle='#e2d6c5';x.beginPath();x.roundRect(52,78,45,73,21);x.fill();
+   for(let i=0;i<6;i++){x.fillStyle='#263947';x.fillRect(57,94+i*7,35,4);}
+  }else{
+   x.save();x.translate(77,106);x.rotate(-.16);x.fillStyle='#723929';x.fillRect(-62,-77,130,162);x.fillStyle='#fff1ca';x.fillRect(-57,-73,119,152);
+   x.strokeStyle='#4b7366';x.lineWidth=2;x.strokeRect(-42,-58,88,114);x.strokeRect(-23,-58,50,24);x.strokeRect(-23,32,50,24);
+   x.beginPath();x.arc(2,0,15,0,TAU);x.moveTo(-42,0);x.lineTo(46,0);x.stroke();
+   for(const [a,b] of [[-25,32],[17,14],[-29,-16],[18,-38]]){x.fillStyle='#b23c28';x.beginPath();x.arc(a,b,5,0,TAU);x.fill();}
+   x.strokeStyle='#15558b';x.beginPath();x.moveTo(-20,28);x.lineTo(12,13);x.lineTo(-23,-14);x.lineTo(12,-36);x.lineTo(6,-26);x.stroke();x.restore();
+  }
+ }
+ if(id==='trybuna'){
+  sky('#0c1a31','#305d72');ground(144,'#187354');
+  for(let j=0;j<6;j++)for(let i=0;i<24;i++){x.fillStyle=['#a6243d','#ebb346','#25344d','#dce9ec'][rnd()*4|0];x.fillRect(i*13,57+j*14,10,10);}
+  x.fillStyle='#101922';x.fillRect(12,14,138,52);x.fillStyle='#eaff9e';x.font='bold 31px monospace';x.fillText('89:59',34,50);
+  x.fillStyle='#fff';x.fillRect(0,154,W,4);fig(wear(['#ff922e','#101e40']),201,208,.81);for(const n of [37,73,109])drawBall(x,n,191,16);
+ }
  if(id==='bieda'){
   sky('#26304f','#6f6f8e','#d59a78');for(const [u,w,v] of [[-10,110,40],[112,84,70],[206,110,28]]){x.fillStyle='#3d4358';x.fillRect(u,v,w,H);for(let r=0;r<7;r++)for(let c=0;c<w/20-1;c++){x.fillStyle=rnd()<.35?'#ffd98a':'#262c40';x.fillRect(u+9+c*20,v+10+r*20,10,12);}}
   ground(172,'#5a5a55');x.strokeStyle='#d9d4c5';x.lineWidth=1.5;x.beginPath();x.moveTo(0,84);x.quadraticCurveTo(80,104,150,80);x.stroke();for(const [u,c] of [[24,'#d7e3f0'],[58,'#c25b4b'],[94,'#e9d9a8']]){x.fillStyle=c;x.fillRect(u,94,22,30);}
@@ -7083,7 +7191,7 @@ const originPicture=(id,who=selfPerson())=>memoryImage(['historia',id,who.name,l
 const originScene=()=>({t:'Losujemy Twoją historię',sub:'Taśma zaraz się zatrzyma. Tej historii już nie zmienisz.',scene:{type:'origin',id:G.origin.id,who:selfPerson(),button:'Zobacz, co Cię czeka'}});
 // A film strip of all the stories runs down and stops at one.
 function originStage(canvas,{id,who}){
- const ids=Object.keys(ORIGINS),total=ids.length*3+ids.indexOf(id),T=4.4;let art=null;
+ const ids=CLASSIC_PAIR.includes(id)?[...ROOM_STORIES,id]:G.wcode?ROOM_STORIES:SOLO_STORIES,total=ids.length*3+ids.indexOf(id),T=4.4;let art=null;
  const setup=(W,H,ratio)=>{art=ids.map(k=>{const scale=Math.min(2,ratio*W*.8/300),[c,q]=layer(300,220,scale);originArt(q,k,who);return c;});};
  const paint=(x,t,W,H)=>{
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#171018');bg.addColorStop(1,'#050407');x.fillStyle=bg;x.fillRect(0,0,W,H);
@@ -7116,7 +7224,7 @@ function celebrateOrigin(w){
  if(w)celebrate('CEL ŻYCIA OSIĄGNIĘTY!',esc(w.text)+`<br><b>${esc(w.prize)}</b><br>Kibice +${w.fans.toLocaleString('pl-PL')} · 5 punktów rozwoju`,`<img class=originWon src="${originPicture(w.id)}" alt="">`,true);
 }
 // The choice while making a new player. A room always starts the usual way.
-const originChoice=c=>`<div class=card id=story ${c.code?'hidden':''}><p class=mut>Początek kariery</p><div class=seg><button data-a=story data-k="" class="${c.story?'':'on'}">Zwykły start</button><button data-a=story data-k=1 class="${c.story?'on':''}">Losowa historia</button></div><p class=mut style="margin-top:10px">${c.story?'Gra wylosuje, kim jesteś: może dzieckiem legendy, może gwiazdą internetu, a może wielkim talentem, o którego biją się giganci. Historia zmienia start, przynosi własne wydarzenia i jeden cel na całą karierę.':'Szesnaście lat, pierwszy klub i wszystko przed Tobą.'}</p></div><div class=card id=storyRoom ${c.code?'':'hidden'}><p class=mut>Początek kariery</p><p>Losowe historie włącza założyciel pokoju w poczekalni.</p></div>`;
+const originChoice=c=>`<div class=card id=story ${c.code?'hidden':''}><p class=mut>Początek kariery</p><div class=seg><button data-a=story data-k="" class="${c.story?'':'on'}">Zwykły start</button><button data-a=story data-k=1 class="${c.story?'on':''}">Losowa historia</button></div><p class=mut style="margin-top:10px">${c.story?'Wylosuj jedną z '+SOLO_STORIES.length+' historii. Zacznij na hali, poznaj tajemnicę notesu dziadka albo zostań dzieckiem legendy. Każda historia ma własny cel i wydarzenia.':'Szesnaście lat, pierwszy klub i wszystko przed Tobą.'}</p></div><div class=card id=storyRoom ${c.code?'':'hidden'}><p class=mut>Początek kariery</p><p>Losowe historie włącza założyciel pokoju w poczekalni.</p></div>`;
 
 // ===== STADION TWOJEGO IMIENIA =====
 const ARENA_TIMES={cloth:1,letters:2.1,lit:4,turn:4.4,end:5.8};

@@ -24,6 +24,15 @@ function client(player){
 }
 (async()=>{
  const clients=lineup.map(client);
+ for(const side of [0,1,2]){
+  for(const keeper of [0,1,2]){
+   const shot=clients[0]("finalSequence(lineup.slice(2),'A','B','angle',["+side+","+keeper+"])");
+   assert.equal(shot.flight.side,side);assert.equal(shot.flight.keeper,keeper);
+   if(side===keeper)assert.ok(shot.save&&!shot.goal);
+  }
+  const solo=clients[0]("finalSequence([lineup[2]],'A','B','solo',["+side+"])");
+  assert.equal(solo.flight.side,side);assert.ok(solo.flight.miss||solo.goal||solo.denied);
+ }
  const seen=[];
  for(let n=0;n<200;n++){
   for(const [i,run] of clients.entries()){

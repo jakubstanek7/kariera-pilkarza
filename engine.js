@@ -393,12 +393,12 @@ function finalSequence(lineup,team,opponent,key,choices){
   return candidates[Math.floor(seeded(key+'|'+club+'|'+pos)()*candidates.length)];
  };
  const outlet=club=>pickRole(club,'MID')?'MID':pickRole(club,'ATT')?'ATT':null;
- let attack=team,role=pickRole(team,'DEF')?'DEF':outlet(team),passer=null,shot=null,direction;
+ let attack=team,role=pickRole(team,'DEF')?'DEF':outlet(team),passer=null,shot=null,direction,flight;
  if(!role){attack=opponent;role=outlet(attack)||'GK';}
  const finish=(goal,save=null)=>{
   const reviewed=!!goal&&seeded(key+'|monitor')()<VAR_CHECK,denied=reviewed&&seeded(key+'|VAR')()>=VAR_UPHELD;
   if(denied){goal=0;log.push('VAR · gol anulowany');}
-  return {goal,reviewed,denied,team:attack,scorer:goal?shot:null,assist:goal?passer:null,save,log,action:log.join(' → '),pos:shot?.pos};
+  return {goal,reviewed,denied,...(flight?{flight}:{}),team:attack,scorer:goal?shot:null,assist:goal?passer:null,save,log,action:log.join(' → '),pos:shot?.pos};
  };
  for(let i=0;i<5;i++){
   const club=role==='GK'?(attack===team?opponent:team):attack;
@@ -433,18 +433,21 @@ function finalSequence(lineup,team,opponent,key,choices){
    shot=actor;direction=choice;role='GK';
    if(!pickRole(club===team?opponent:team,'GK')){
     log.push(label);
+    flight={side:direction,keeper:(direction+1+Math.floor(seeded(key+'|dive')()*2))%3};
     const chance=clamp(.43+(shot.ovr-78)*.006,.23,.63);
     if(seeded(key+'|finish|'+direction)()<chance)return finish(1);
-    log.push('Niecelny strzał');
+    flight.miss=true;log.push('Niecelny strzał');
     return finish(0);
    }
   }else{
    if(!shot){
     // A lone keeper faces the initial threat without a simulated shooter.
     const saved=seeded(key+'|keeper|'+choice)()<clamp(.7+(actor.ovr-78)*.006,.5,.9);
+    flight={side:saved?choice:(choice+1+Math.floor(seeded(key+'|aim')()*2))%3,keeper:choice};
     log.push(saved?'Obrona!':'Piłka w siatce');
     return saved?finish(0,actor):finish(1);
    }
+   flight={side:direction,keeper:choice};
    log.push('Strzał · '+finishOptions.ATT[direction][0]);
    const chance=clamp(.65+(shot.ovr-actor.ovr)*.009,.35,.9);
    if(choice===direction||seeded(key+'|save')()>=chance){
@@ -2781,6 +2784,33 @@ const ORIGINS={
   goal:()=>'Osiągnij 92 OVR, jak Twoja postać w grze',step:G=>[Math.max(G.p.peak,G.p.ovr),92],prize:'Postać z gry',won:'W nowej części gry nie musisz już tworzyć siebie. Jesteś w niej od początku.',events:['orgPad','orgRating']},
  miasto:{name:'Nadzieja miasta',text:G=>'Piekarnia nazwała bułkę Twoim nazwiskiem, a burmistrz zwolnił Cię z lekcji. Całe miasto wierzy, że to Ty wyciągniesz '+G.clubs[G.firstClub].name+' z dna.',skills:{},fans:25000,money:50000,level:{ATT:54,MID:54,DEF:53,GK:54},bloom:.65,
   goal:G=>'Rozegraj 100 meczów dla klubu '+G.clubs[G.firstClub].name,step:G=>[G.hist.filter(h=>h.club===G.clubs[G.firstClub].name).reduce((n,h)=>n+h.m,0),100],prize:'Swój chłopak',won:'Na rynku stoi ławka z Twoim numerem. Starsi panowie kłócą się, kto dziś na niej siedzi.',events:['orgBun','orgMural']},
+ lod:{name:'Z lodowiska na murawę',text:'Na lodzie grałeś w pierwszej piątce. Gdy zepsuł się agregat, trener przeniósł zajęcia na boisko obok. Lodowisko otwarto w maju. Ty zostałeś.',skills:{phy:7,sta:6,pas:-3},level:{ATT:51,MID:50,DEF:53,GK:52},
+  perk:['Do ostatniej syreny','+1 punkt za każde 6 pełnych spotkań, do 5 na sezon',(G,S)=>Math.min(5,Math.floor(S.m.filter(m=>m.min>=90).length/6))],
+  goal:()=>'Rozegraj 250 pełnych meczów',step:G=>[G.origin.n||0,250],count:m=>m.min>=90,prize:'Dwie pary butów',won:'Kierownik szatni zawiesił nad Twoim miejscem stare łyżwy. Na jednej płozie wygrawerował liczbę 250.',events:['orgIce','orgIceLast']},
+ zmiana:{name:'Numer 12',text:'Na pierwszym turnieju dostałeś koszulkę z dwunastką. Trener obiecał, że wejdziesz za pierwszego, kto poprosi o zmianę. Nikt nie poprosił.',skills:{spd:6,key:5,sta:-3},level:{ATT:51,MID:51,DEF:50,GK:51},
+  perk:['Pewne miejsce','+4 punkty za sezon z co najmniej 25 występami',(G,S)=>S.st.m>=25?4:0],
+  goal:()=>'Zagraj co najmniej 25 razy w każdym z 8 sezonów',step:G=>[G.hist.filter(h=>h.m>=25).length,8],prize:'Pierwszy na liście',won:'Wracasz na turniej jako gość. Nowy regulamin gwarantuje każdemu dziecku przynajmniej pół meczu.',events:['orgSub','orgSubLast']},
+ latarnia:{name:'Światło latarni',text:'Pierwsze boisko miałeś na plaży. Linie znikały z przypływem, wiatr zabierał piłkę, a latarnik gasił światło po ostatniej akcji.',skills:{sta:7,dri:6,spd:-4},level:{ATT:50,MID:50,DEF:50,GK:50},
+  perk:['Pod wiatr','+1 punkt za każdy wygrany jedną bramką mecz z Twoim udziałem, do 5 na sezon',(G,S)=>Math.min(5,S.m.filter(m=>m.min&&m.gf-m.ga===1).length)],
+  goal:()=>'Wygraj 80 spotkań różnicą jednej bramki',step:G=>[G.origin.n||0,80],count:m=>m.min&&m.gf-m.ga===1,prize:'Ostatnie światło',won:'Latarnik mruga do Ciebie z daleka. Z plaży odpowiada mu osiemdziesiąt latarek.',events:['orgSand','orgSandLast']},
+ hala:{name:'Z hali na trawę',text:'Na hali miałeś dwie sekundy, żeby pozbyć się piłki. Na pierwszym treningu na trawie zagrywasz do bandy. Piłka leci na parking.',skills:{dri:8,pas:6,phy:-4},level:{ATT:51,MID:52,DEF:50,GK:51},
+  perk:['Gra na małej przestrzeni','+1 punkt za każde 3 mecze z oceną co najmniej 8,0, do 5 na sezon',(G,S)=>Math.min(5,Math.floor(S.m.filter(m=>m.min&&m.r>=8).length/3))],
+  goal:()=>'Zagraj 60 meczów z oceną co najmniej 8,0',step:G=>[G.origin.n||0,60],count:m=>m.min&&m.r>=8,prize:'Piątka na jedenastu',won:'Twoja dawna piątka z hali czeka przy wyjściu. Przywieźli bandę z autografami.',events:['orgHallKey','orgHallFinal']},
+ bus:{name:'Ostatni autobus',text:'Na trening jedziesz dwoma autobusami. Z powrotem jest tylko jeden, więc ostatnie ćwiczenie zawsze robisz już z plecakiem.',skills:{sta:9,spd:5,phy:-3},level:{ATT:48,MID:49,DEF:49,GK:48},
+  perk:['W drodze','+1 punkt za każde 4 wygrane ligowe na wyjeździe z Twoim udziałem, do 5 na sezon',(G,S)=>Math.min(5,Math.floor(S.m.filter(m=>m.min&&m.comp==='L'&&!m.home&&m.gf>m.ga).length/4))],
+  goal:()=>'Zagraj w 100 wygranych ligowych na wyjeździe',step:G=>[G.origin.n||0,100],count:m=>m.min&&m.comp==='L'&&!m.home&&m.gf>m.ga,prize:'Bilet miesięczny',won:'Kierowca ostatniej linii nadał przez radio wynik. Cały autobus bił brawo.',events:['orgBusStop','orgBusRide']},
+ notes:{name:'Notes po dziadku',text:'Dziadek przez trzydzieści lat zapisywał w zeszycie każdą akcję miejscowego klubu. Na ostatniej stronie widnieje Twoje nazwisko i pusta rubryka na ocenę.',skills:{pas:6,def:5,spd:-3},level:{ATT:49,MID:51,DEF:51,GK:50},
+  perk:['Czytanie gry','+4 punkty za sezon ze średnią co najmniej 7,0 w minimum 15 meczach',(G,S,sum)=>S.st.m>=15&&sum.avg>=7?4:0],
+  goal:()=>'Zakończ 6 sezonów ze średnią co najmniej 7,0 w minimum 15 meczach',step:G=>[G.hist.filter(h=>h.m>=15&&h.rt>=7).length,6],prize:'Szóstka w notesie',won:'Babcia wypełnia ostatnią rubrykę. „Dziadek nigdy nie dawał dziesiątek. Ja mogę”.',events:['orgNotebook','orgNotebookLast']},
+ trybuna:{name:'Spod zegara',text:'Przez lata podawałeś piłki pod sektorem gości. Dziś kierownik wręcza Ci znacznik. Tym razem masz się rozgrzewać.',skills:{spd:4,key:5,sta:-3},fans:1200,level:{ATT:50,MID:50,DEF:49,GK:51},
+  perk:['Dwunasty zawodnik','+3 punkty za sezon z co najmniej 8 zwycięstwami ligowymi u siebie z Twoim udziałem',(G,S)=>S.m.filter(m=>m.min&&m.comp==='L'&&m.home&&m.gf>m.ga).length>=8?3:0],
+  goal:()=>'Zdobywaj mistrzostwo ligi w 5 różnych sezonach',step:G=>[G.hist.filter(h=>h.pos===1&&h.m>0).length,5],prize:'Sektor pod zegarem',won:'Zamiast unieść puchar samemu, podajesz go najpierw dzieciakom za bramką.',events:['orgBallBoy','orgSector']},
+ walizka:{name:'Wiecznie na walizkach',text:'Cztery szkoły w pięć lat. W każdym mieście najpierw szukałeś boiska, a dopiero później drogi do domu.',skills:{pas:5,sta:6,sho:-3},level:{ATT:49,MID:50,DEF:50,GK:49},
+  perk:['Nowa szatnia','+5 punktów w pierwszym sezonie w nowym klubie, jeśli rozegrasz co najmniej 12 meczów',(G,S,sum)=>S.st.m>=12&&!G.hist.some(x=>x.club===sum.club)?5:0],
+  goal:()=>'Rozegraj po 20 meczów w 5 różnych klubach',step:G=>{const totals=new Map();for(const h of G.hist)totals.set(h.club,(totals.get(h.club)||0)+h.m);return [[...totals.values()].filter(n=>n>=20).length,5];},prize:'Pięć adresów',won:'Dostajesz pięć pocztówek. Każda zaczyna się tak samo. „Kiedy wracasz do domu?”',events:['orgTicket','orgReunion']},
+ radio:{name:'Głos z radia',text:'Mama komentuje mecze w lokalnym radiu. Twój debiut miał być niespodzianką. Zdradził ją wybuch radości przy czytaniu składu.',skills:{key:4,pas:3,phy:-2},fans:6500,level:{ATT:50,MID:50,DEF:50,GK:50},
+  perk:['Na antenie','+1 punkt za każdy występ w reprezentacji Polski, do 5 na sezon',(G,S)=>Math.min(5,S.m.filter(m=>m.min&&m.comp==='N').length)],
+  goal:()=>'Zagraj 30 razy w reprezentacji Polski',step:G=>[G.p.caps,30],prize:'Słyszy nas cała Polska',won:'Przed hymnem mama oddaje mikrofon koledze. Po raz pierwszy w karierze zabrakło jej słów.',events:['orgMic','orgAir']},
  talent:{name:'Wielki talent',text:'Masz szesnaście lat i grasz jak dorosły. Pod blokiem stoją skauci trzech najlepszych klubów świata i żaden nie chce odjechać pierwszy.',skills:{},fans:20000,level:{ATT:68,MID:67,DEF:66,GK:67},bloom:.3,
   goal:()=>'Wygraj Złotą Piłkę przed 23. urodzinami',step:G=>[Number(G.cab.some(c=>c.t==='ZŁOTA PIŁKA'&&G.p.age-(G.year-c.y)<=22)),1],late:G=>G.p.age>22,
   prize:'Złoty nastolatek',won:'Dziennikarze szukają, kto dokonał tego w młodszym wieku. Lista jest bardzo krótka.',events:['orgHype','orgSchool']}
@@ -2805,20 +2835,48 @@ function originSkills(G){
  const o=originOf(G),out={};for(const [k,v] of Object.entries(o.skills)){const id=k==='key'?POS[G.p.pos].key[0]:k;out[id]=(out[id]||0)+v;}
  return skillsFor(G.p.pos).filter(([k])=>out[k]).map(([k,n])=>[k,n,out[k]]);
 }
-// In a room everybody gets another story, and a friend is the rival there instead of a brother.
-const ROOM_STORIES=Object.keys(ORIGINS).filter(id=>id!=='brat');
-function dealStories(uids){
- const deck=ROOM_STORIES.map(id=>[Math.random(),id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
- return Object.fromEntries(uids.map((uid,i)=>[uid,deck[i%deck.length]]));
+// A single ticket in the room draw pairs two people. The world stores both sides
+// before any client enters the first season, including when a friend reconnects.
+const CLASSIC_PAIR=['clasicoBarca','clasicoReal'];
+for(const [i,id] of CLASSIC_PAIR.entries()){
+ const club=i?'Real Madrid':'FC Barcelona',other=i?'FC Barcelona':'Real Madrid';
+ ORIGINS[id]={
+  name:'Messi kontra Ronaldo',pairClub:club,
+  text:G=>'Podpisujesz kontrakt z '+club+'. Po drugiej stronie stoi '+(G.origin.peer||'Twój znajomy')+' ('+other+'). Dwa debiuty w jednym sezonie. Kto pierwszy wygra trzy El Clásico?',
+  skills:{key:6,sta:3},level:{ATT:69,MID:69,DEF:68,GK:69},bloom:.35,fans:35000,
+  goal:()=>'Wygraj 3 mecze El Clásico z Twoim udziałem',
+  count:m=>m.min>0&&derbyName(m)==='El Clásico'&&(m.gf>m.ga||m.pen==='k+'),
+  step:G=>[G.origin.n||0,3],prize:'Król El Clásico',won:'Kolekcja jest pełna. Trzy piłki z trzech zwycięskich klasyków, każda podpisana przez całą szatnię.',
+  events:['orgTunnel','orgClassic']
+ };
+}
+const SOLO_STORIES=Object.keys(ORIGINS).filter(id=>!ORIGINS[id].pairClub);
+const ROOM_STORIES=SOLO_STORIES.filter(id=>id!=='brat');
+function dealStories(uids,rng=Math.random){
+ const players=[...new Set(uids)],deck=[...ROOM_STORIES];
+ if(players.length>1)deck.push('clasico');
+ for(let i=deck.length-1;i>0;i--){
+  const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];
+ }
+ const trigger=deck.indexOf('clasico');
+ if(trigger>=0)deck.splice(trigger,1);
+ const result=Object.fromEntries(players.map((uid,i)=>[uid,deck[i%deck.length]]));
+ if(trigger>=0&&trigger<players.length){
+  const rival=(trigger+1+Math.floor(rng()*(players.length-1)))%players.length;
+  const side=rng()<.5?0:1;
+  result[players[trigger]]=CLASSIC_PAIR[side];
+  result[players[rival]]=CLASSIC_PAIR[1-side];
+ }
+ return result;
 }
 // Somebody who joins later draws from what is left, always the same story, however often they come back.
 function roomStory(stories,code,uid){
  if(!stories||typeof stories!=='object')return null;
- if(Object.hasOwn(stories,uid)&&ROOM_STORIES.includes(stories[uid]))return stories[uid];
+ if(Object.hasOwn(stories,uid)&&(ROOM_STORIES.includes(stories[uid])||CLASSIC_PAIR.includes(stories[uid])&&CLASSIC_PAIR.every(id=>Object.values(stories).includes(id))))return stories[uid];
  const left=ROOM_STORIES.filter(id=>!Object.values(stories).includes(id)),list=left.length?left:ROOM_STORIES;
  return list[Math.floor(seeded(['historia',code,uid].join('|'))()*list.length)];
 }
-function startOrigin(G,id=pick(Object.keys(ORIGINS))){
+function startOrigin(G,id=pick(SOLO_STORIES)){
  if(G.hist.length||G.origin||!Object.hasOwn(ORIGINS,id))return false;
  const o=ORIGINS[id],p=G.p;G.origin={id,seen:[]};
  for(const [k,,v] of originSkills(G))p.sk[k]=clamp(p.sk[k]+v,20,99);
@@ -2827,6 +2885,13 @@ function startOrigin(G,id=pick(Object.keys(ORIGINS))){
   G.origin.from=p.ovr;while(p.ovr<o.level[p.pos])autoAlloc(p,2);p.peak=p.ovr;
   if(id==='talent')G.origin.bids=G.clubs.filter(c=>c.lg!=='u17'&&c.lg!=='sa').sort((a,b)=>b.s0-a.s0).slice(0,3).map(c=>c.id);
   if(o.abroad)G.origin.bids=['ere','por'].flatMap(lg=>G.clubs.filter(c=>c.lg===lg).sort((a,b)=>a.s0-b.s0).slice(0,5)).map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).slice(0,3).sort((a,b)=>b[1].s0-a[1].s0).map(([,c])=>c.id);
+ }
+ if(o.pairClub){
+  const c=G.clubs.find(c=>c.name===o.pairClub);
+  G.firstClub=G.cid=c.id;G.cy=3;G.pay={cid:c.id,k:TALENT_PAY};
+  G.origin.promise={cid:c.id,to:18};
+  const peer=(G.drawPlayers||[]).find(p=>p.pairClub&&p.pairClub!==o.pairClub);
+  if(peer){G.origin.peer=peer.name;G.origin.peerId=peer.uid;}
  }
  if(id==='odrzut')G.origin.club=pick(ACAD.filter(n=>{const c=G.clubs.find(x=>x.name===n);return c&&c.id!==G.cid;}));
  if(id==='brat'){const r=rivalInit(G),words=p.name.trim().split(/\s+/);r.name=pick(NM.PL.f.filter(n=>n!==words[0]))+(words.length>1?' '+words.at(-1):'');r.brother=true;}
@@ -2846,6 +2911,7 @@ function winOrigin(G,y){
 }
 function settleOrigin(G,S,sum){
  const o=originOf(G);if(!o)return;
+ if(o.count)G.origin.n=(G.origin.n||0)+S.m.filter(o.count).length;
  if(G.origin.id==='podworko')G.origin.n=(G.origin.n||0)+S.m.filter(m=>m.min&&m.r>=8.5).length;
  if(G.origin.won||o.buy)return;
  const [n,max]=originStep(G,S);if(n>=max)sum.origin=winOrigin(G,S.year);
@@ -2883,6 +2949,64 @@ for(const [id,t,x,...o] of [
  ['orgWall','🧱 Ściana za garażami','Spółdzielnia chce zamalować ścianę, na której uczyłeś się strzelać.',['Ostatni trening przy ścianie',G=>{G.pend.pts+=4;return org(G,'Pamiętasz każdą cegłę: +4 punkty.');}],['Zamawiam mural',G=>{const n=orgFans(G,.06,400);return org(G,'Teraz ściana ma bramkę i Twoją ksywkę. Fani: +'+n+'.');}]],
  ['orgCourt','⛹️ Turniej między blokami','Dzieciaki spod Twojego bloku robią turniej. Główna nagroda: podanie od Ciebie.',['Gram z każdym',G=>{const n=orgFans(G,.08,2500);return org(G,'Wracasz z obtartym łokciem i setką zdjęć. Fani: +'+n+'.');}],['Podpatruję ich triki',G=>{G.pend.pts+=4;return org(G,'Jedenastolatek zakłada Ci siatkę. Uczysz się tego ruchu: +4 punkty.');}]]
 ])EV[id]={w:0,own:true,cond:()=>false,t,x,o};
+// The first choice leaves a trace that changes the second scene years later.
+for(const [id,title,question,first,second,final,continuation,options] of [
+ ['clasicoBarca','Cisza w tunelu','Na pierwszej wspólnej okładce ktoś przeciął zdjęcie na pół. Reporter pyta, czy podacie sobie ręce.',
+  'Umawiamy się na trening po meczu','Robimy wspólne zdjęcie','Dwie połowy okładki',
+  ['Po latach wracacie na boisko, na którym trenowaliście po pierwszej okładce. Zza bramy patrzą juniorzy.','Fotograf odnalazł Wasze stare zdjęcie. Teraz na planie czeka też grupa dzieciaków z obu akademii.'],
+  ['Prowadzimy wspólny trening','Pozujemy w wymienionych koszulkach']],
+ ['lod','Stare łyżwy','Dawny trener zaprasza na pierwszą tercję po remoncie lodowiska. W szatni czeka Twój komplet ochraniaczy.',
+  'Trenuję zwroty na lodzie','Zapraszam obie drużyny na pokaz','Zimowy klasyk',
+  ['Trener pokazuje juniorom nagranie Twoich zwrotów. Twierdzi, że w korkach już tego nie powtórzysz.','Pokaz sprzed lat stał się coroczną tradycją. Tym razem trybuny są pełne.'],
+  ['Podejmuję wyzwanie na lodzie','Prowadzę pokaz dla obu ekip']],
+ ['zmiana','Wolne miejsce','Przy linii samotnie rozgrzewa się najmłodszy rezerwowy. Widzisz na jego plecach znajomą dwunastkę.',
+  'Rozgrzewamy się razem','Oddaję mu swoją koszulkę','Dwanaście minut',
+  ['Dawny rezerwowy zaprasza Cię na turniej. Dzieciaki zaczynają od rozgrzewki, którą mu pokazałeś.','Dawny rezerwowy prowadzi szkółkę. Twoja koszulka wisi w szatni, a wychowankowie dostają po dwanaście minut w każdym meczu.'],
+  ['Gram z rezerwowymi','Wręczam medale wszystkim dzieciom']],
+ ['latarnia','Piasek w korkach','Po sztormie zniknęły obie bramki. Zostały tylko dwie boje i fragment sieci.',
+  'Ćwiczę slalom między bojami','Skrzykuję ekipę do odbudowy','Nocny turniej',
+  ['Bojami, między którymi ćwiczyłeś, wyznaczono trasę finału plażowego konkursu techniki.','Bramki, które odbudowaliście, nadal stoją. Dziś po zmroku odbędzie się przy nich finał.'],
+  ['Próbuję sił na piasku','Zwołuję stary skład na trybuny']],
+ ['hala','Klucz do hali','Woźny może otwierać halę godzinę wcześniej. Zgadza się pod jednym warunkiem. Sam wymyślasz, co zrobisz z tą godziną.',
+  'Trenuję przyjęcie piłki','Prowadzę zajęcia dla dzieci','Piąty do gry',
+  ['Woźny wystawił Twoje stare pachołki. Dziś na hali grają o awans i brakuje im piątego.','Dzieciaki z porannych zajęć są już w seniorach. Chcą, żebyś zagrał z nimi o awans.'],
+  ['Wchodzę do gry','Prowadzę ich z ławki']],
+ ['bus','Siedem minut','Autobus spóźnia się codziennie dokładnie o siedem minut. Na przystanku leży stara piłka.',
+  'Ćwiczę słabszą nogę','Organizuję mecz z pasażerami','Linia na stadion',
+  ['Kierowca pamięta, ile razy trafiłeś w rozkład jazdy. Prosi o pomoc, bo gmina chce zamknąć linię.','Dawni rywale z przystanku zbierają podpisy. Gmina chce zamknąć ostatnie połączenie ze stadionem.'],
+  ['Urządzam trening otwarty przy pętli','Jadę z nimi na posiedzenie rady']],
+ ['notes','Zagięty róg','Między kartkami znajdujesz szkic rzutu rożnego. Dziadek podpisał go „Na ostatnią minutę”.',
+  'Próbuję go na treningu','Pokazuję szkic kibicom','Strona 94',
+  ['Asystent podaje Ci kartkę z wariantem na doliczony czas. Rozpoznajesz ruch na krótki słupek z notesu dziadka.','Kibice rozwinęli na trybunie ogromną kopię szkicu dziadka. Trener prosi o wyjaśnienie strzałek.'],
+  ['Dopracowuję z drużyną drugi wariant','Opowiadam po meczu o dziadku']],
+ ['trybuna','Piłka numer sześć','Po treningu dzieciak spod zegara oddaje Ci zagubioną piłkę. Zostaje do zamknięcia bram.',
+  'Ćwiczymy szybkie wznowienia','Zabieram go na zdjęcie z drużyną','Zmiana pod zegarem',
+  ['Chłopak, z którym trenowałeś wznowienia, ma dziś pierwszy trening z seniorami. Nerwowo obraca piłkę w dłoniach.','Debiutant pokazuje Ci stare zdjęcie z drużyną. To ten mały spod zegara, teraz jest wyższy od Ciebie.'],
+  ['Zostaję z nim po treningu','Przedstawiam go kibicom']],
+ ['walizka','Za ciężki bagaż','W pociągu pęka zamek w torbie. Ze środka wypadają koszulki wszystkich Twoich szkolnych drużyn.',
+  'W jednej idę na pierwszy trening','Wysyłam każdej drużynie zdjęcie','Mecz absolwentów',
+  ['Koszulka z pierwszego treningu już na Ciebie nie pasuje. Dawny kapitan uszył nową na zjazd absolwentów.','Na zjazd przyjechały wszystkie ekipy z dawnych zdjęć. W szatni przygotowano dla Ciebie pięć miejsc.'],
+  ['Gram po kwadransie dla każdej ekipy','Robię wspólne zdjęcie na środku boiska']],
+ ['radio','Otwarty mikrofon','Mama zostawiła włączony mikrofon po meczu. Pół miasta słyszało, jak prosisz ją o ocenę swojego występu.',
+  'Proszę o analizę każdej akcji','Oddaję ocenę słuchaczom','Ostatnia audycja',
+  ['Mama kończy dziś pracę w radiu. Znalazła taśmę, na której przez godzinę analizowaliście jeden mecz.','W ostatniej audycji mamy dzwoni pierwszy kibic, który kiedyś dał Ci w radiu dziesiątkę.'],
+  ['Wracam z nią do tamtych akcji','Odbieram telefony kibiców']]
+]){
+ const [a,b]=ORIGINS[id].events;
+ const answer=(i,last)=>G=>{
+   if(!last)G.origin.choice=i;
+   const bonus=last&&G.origin.choice===i;
+   if(i===0){
+     const n=last?(bonus?5:4):3;
+     G.pend.pts+=n;
+     return org(G,(bonus?'Lata praktyki dają efekt. ':'')+'+'+n+' pkt rozwoju.');
+   }
+   const gained=orgFans(G,last?(bonus ? .10 : .08):.05,last?2000:500);
+   return org(G,(bonus?'Kibice pamiętają, jak to się zaczęło. ':'')+'+'+gained+' fanów.');
+ };
+ EV[a]={w:0,own:true,cond:()=>false,t:title,x:question,o:[[first,answer(0,false)],[second,answer(1,false)]]};
+ EV[b]={w:0,own:true,cond:()=>false,t:final,x:G=>continuation[G.origin.choice===1?1:0],o:options.map((label,i)=>[label,answer(i,true)])};
+}
 // ===== WIELKIE DERBY I KONFERENCJA =====
 // Only the matches the whole country stops for. Ordinary local derbies stay ordinary.
 const GRAND_DERBIES=Object.fromEntries([['El Clásico','Real Madrid','FC Barcelona'],['Derby Madrytu','Real Madrid','Atlético Madryt'],['Derby Manchesteru','Manchester City','Manchester United'],['Derby północnego Londynu','Arsenal','Tottenham'],['Derby Liverpoolu','Liverpool','Everton'],

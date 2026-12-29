@@ -15,6 +15,23 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
   assert.ok(originSkills(G).length>=2||ORIGINS[id].level);const [n,max]=originStep(G,null);assert.ok(n>=0&&max>0&&n<max);assert.ok(!startOrigin(G,id));
   for(const e of ORIGINS[id].events)for(const [,f] of EV[e].o){G.pend={pts:0};assert.match(f(G),/\\S/);}
  }`);
+ // Room and solo starts share the six branching stories. Saved decisions change the later scene.
+ run(`for(const id of ['hala','trybuna','notes','bus','walizka','radio','latarnia','zmiana','lod','clasicoBarca','clasicoReal']){
+  assert.ok(ROOM_STORIES.includes(id)||CLASSIC_PAIR.includes(id));
+  const later=[];
+  for(const choice of [0,1]){
+   start('MID',id);const s=season();assert.ok(Number.isFinite(s.pts.tot));
+   G.hist.length=2;const [first,last]=ORIGINS[id].events;
+   assert.equal(originEvent(G),first);EV[first].o[choice][1](G);
+   G=JSON.parse(JSON.stringify(G));G.hist.length=8;assert.equal(originEvent(G),last);
+   later.push(evText(EV[last].x));EV[last].o[choice][1](G);assert.equal(originEvent(G),null);
+  }
+  assert.notEqual(later[0],later[1]);
+ }
+ start('GK','bus');G.pend={pts:0};const busGame={comp:'L',min:90,home:false,gf:1,ga:0};
+ settleOrigin(G,{year:2026,m:[busGame,{...busGame,home:true},{...busGame,min:0},{...busGame,comp:'N'}]},{});
+ assert.equal(G.origin.n,1);
+ start('ATT','walizka');G.hist=[{club:'A',m:15},{club:'B',m:19},{club:'A',m:6}];assert.equal(originStep(G,null)[0],1);`);
  // Its events never reach a player without that story.
  run(`for(let i=0;i<6;i++){start();for(let y=0;y<6;y++){season();assert.ok(!G.ev.some(e=>EV[e].own));next();}}`);
  // One season with the last missing match: the goal is reached once, with a trophy, points and a card.
@@ -88,5 +105,5 @@ run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('
  assert.equal(run("festPress({sad:true,p:{name:'Ola',pos:'ATT',fest:{m:['robot','robot','robot']}},h:{g:3,club:'A',year:2030}})"),null);
  run("G.p.pos='ATT';G.fest={m:['flip','heart','bow'],n:''};UI.celeb=[{pressEnd:{done:'win',tones:['calm','calm'],texts:['a','b'],fans:1,pts:0,score:'1:0',club:'Real Madrid',fest:myFest()}}]");assert.ok(run('overlay()').includes('festStrip'));
  assert.ok(!/undefined/.test(run('festCard()')));
- console.log('Stories: 14 beginnings, goals, room rules, press conference and celebration OK');
+ console.log('Stories: solo and paired beginnings, goals, room rules, press conference and celebration OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

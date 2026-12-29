@@ -54,6 +54,10 @@ run(['engine.js','ui.js','friends.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'u
  // A card of a season played on the holiday keeps its hat; the day of taking it changes nothing.
  for(const day of [true,false]){run(`G=JSON.parse(JSON.stringify(live));retire(G);G.career.careerId=undefined;santaDay=()=>${!day};G.hist.forEach(h=>{if(${day})h.hat=1;else delete h.hat;})`);await run('fr.keep(cardList().slice(0,1))');assert.equal(calls.at(-1)[1].new_card.h,day?1:undefined);}
  run("G=live;save();UI.screen='home'");
+ // The manager's active club takes the place of the old player status.
+ run(`const original=G;G={...G,phase:'retired',manager:{online:true,league:{year:2048,cid:0,clubs:[{name:'Orły'}],results:[]}}};`);
+ const coach=run('fr.myStatus()');assert.ok(coach.coach&&coach.room&&!coach.end);assert.equal(coach.club,'Orły');assert.equal(coach.y,2048);
+ run('G=original');
  // From a created room, the waiting room and a young shared career friends are invited to exactly that room.
  run(`const windows=[],realWindow=bodyWindow;bodyWindow=(kind,html)=>{const parts={},el={kind,html,isConnected:true,on:{},addEventListener:(n,f)=>el.on[n]=f,setAttribute(){},removeAttribute(){},querySelector:q=>parts[q]??={innerHTML:'',textContent:'',click(){el.isConnected=false;}}};windows.push(el);return el;};
   const tap=(kind,id)=>windows.at(-1).on.click({target:{closest:q=>q==='[data-friend]'?{dataset:{friend:kind,id}}:null}});`);

@@ -52,7 +52,7 @@ async function test(pos,draw,simultaneous){
   assert.equal(version,3);
 }
 // Drawn stories: the founder turns them on, everybody gets another one, and coming back never draws again.
-async function stories(on){
+async function stories(on,forcePair=false){
   let world,version=0;
   const db={
     doc:key=>({get:async()=>key.startsWith('europe/')?{exists:false}:({exists:!!world,stamp:version,data:()=>structuredClone(world)}),set:async()=>{}}),
@@ -64,9 +64,37 @@ async function stories(on){
   assert.match(a('lobbyScr()'),/data-a=lobbyStory/);await others[0]('poll()');assert.ok(!others[0]('lobbyScr()').includes('data-a=lobbyStory'));
   await others[0]("act('lobbyStory',{k:'1'})");await new Promise(setImmediate);assert.ok(!world.story,'only the founder decides');
   if(on){a("act('lobbyStory',{k:'1'})");await new Promise(setImmediate);assert.equal(world.story,true);await others[0]('poll()');assert.match(others[0]('lobbyScr()'),/Losowe historie/);}
+  if(forcePair)a("const realDeal=dealStories;dealStories=ids=>{let first=true;return realDeal(ids,()=>{if(!first)return .99;first=false;return 0;});}");
   await a("lobbyAction('draw')");for(const o of others)await o('poll()');await new Promise(setImmediate);
   const all=[a,...others],ids=all.map(r=>r('G.origin?.id'));
-  for(const r of all)assert.equal(r('G.firstClub'),a('G.firstClub'));
+  if(forcePair){
+    const paired=all.filter(r=>r('originOf(G)?.pairClub'));
+    assert.equal(paired.length,2);
+    assert.deepEqual(paired.map(r=>r('clubOf().name')).sort(),['FC Barcelona','Real Madrid']);
+    for(const r of paired){
+      assert.equal(r("G.origin.peer"),paired.find(x=>x!==r)('G.p.name'));
+      assert.ok(r('G.firstClub===G.cid&&G.origin.promise.cid===G.cid&&!G.origin.bids'));
+      assert.ok(r("G.drawPlayers.filter(p=>p.pairClub).length===2"));
+    }
+    const roster=all.map(r=>r("({uid:MP.uid,name:G.p.name,pos:G.p.pos,...clubEntry(G)})"));
+    let cups;
+    db.clubRoster=async()=>structuredClone(roster);
+    db.europe=async(code,year,draw)=>structuredClone(cups??=draw());
+    const [barca,real]=await Promise.all(paired.map(r=>r("simulateSeason().then(s=>s.m.filter(x=>x.comp==='L'&&derbyName(x)==='El Clásico'))")));
+    assert.equal(barca.length,2);assert.equal(real.length,2);
+    for(const a of barca){
+      const b=real.find(x=>x.home!==a.home);
+      assert.equal(a.gf,b.ga);assert.equal(a.ga,b.gf);assert.equal(a.me,b.opp);
+    }
+    const late=client(db,'Late','Lubasz','DEF');await new Promise(setImmediate);
+    assert.ok(!late('originOf(G)?.pairClub'));
+    const reconnect=client(db,paired[0]('G.p.name'),'Lubasz','MID');await new Promise(setImmediate);
+    assert.equal(reconnect('clubOf().name'),paired[0]('clubOf().name'));
+    assert.equal(reconnect('G.origin.peer'),paired[0]('G.origin.peer'));
+  }
+  const shared=all.filter(r=>!r('originOf(G)?.pairClub'));
+  for(const r of shared)assert.equal(r('G.firstClub'),shared[0]('G.firstClub'));
+  for(const r of all.filter(r=>r('originOf(G)?.pairClub')))assert.equal(r('G.clubs[G.firstClub].name'),r('originOf(G).pairClub'));
   if(!on){assert.deepEqual(ids,[undefined,undefined,undefined,undefined]);assert.equal(world.stories,undefined);return;}
   assert.equal(new Set(ids).size,4);assert.ok(!ids.includes('brat'));assert.equal(a('UI.celeb[0].scene.type'),'origin');
   for(let i=0;i<2;i++){const late=client(db,'Iga','Lubasz','DEF');await new Promise(setImmediate);ids[4+i]=late('G.origin.id');const again=client(db,'Jan','Lubasz','MID');await new Promise(setImmediate);assert.equal(again('G.origin.id'),ids[1]);}
@@ -286,7 +314,7 @@ async function largeRoom(){
 }
 (async()=>{
   await creatorOnly();
-  await stories(true);await stories(false);console.log('Room stories OK');
+  await stories(true);await stories(true,true);await stories(false);console.log('Room stories OK');
   await largeRoom();
   await test('ATT',0,true);
   await test('MID',0.99,false);

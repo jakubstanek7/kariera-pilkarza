@@ -89,14 +89,27 @@ const CoachOnline=(()=>{
       </div>${roster()}</section>`;
   }
   function roster(){
-    const r=session?.room;
-    return `<div class="mgPanel mgCoaches"><div class=mgTitle>${ic('user',17)}<b>Znajomi z pokoju ${esc(G.wcode)}</b></div>
-      ${[...candidates()].map(([id,name])=>{
-        const p=r&&R.person(r,id), c=p?.m.league;
-        const state=p?(p.ready?'Gotowy':p.m.report?'Koniec sezonu':'Ustawia skład'):id===MP.uid?'Wybierasz klub':MP.wl.some(x=>x.uid===id)?'Gra jako piłkarz':'Jeszcze nie dołączył';
-        return `<div class=mgItem><div><b>${esc(name)}${id===MP.uid?' · Ty':''}</b>
-          ${p?`<small>${esc(c.clubs[c.cid].name)} · ${esc(LGBY[c.lg].n)}</small>`:''}</div>
-          <small class=${p?.ready?'mgWin':'mgStatus'}>${state}</small></div>`;
+    const r=session?.room, mine=me()?.m.league, players=[...candidates()];
+    const active=r?R.active(r):[],ready=active.filter(p=>p.ready).length;
+    const tables=new Map(),fixture=mine&&ManagerLeague.fixture(mine);
+    return `<div class="mgPanel mgCoaches"><div class=mgTitle>${ic('user',17)}<b>Znajomi z pokoju ${esc(G.wcode)}</b>
+      ${active.length?`<small>Gotowi ${ready}/${active.length}</small>`:''}</div>
+      ${active.length?`<div class=mgMeter><i style="width:${100*ready/active.length}%"></i></div>`:''}
+      ${players.map(([id,name])=>{
+        const p=r&&R.person(r,id), c=p?.m.league, club=c?.clubs[c.cid],self=id===MP.uid;
+        const state=p?(p.ready?'Gotowy':p.m.report?'Koniec sezonu':!active.includes(p)?'Czeka na kolejkę':'Ustawia skład'):self?'Wybierasz klub':MP.wl.some(x=>x.uid===id)?'Gra jako piłkarz':'Jeszcze nie dołączył';
+        if(!c)return `<div class=mgItem>${ic('user',22)}<div><b>${esc(name)}</b></div><small>${state}</small></div>`;
+        const key=c.lg+'|'+c.round;
+        if(!tables.has(key))tables.set(key,ManagerLeague.table(c));
+        const table=tables.get(key), place=table.findIndex(t=>t.id===c.cid)+1;
+        const games=c.results.slice(-5),recent=mine?.results.filter(x=>x.opp===c.cid)||[];
+        return `<div class="mgPeer ${self?'self':''}">
+          <div class=mgItem>${careerCrest(club.name,36)}<div><b>${esc(name)}${self?' · Ty':''}</b><small>${esc(club.name)}</small></div>
+          <small class=${p.ready?'mgWin':'mgStatus'}>${state}</small></div>
+          <div class=mgPeerStats><small>${esc(LGBY[c.lg].n)}${games.length?' · '+place+'. miejsce · '+table[place-1].pts+' pkt':''}</small>
+          <div aria-label="Ostatnie wyniki">${games.map(g=>`<span title="${g.gf} – ${g.ga}" class=${g.gf===g.ga?'draw':g.gf>g.ga?'win':'loss'}>${g.gf===g.ga?'R':g.gf>g.ga?'W':'P'}</span>`).join('')}</div></div>
+          ${fixture?.opp===c.cid?'<small class=mgWin>Twój najbliższy rywal</small>':''}
+          ${recent.length?`<small>Wasze mecze · ${recent.map(g=>(g.home?'Dom ':'Wyjazd ')+g.gf+'–'+g.ga).join(' · ')}</small>`:''}</div>`;
       }).join('')}</div>`;
   }
   const error=()=>`<p class=mgLoss>${esc(session?.error)}</p>${btn('retryRoom','','Połącz ponownie','mgLink')}`;

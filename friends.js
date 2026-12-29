@@ -52,12 +52,15 @@ function createFriends(sb){
  function myStatus(){
   if(!G?.p)return null;
   const i=G.hist.findLastIndex(h=>h.m>0),c=G.phase==='retired'?legendCard():i<0?null:seasonCard(i);
-  return {n:G.p.name,pos:G.p.pos,club:clubOf().name,ovr:G.p.ovr,y:G.year,age:G.p.age,end:G.phase==='retired',room:!!G.wcode,
+  const l=G.manager?.league;
+  const place=l?.results.length?ManagerLeague.table(l).findIndex(t=>t.id===l.cid)+1:0;
+  return {n:G.p.name,pos:G.p.pos,club:l?l.clubs[l.cid].name:clubOf().name,ovr:G.p.ovr,y:l?.year||G.year,age:G.p.age,number:G.p.clubNum||G.p.num,end:!l&&G.phase==='retired',room:l?!!G.manager.online:!!G.wcode,
+   ...(l?{coach:true,place}:{}),
    ...(c?{card:packed(c)}:{})};
  }
  function cleanStatus(s){
   if(!s||typeof s!=='object'||!text(s.n,24)||!Object.hasOwn(POS,s.pos))return null;
-  const out={n:text(s.n,24),pos:s.pos,club:text(s.club,40),ovr:num(s.ovr,99),y:num(s.y,2200),age:num(s.age,60),end:!!s.end,room:!!s.room},card=cleanCard(s.card);
+  const out={n:text(s.n,24),pos:s.pos,club:text(s.club,40),ovr:num(s.ovr,99),y:num(s.y,2200),age:num(s.age,60),end:!!s.end,room:!!s.room,coach:s.coach===true,place:num(s.place,99),number:num(s.number,99)},card=cleanCard(s.card);
   if(card)out.card=card;
   return out;
  }
@@ -85,15 +88,41 @@ function createFriends(sb){
   const table=boxView?.isConnected&&boxView.querySelector('.boxTrades');if(table)table.innerHTML=data.trades.map(tradeRow).join('');
  }
  const since=s=>s==null?'jeszcze nie grał w tej wersji':s<3600?'ostatnio '+Math.max(3,Math.round(s/60))+' min temu':s<86400?'ostatnio '+Math.round(s/3600)+' godz. temu':'ostatnio '+(s<172800?'wczoraj':Math.round(s/86400)+' dni temu');
- function line(f){
-  const s=f.status;if(!s)return online(f)?'Wybiera karierę':'';
-  return esc(s.n)+' · '+esc(s.club)+' · '+s.ovr+' OVR · '+(s.end?'koniec kariery':'sezon '+sy(s.y))+(s.room&&!s.end?' · w pokoju':'');
+ let filter='all',expanded=null;
+ const ordered=()=>[...data.friends].sort((a,b)=>online(b)-online(a)||(a.ago??Infinity)-(b.ago??Infinity)||a.login.localeCompare(b.login,'pl'));
+ function jersey(f){
+  const n=textHash(f.login),[a,b]=[['#a4e7ff','#225395'],['#ffb18e','#a33548'],['#c8ffa1','#137362'],['#e1caff','#6441a2'],['#ffe28a','#ac531e']][n%5];
+  return `<svg class=frKit viewBox="0 0 52 48" aria-hidden="true">
+   <path fill="${b}" d="M17 3 2 11l5 13 7-3v23h24V21l7 3 5-13-15-8z"/>
+   <path fill="${a}" d="M17 3 3 11l4 10 8-4v24h22V17l8 4 4-10L35 3q-9 10-18 0"/>
+   <path fill="${b}" d="M15 5 9 8l6 10V5m22 0 6 3-6 10V5M20 14h12v2H20z"/>
+   <text x="26" y="34" text-anchor="middle" fill="#121d2b" font-size="16" font-family="system-ui" font-weight="900">${f.status?.number||n%98+1}</text></svg>`;
  }
- function row(f){
-  const on=online(f);
-  return `<li class="friend ${on?'on':''}"><i aria-hidden=true></i><div><b>${esc(f.login)}</b><span>${on?'online':f.ago==null?'':since(f.ago)}</span>${line(f)?`<p>${line(f)}</p>`:''}</div>
-   <div class=friendDo><button class="btn sm" data-friend=invite data-id="${esc(f.id)}">Zaproś do pokoju</button><button class="btn s sm" data-friend=trade data-id="${esc(f.id)}">Wymień lub podaruj</button>${f.status?.card?`<button class="btn s sm" data-friend=card data-id="${esc(f.id)}">Karta</button>`:''}<button class="btn s sm" data-friend=${ask===f.id?'gone':'remove'} data-id="${esc(f.id)}">${ask===f.id?'Na pewno usunąć?':'Usuń'}</button></div></li>`;
+ function identity(f){
+  const s=f.status,on=online(f);
+  return `<span class=frAvatar>${jersey(f)}<i></i></span>
+   <span class=frName><b>${esc(f.login)}</b><small>${on?'Online':f.ago==null?'Offline':since(f.ago)}</small></span>
+   ${s?`<span class=frRating><b>${s.coach?s.place?s.place+'.':'–':s.ovr}</b><small>${s.coach?'Miejsce':'OVR'}</small></span>`:''}`;
  }
+ const status=f=>{
+  const s=f.status;
+  if(!s)return online(f)?'Wybiera karierę':'';
+  return [s.coach?'Menadżer':esc(s.n),esc(s.club),s.end?'Koniec kariery':sy(s.y),s.room&&!s.end?'W pokoju':''].filter(Boolean).join(' · ');
+ };
+ const control=(k,f,t,c='')=>`<button class="frButton ${c}" data-friend=${k} data-id="${esc(f.id)}">${t}</button>`;
+ const inviteButton=(f,code)=>wasInvited(f.id,code)?`<button class="frButton sent" disabled>${ic('check',16)} Wysłano</button>`:control('invite',f,'Zaproś','primary');
+ function row(f,code){
+  const id=esc(f.id),more=expanded===f.id;
+  return `<li class="frPlayer ${online(f)?'here':''}">
+   <div class=frTop><button class=frWho data-friend=more data-id="${id}" aria-expanded="${more}">${identity(f)}</button>
+    ${inviteButton(f,code)}
+    <button class=frMore data-friend=more data-id="${id}" aria-label="Opcje · ${esc(f.login)}" aria-expanded="${more}">${ic('down',17)}</button></div>
+   ${status(f)?`<p class=frActivity>${status(f)}</p>`:''}
+   ${more?`<div class=frTools>${ask===f.id?`<p>Usunąć ${esc(f.login)} ze znajomych?</p>${control('cancel',f,'Anuluj')}${control('gone',f,'Tak, usuń','danger')}`:
+    (f.status?.card?control('card',f,ic('file',16)+' Karta'):'')+control('trade',f,ic('compare',16)+' Wymień lub podaruj')+control('remove',f,'Usuń','danger')}</div>`:''}
+   </li>`;
+ }
+ const header=(name,who)=>`<header class=frHead><div><h2>${name}</h2>${who}</div><button data-set=close aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l12 12M4 16 16 4"/></svg></button></header>`;
  const inviteRow=i=>`<div class=invite><b>${esc(i.login)} zaprasza Cię do pokoju</b><p class=mut>Stworzysz nowego zawodnika i zagracie w jednym świecie.</p><div class=row><button class=btn data-friend=join data-id="${esc(i.id)}">Dołącz</button><button class="btn s" data-friend=later data-id="${esc(i.id)}">Nie teraz</button></div></div>`;
  // An offer always shows both cards, seen from my side.
  const offerCard=(t,part)=>drawn('oferta'+t[part+'_id'],t[part]);
@@ -102,13 +131,18 @@ function createFriends(sb){
   <div class=swapTable>${offerSide(t,t.mine?'card':'want','Oddajesz')}<i aria-hidden=true>⇄</i>${offerSide(t,t.mine?'want':'card','Dostajesz')}</div>
   <div class=row>${t.mine?`<button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Cofnij propozycję</button>`:`<button class=btn data-friend=accept data-id="${esc(t.id)}">Zgadzam się</button><button class="btn s" data-friend=trade data-id="${esc(t.id)}">Zaproponuj inaczej</button><button class="btn s" data-friend=untrade data-id="${esc(t.id)}">Nie, dzięki</button>`}</div></div>`;
  function body(){
-  const none=data.ready&&!data.friends.length&&!data.asks.length&&!data.sent.length;
-  return `${data.invites.map(inviteRow).join('')}
-   ${data.asks.map(p=>`<div class=invite><b>${esc(p.login)} chce dodać Cię do znajomych</b><div class=row><button class=btn data-friend=yes data-id="${esc(p.id)}">Przyjmij</button><button class="btn s" data-friend=no data-id="${esc(p.id)}">Odrzuć</button></div></div>`).join('')}
-   ${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
-   ${none?'<p class=mut>Nie masz jeszcze nikogo na liście. Wpisz login znajomego, a dostanie zaproszenie.</p>':''}
-   ${data.friends.length?`<ul class=friendList>${data.friends.map(row).join('')}</ul>`:''}
-   ${data.sent.map(p=>`<div class=friendSent><span>${esc(p.login)} · czeka na odpowiedź</span><button class="btn s sm" data-friend=no data-id="${esc(p.id)}">Cofnij</button></div>`).join('')}`;
+  const incoming=data.invites.length+data.asks.length;
+  const code=UI.lobby?.code||(UI.screen==='game'&&G?.wcode&&G.year<2030&&G.phase!=='retired'?G.wcode:UI.room);
+  const showRequests=filter!=='online',list=filter==='requests'?[]:ordered().filter(f=>filter!=='online'||online(f));
+  const options=[['all','Wszyscy',data.friends.length],['online','Online',onlineCount()],['requests','Zaproszenia',incoming+data.sent.length]];
+  const requests=data.invites.map(inviteRow).join('')+data.asks.map(p=>`<div class=invite><b>${esc(p.login)} chce dodać Cię do znajomych</b><div class=row><button class=btn data-friend=yes data-id="${esc(p.id)}">Przyjmij</button><button class="btn s" data-friend=no data-id="${esc(p.id)}">Odrzuć</button></div></div>`).join('');
+  const pending=data.sent.map(p=>`<div class=friendSent><span>${esc(p.login)} · czeka na odpowiedź</span><button class="btn s sm" data-friend=no data-id="${esc(p.id)}">Cofnij</button></div>`).join('');
+  const empty=filter==='online'?'Nikt ze znajomych teraz nie gra.':filter==='requests'?'Brak oczekujących zaproszeń.':'Dodaj pierwszego znajomego po loginie. Potem możecie zagrać w jednym pokoju lub wymienić się kartami.';
+  return `<div class=frFilters>${options.map(([k,t,n])=>`<button data-friend=filter data-id=${k} aria-pressed="${filter===k}">${t} <b>${n}</b></button>`).join('')}</div>
+    ${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
+    ${showRequests?requests:''}
+    ${list.length?`<ul class=friendList>${list.map(f=>row(f,code)).join('')}</ul>`:data.ready&&(!showRequests||!requests&&!pending)?`<div class=frEmpty>${ic('user',28)}<p>${empty}</p></div>`:''}
+    ${showRequests?pending:''}`;
  }
  function paint(){const el=modal.querySelector('.friendBody');if(el)el.innerHTML=body();}
  const note=t=>{const el=modal?.querySelector('[role=status]');if(el)el.textContent=t;};
@@ -122,12 +156,12 @@ function createFriends(sb){
  }
  // ----- Zaproszenia prosto z pokoju -----
  const invited=new Map(),INVITE_TIME=30*60000;let party=null;
- const wasInvited=id=>Date.now()-(invited.get(party.code+'|'+id)||0)<INVITE_TIME;
+ const wasInvited=(id,code)=>!!code&&Date.now()-(invited.get(code+'|'+id)||0)<INVITE_TIME;
  function partyBody(){
-  const list=[...data.friends].sort((a,b)=>online(b)-online(a));
+  const list=ordered();
   return `${data.error?'<p class=mi>Nie udało się pobrać listy. Sprawdź internet.</p>':data.ready?'':'<p class=mut>Wczytuję znajomych…</p>'}
-   ${data.ready&&!list.length?'<p class=mut>Nie masz jeszcze znajomych na liście. Dodaj kogoś po loginie albo wyślij link do pokoju.</p><button class=btn data-friend=add>Dodaj znajomego</button>':''}
-   ${list.length?`<ul class=friendList>${list.map(f=>{const on=online(f),sent=wasInvited(f.id);return `<li class="friend pal ${on?'on':''}"><i aria-hidden=true></i><div><b>${esc(f.login)}</b><span>${on?'online':f.ago==null?'':since(f.ago)}</span>${sent?'<p>Zaproszenie wysłane</p>':line(f)?`<p>${line(f)}</p>`:''}</div><button class="btn sm ${sent?'s':''}" data-friend=invite data-id="${esc(f.id)}" aria-label="${esc((sent?'Zaproś ponownie: ':'Zaproś: ')+f.login)}">${sent?'Ponów':'Zaproś'}</button></li>`;}).join('')}</ul>`:''}`;
+   ${data.ready&&!list.length?'<p class=mut>Dodaj znajomego po loginie lub wyślij link do pokoju.</p><button class=btn data-friend=add>Dodaj znajomego</button>':''}
+   ${list.length?`<ul class=friendList>${list.map(f=>`<li class="frPlayer ${online(f)?'here':''}"><div class=frTop><div class=frWho>${identity(f)}</div>${inviteButton(f,party.code)}</div>${wasInvited(f.id,party.code)?'<p class=frActivity>Zaproszenie wysłane</p>':status(f)?`<p class=frActivity>${status(f)}</p>`:''}</li>`).join('')}</ul>`:''}`;
  }
  function paintParty(say){
   if(!party?.el.isConnected)return;
@@ -137,9 +171,9 @@ function createFriends(sb){
   if(!code||document.querySelector('.partyWindow'))return;
   if(!playerAccount?.active){playerAccount?.open();return;}
   closeBar();party={code,el:null};
-  const el=party.el=bodyWindow('accountWindow partyWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Zaproś do pokoju"><h2>Zaproś do pokoju</h2>
-   <p class=mut>Znajomy zobaczy zaproszenie w grze w ciągu minuty. Jest ważne pół godziny.</p><p class=albumNote role=status aria-live=polite></p><div class=friendBody>${partyBody()}</div>
-   <button class="btn s" data-friend=link>Wyślij link do pokoju</button><button class="btn s" data-set=close>Zamknij</button></div>`);
+  const el=party.el=bodyWindow('accountWindow partyWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Zaproś do pokoju">${header('Zaproś do gry','<span>Pokój · '+esc(code)+'</span>')}
+   <p class=mut>Zaproszenie dotrze w ciągu minuty. Znajomy ma 30 minut na dołączenie.</p><p class=albumNote role=status aria-live=polite></p><div class=friendBody>${partyBody()}</div>
+   <button class="btn s" data-friend=link>Wyślij link do pokoju</button></div>`);
   let working=false;
   el.addEventListener('click',async e=>{
    const b=e.target.closest('[data-friend]');if(!b||working)return;const kind=b.dataset.friend,id=b.dataset.id;
@@ -366,21 +400,28 @@ function createFriends(sb){
  function open(){
   if(document.querySelector('.friendsWindow'))return;
   if(!playerAccount?.active){playerAccount?.open();return;}
-  ask=null;
-  modal=bodyWindow('accountWindow friendsWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Znajomi"><h2>Znajomi</h2>
-   <form><label>Login znajomego<input name=login autocapitalize=none autocomplete=off spellcheck=false required minlength=3 maxlength=24></label><button class=btn type=submit>Dodaj</button></form>
-   <p class=albumNote role=status aria-live=polite></p><div class=friendBody>${body()}</div><p class=mut>Twój login: <b>${esc(playerAccount.name)}</b>. Podaj go znajomym. Tylko oni widzą, kiedy grasz.</p>
-   <button class="btn s" data-set=close>Zamknij</button></div>`);
+  ask=expanded=null;filter='all';closeBar();
+  modal=bodyWindow('accountWindow friendsWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Znajomi">
+   ${header('Znajomi',`<button class=frCopy data-friend=copy aria-label="Kopiuj swój login">@${esc(playerAccount.name)} ${ic('file',14)}</button>`)}
+   <form><label><input name=login placeholder="Login znajomego" aria-label="Login znajomego" autocapitalize=none autocomplete=off spellcheck=false required minlength=3 maxlength=24></label><button class=frAdd type=submit>+ Dodaj</button></form>
+   <p class=albumNote role=status aria-live=polite></p><div class=friendBody>${body()}</div>
+   <p class=mut>Tylko znajomi widzą, kiedy grasz.</p></div>`);
   const el=modal;let working=false;
   const run=async f=>{if(working)return;working=true;el.setAttribute('aria-busy','true');try{await f();}catch{note('Nie udało się połączyć. Sprawdź internet i spróbuj ponownie.');}finally{working=false;el.removeAttribute('aria-busy');}};
   const fresh=async()=>{if(busy)await busy;await refresh();};
   el.addEventListener('submit',e=>{
    e.preventDefault();const input=e.target.elements.login,login=input.value.trim().toLowerCase();
-   run(async()=>{note('');const answer=await call('friend_add',{friend_login:login});note(ADDED[answer]||ADDED.missing);if(['sent','accepted'].includes(answer)){input.value='';await fresh();}});
+   run(async()=>{note('');const answer=await call('friend_add',{friend_login:login});note(ADDED[answer]||ADDED.missing);if(['sent','accepted'].includes(answer)){input.value='';filter=answer==='sent'?'requests':'all';await fresh();}});
   });
   el.addEventListener('click',e=>{
    const b=e.target.closest('[data-friend]');if(!b)return;
    const id=b.dataset.id,kind=b.dataset.friend,f=data.friends.find(x=>x.id===id);
+   if(kind==='copy'){
+    run(async()=>{try{await navigator.clipboard.writeText(playerAccount.name);note('Skopiowano Twój login.');}catch{note('Twój login to '+playerAccount.name);}});return;
+   }
+   if(kind==='filter'){filter=id;ask=expanded=null;paint();return;}
+   if(kind==='more'){expanded=expanded===id?null:id;ask=null;paint();return;}
+   if(kind==='cancel'){ask=null;paint();return;}
    if(kind==='card'){if(f)openCard(f);return;}
    if(kind==='trade'){if(f)openTrade(f);return;}
    if(kind==='remove'){ask=id;paint();return;}
@@ -391,10 +432,12 @@ function createFriends(sb){
     if(kind==='invite'){
      const code=await room();if(!code){note('Nie udało się utworzyć pokoju. Spróbuj ponownie.');return;}
      if(!await call('friend_invite',{friend:id,room_code:code})){note('Nie udało się wysłać zaproszenia.');await fresh();return;}
+     invited.set(code+'|'+id,Date.now());paint();
      note((f?.login||'Znajomy')+' ma Twoje zaproszenie. Jest ważne 30 minut.');
      if(code===UI.room&&!el.querySelector('[data-friend=enter]'))el.querySelector('[role=status]').insertAdjacentHTML('afterend','<button class="btn g" data-friend=enter>Wejdź do pokoju</button>');
      return;
     }
+    if(!['yes','no'].includes(kind)&&!(kind==='gone'&&ask===id))return;
     await call('friend_answer',{friend:id,yes:kind==='yes'});ask=null;note(kind==='yes'?'Gotowe, jesteście znajomymi!':'');await fresh();
    });
   });
@@ -419,6 +462,8 @@ function createFriends(sb){
   const on=playerAccount?.active;if(on&&data.owner!==playerAccount.id&&!busy||!on&&data.owner)setTimeout(refresh);
   const wait=data.invites.length+data.asks.length,n=onlineCount();
   const small=!on?'Zaloguj się, żeby grać ze znajomymi':wait?(data.invites[0]?data.invites[0].login+' zaprasza Cię do pokoju':data.asks[0].login+' chce Cię dodać'):n?data.friends.filter(online).slice(0,3).map(f=>f.login).join(', ')+' · w grze':data.friends.length?'Nikt teraz nie gra':'Dodaj znajomych po loginie';
+  const top=on?ordered().filter(online).slice(0,3):[];
+  if(on&&(top.length||wait)&&UI.screen==='home')return `<button class="frHome albumLink playerLogin ${wait?'wait':''}" data-a=friends><span class=frStack>${top.map(jersey).join('')||ic('user',26)}</span><span class=frHomeText><b>Znajomi ${n?'<i>'+n+' online</i>':''}</b><small>${esc(small)}</small></span>${wait?'<em>'+wait+'</em>':ic('next',20)}</button>`;
   return `<button class="albumLink playerLogin friendsLink ${wait?'wait':''}" data-a=friends><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1.4A5.6 5.6 0 0 1 8 13h2a5.6 5.6 0 0 1 5.5 5.6V20M16 4.7a3.6 3.6 0 0 1 0 6.6M18.5 13.6a5.6 5.6 0 0 1 3 5V20"/></svg>
   <span><b>Znajomi</b><small>${esc(small)}</small></span><strong>${wait?`<em>${wait}</em>`:on?'Otwórz':'Zaloguj się'}</strong></button>`;
  }

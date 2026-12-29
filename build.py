@@ -1,5 +1,5 @@
 e="\n".join(open(f).read() for f in ('engine.js','manager_league.js','manager.js','manager_room.js'))
-u="\n".join(open(f).read() for f in ('manager_online.js','manager_ui.js','ui.js','accounts.js','friends.js'))
+u="\n".join(open(f).read() for f in ('manager_online.js','manager_ui.js','match_scene.js','ui.js','accounts.js','friends.js'))
 h=open('head.html').read()
 c=open('style.css').read()+"\n"+open('manager.css').read()
 h=h.replace("</style></head>",c+"\n</style></head>")
