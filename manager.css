@@ -1,0 +1,113 @@
+/* Manager career */
+#app:has(.mg) main{max-width:570px;padding:calc(2px + env(safe-area-inset-top,0px)) 14px calc(110px + env(safe-area-inset-bottom,0px));margin:auto}
+.mg,.mgInvite{--mint:#bbff7a;--edge:#283b46;--soft:#abc0cb;color:#f5fbff;font-size:15px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mg button,.mgInvite button{cursor:pointer;min-height:44px;font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:12px;padding:6px 10px}
+.mg button:active,.mgInvite button:active{transform:scale(.97)}
+.mg button:disabled{opacity:.52;cursor:default}
+.mg small,.mgInvite small,.mg p{display:block;color:var(--soft);font-size:13px;font-weight:500;line-height:1.4}
+.mg p{margin:9px 0 0}
+.mg h1,.mg h2{margin:0;color:inherit;line-height:1.13;text-transform:none;font-style:normal;text-align:left;letter-spacing:-.03em}
+.mg h1{font-size:22px;margin-bottom:3px}
+.mg h2{font-size:30px;margin:6px 0}
+.mg .emblem,.mgInvite .emblem{flex:none;object-fit:contain}
+.mgInvite,.mgPanel,.mg .mgWindow{border:1px solid var(--edge);background:#101f2a;border-radius:20px;margin:0 0 12px;padding:16px}
+.mgInvite{background:linear-gradient(112deg,#183b37,#101e29);border-color:#3e6452;margin:14px 0}
+.mgInvite>div,.mgClub,.mgTitle,.mgPlay,.mgSwap,.mgItem,.mgResult,.mg .mgWindow{display:flex;align-items:center;gap:11px}
+.mgInvite strong{display:block;font-size:18px}
+.mgInvite .mgMain,.mg .mgMain{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:50px;background:var(--mint);color:#112017;font-weight:780;line-height:1.25}
+.mgInvite .mgMain{margin-top:13px;font-size:15px}
+.mgInvite .mgAlt{width:100%;margin-top:7px;background:#ffffff0b;font-size:14px}
+.mgBar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mgBar span,.mgKicker,.mgFinish>small{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--mint)}
+.mgBar button{padding:0 3px;color:#c0d5df;font-size:13px}
+.mgClub{margin:0 0 12px}
+.mgPower{flex:none;white-space:nowrap;margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--mint);text-align:center}
+.mgPower strong{display:block;font-size:26px;line-height:1.05;letter-spacing:-.02em}
+.mgTitle{font-size:16px;gap:8px;min-height:27px}
+.mgTitle svg,.mg .mgLink,.mg .mgWindow svg{color:var(--mint);flex:none}
+.mgTitle small,.mgTitle .mgLink{margin-left:auto}
+.mg .mgLink{font-size:14px;padding:4px 2px 4px 6px;flex-shrink:0}
+.mg .mgLink:disabled{color:#d4dfe8}
+.mgGame{background:radial-gradient(ellipse at 50% 0%,#1a453e,transparent 58%),#101f2a}
+.mgKicker{text-align:center;margin:3px 0 18px}
+.mgVersus{display:grid;grid-template-columns:1fr 30px 1fr;gap:4px;text-align:center;align-items:start}
+.mgVersus>span{font-size:15px;line-height:55px;font-weight:900;font-style:italic;color:#91aaa9}
+.mgVersus b{display:block;font-size:16px;line-height:1.2;margin:5px 0 2px}
+.mgStats{background:#07131c99;display:flex;align-items:center;padding:11px 0;border-radius:14px;margin:16px 0 8px;text-align:center}
+.mgStats>div{flex:1}
+.mgStats>div+div{border-left:1px solid #ffffff20}
+.mgStats strong{font-size:19px;display:block}
+.mgStats small{font-size:12px}
+.mgOptions{display:flex;gap:3px;padding:4px;border-radius:13px;background:#08151f;margin:6px 0 0}
+.mgOptions button{font-size:14px;white-space:nowrap;min-width:0;flex:1;padding:4px 2px;color:#b5c9d3;border-radius:9px}
+.mgOptions button.active{background:#254740;color:#d0ffac}
+.mgPlay{margin-top:14px;gap:8px}
+.mgPlay .mgFast{background:#223847;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;min-height:50px;min-width:74px;font-size:14px}
+.mg .mgWindow{justify-content:center;font-size:14px;color:#e3f1fa;width:100%;background:#10222c}
+.mg .mgWindow svg:last-child{margin-left:auto}
+.mgResult{margin-top:8px;font-size:14px}
+.mgResult>b{flex:none;white-space:nowrap;font-size:18px;background:#07141e;padding:6px 9px;border-radius:10px}
+.mg .mgWin{color:var(--mint)}
+.mg .mgLoss{color:#ff998b}
+.mg .mgDraw{color:#ffcf77}
+.mgFinish{background:linear-gradient(135deg,#203b36,#0f1f2c)}
+.mgFinish .mgMain{margin-top:14px}
+.mgPitch{position:relative;margin:14px 0;padding:10px 0;overflow:hidden;border:1px solid #477c68;border-radius:16px;background:repeating-linear-gradient(#155043 0 10%,#164a40 10% 20%)}
+.mgPitch>i{position:absolute;inset:10px;border:1px solid #b6ffda55;background:linear-gradient(transparent calc(50% - .5px),#b6ffda55 50%,transparent calc(50% + 1px))}
+.mgPitch>i:before,.mgPitch>i:after,.mgPitch:before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:44%;height:13%;border:1px solid #b6ffda55}
+.mgPitch>i:before{top:-1px}
+.mgPitch>i:after{bottom:-1px}
+.mgPitch:before{top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%}
+.mgPitch>div{position:relative;display:flex;justify-content:space-evenly;gap:1px}
+.mgPitch>div+div{margin-top:7px}
+.mg .mgShirt{min-width:0;flex:1;max-width:112px;text-align:center;font-size:12px;padding:4px 1px}
+.mgShirt span{display:grid;place-items:center;margin:auto;width:42px;height:37px;background:#dcf7ec;color:#0c2229;clip-path:polygon(32% 0,43% 9%,57% 9%,68% 0,100% 20%,89% 46%,78% 39%,78% 100%,22% 100%,22% 39%,11% 46%,0 20%);font-size:14px;padding-top:5px;font-weight:850}
+.mgPitch>div:last-child span{background:#ffd082}
+.mgShirt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0;text-shadow:0 1px 3px #000}
+.mgShirt>i{display:block;height:4px;border-radius:4px;width:34px;background:#092522;margin:auto;overflow:hidden}
+.mgShirt>i i{display:block;height:100%}
+.mgShirt.chosen{background:#051f21aa;outline:1px solid var(--mint)}
+.mgSwap{margin-bottom:10px;border-left:3px solid var(--mint);padding-left:10px;font-size:14px}
+.mgItem{border-top:1px solid var(--edge);padding:9px 0;margin-top:8px;font-size:14px}
+.mgItem>div,.mgSwap>div{flex:1}
+.mgItem small,.mgSwap small{margin-top:3px}
+.mgTable{margin:10px -7px 0;font-size:13px}
+.mgTable>div{display:grid;grid-template-columns:24px minmax(0,1fr) 25px 56px 27px;align-items:center;padding:9px 3px 9px 0;border-left:3px solid transparent;text-align:center}
+.mgTable>div>:nth-child(2){text-align:left}
+.mgTable>div:first-child{color:var(--soft);font-size:12px}
+.mgTable>div:nth-child(even){background:#ffffff05}
+.mgTable>div.mgUp{border-color:var(--mint)}
+.mgTable>div.mgDown{border-color:#ff998b}
+.mgTable>div.mine{background:#254740;color:var(--mint)}
+#app nav.mgNav{bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#0b1a27;border-color:#2d4858}
+#app .mgNav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#b7cbd7;max-width:none;min-height:54px;font-size:13px}
+#app .mgNav button.on{color:#bbff7a;background:#223d39}
+@media(max-width:390px){
+ #app:has(.mg) main{padding-inline:10px}
+ .mgPanel,.mgInvite{padding:12px}
+ .mgOptions button{font-size:12px}
+ .mgShirt b{font-size:11px}
+ .mgBar span{letter-spacing:.06em;font-size:10px}
+ .mgInvite .mgMain{font-size:14px}
+ .mgTitle small{font-size:12px}
+}
+
+.mgLatest{padding:10px 13px;background:#0c1a24}
+.mgLatest .mgResult:first-child{margin:0}
+.mgLatest summary{font-size:13px;color:var(--soft);cursor:pointer;padding:9px 0 2px}
+.mgLatest .mgResult>b{font-size:21px}
+.mgSwap,.mg .mgPlay{scroll-margin-bottom:100px}
+@media(max-height:820px){
+ .mgGame .mgKicker{margin:0 0 10px}
+ .mgGame .mgStats{padding:7px 0;margin:10px 0 2px}
+ .mgGame .mgVersus img{width:44px;height:44px}
+ .mgGame .mgVersus b{font-size:14px;margin:1px 0}
+ .mgGame .mgOptions{margin-top:0}
+ .mgGame .mgPlay{margin-top:10px}
+}
+@media(max-width:350px){
+ #app:has(.mg) main{padding-inline:3px}
+ .mgOptions button{font-size:11.5px}
+ .mg h1{font-size:19px}
+}
+.mgGame .mgSwap{margin:10px 0 0;justify-content:space-between}

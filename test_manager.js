@@ -1,0 +1,70 @@
+// Run with node test_manager.js
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const script=['engine.js','manager_league.js','manager.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+eval(script+'\n('+tests.toString()+')()');
+function tests(){
+  const M=Manager, L=ManagerLeague;
+  const g=newCareer('Dawid Trener','MID',{},{});
+  assert.equal(M.create(g,g.cid),null);
+  g.p.money=5e8;
+  const owned=ownMarket(g).find(x=>x.cid!==g.cid&&ownRename(g,x.cid));
+  assert.ok(buyClub(g,owned.cid,'Orły Dawida'));
+  assert.ok(signOwn(g,'star'));
+  g.S=runSeason(g);finishFlow(g);retire(g);
+  const old=JSON.stringify(g);
+  assert.deepEqual(M.clubs(g),[owned.cid,g.cid]);
+  assert.equal(M.create(g,-1),null);
+  const club=M.create(g,owned.cid);
+  assert.equal(club.league.clubs[owned.cid].name,'Orły Dawida');
+  assert.ok(club.team.some(p=>p.name===g.own.men[0].n));
+  const m=M.create(g,g.cid);
+  assert.equal(m.league.year,g.hist.at(-1).y+1);
+  assert.equal(m.league.cid,g.cid);
+  assert.ok(!m.team.some(p=>p.name===g.p.name));
+  const checkTeam=()=>{
+    assert.equal(new Set(m.xi).size,11);
+    assert.deepEqual(M.roles.map(pos=>m.xi.filter(i=>m.team[i].pos===pos).length),M.counts(m));
+    assert.ok(Number.isFinite(M.power(m)));
+  };
+  for(const formation of M.formations){
+    m.formation=formation;
+    M.auto(m);checkTeam();
+    const out=m.xi[0],sub=m.team.findIndex((p,i)=>p.pos==='GK'&&!m.xi.includes(i));
+    assert.ok(!M.swap(m,m.xi[1],sub));
+    assert.ok(M.swap(m,out,sub));
+    assert.ok(m.xi.includes(sub));
+  }
+  const offer=m.market[0],budget=m.budget;
+  m.budget=offer.price-1;
+  assert.ok(!M.sign(m,0));m.budget=budget;
+  assert.ok(M.sign(m,0));
+  assert.equal(m.budget,budget-offer.price);
+  assert.ok(m.team.some(p=>p.name===offer.name));
+  m.style='press';
+  assert.ok(M.play(m,5));
+  assert.ok(m.team.some(p=>p.fit<100));
+  assert.ok(!M.windowOpen(m));
+  assert.ok(!M.sign(m,0));
+  assert.ok(!M.next(m));
+  const reload=JSON.parse(JSON.stringify(m));
+  M.play(reload,5);M.play(m,5);
+  assert.deepEqual(m,reload);
+  while(m.league.round<M.winter(m)) M.play(m,5);
+  assert.ok(M.windowOpen(m));
+  assert.ok(m.team.every(p=>p.fit===100));
+  for(let n=0;n<6;n++){
+    while(M.play(m,5)) checkTeam();
+    assert.equal(m.report.place,L.table(m.league).findIndex(t=>t.id===g.cid)+1);
+    assert.equal(m.team.reduce((s,p)=>s+p.goals,0),m.league.results.reduce((s,t)=>s+t.gf,0));
+    const {year,to}=m.report;
+    assert.ok(M.next(m));
+    assert.equal(m.league.year,year+1);
+    assert.equal(m.league.lg,to);
+    assert.equal(m.history.length,n+1);
+    assert.equal(m.team.length,20);
+    assert.ok(m.team.every(p=>p.age<=36&&p.apps===0&&p.fit===100));
+    checkTeam();
+  }
+  assert.equal(JSON.stringify(g),old);
+  console.log('Manager: ownership, XI, transfers, winter, reload, six seasons and intact player career OK');
+}

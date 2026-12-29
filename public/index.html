@@ -2068,6 +2068,120 @@ body:has(#app .careerUI){padding-bottom:0}
  .careerEnd .endBest strong{font-size:20px;padding:7px}
 }
 
+/* Manager career */
+#app:has(.mg) main{max-width:570px;padding:calc(2px + env(safe-area-inset-top,0px)) 14px calc(110px + env(safe-area-inset-bottom,0px));margin:auto}
+.mg,.mgInvite{--mint:#bbff7a;--edge:#283b46;--soft:#abc0cb;color:#f5fbff;font-size:15px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mg button,.mgInvite button{cursor:pointer;min-height:44px;font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:12px;padding:6px 10px}
+.mg button:active,.mgInvite button:active{transform:scale(.97)}
+.mg button:disabled{opacity:.52;cursor:default}
+.mg small,.mgInvite small,.mg p{display:block;color:var(--soft);font-size:13px;font-weight:500;line-height:1.4}
+.mg p{margin:9px 0 0}
+.mg h1,.mg h2{margin:0;color:inherit;line-height:1.13;text-transform:none;font-style:normal;text-align:left;letter-spacing:-.03em}
+.mg h1{font-size:22px;margin-bottom:3px}
+.mg h2{font-size:30px;margin:6px 0}
+.mg .emblem,.mgInvite .emblem{flex:none;object-fit:contain}
+.mgInvite,.mgPanel,.mg .mgWindow{border:1px solid var(--edge);background:#101f2a;border-radius:20px;margin:0 0 12px;padding:16px}
+.mgInvite{background:linear-gradient(112deg,#183b37,#101e29);border-color:#3e6452;margin:14px 0}
+.mgInvite>div,.mgClub,.mgTitle,.mgPlay,.mgSwap,.mgItem,.mgResult,.mg .mgWindow{display:flex;align-items:center;gap:11px}
+.mgInvite strong{display:block;font-size:18px}
+.mgInvite .mgMain,.mg .mgMain{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:50px;background:var(--mint);color:#112017;font-weight:780;line-height:1.25}
+.mgInvite .mgMain{margin-top:13px;font-size:15px}
+.mgInvite .mgAlt{width:100%;margin-top:7px;background:#ffffff0b;font-size:14px}
+.mgBar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mgBar span,.mgKicker,.mgFinish>small{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--mint)}
+.mgBar button{padding:0 3px;color:#c0d5df;font-size:13px}
+.mgClub{margin:0 0 12px}
+.mgPower{flex:none;white-space:nowrap;margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--mint);text-align:center}
+.mgPower strong{display:block;font-size:26px;line-height:1.05;letter-spacing:-.02em}
+.mgTitle{font-size:16px;gap:8px;min-height:27px}
+.mgTitle svg,.mg .mgLink,.mg .mgWindow svg{color:var(--mint);flex:none}
+.mgTitle small,.mgTitle .mgLink{margin-left:auto}
+.mg .mgLink{font-size:14px;padding:4px 2px 4px 6px;flex-shrink:0}
+.mg .mgLink:disabled{color:#d4dfe8}
+.mgGame{background:radial-gradient(ellipse at 50% 0%,#1a453e,transparent 58%),#101f2a}
+.mgKicker{text-align:center;margin:3px 0 18px}
+.mgVersus{display:grid;grid-template-columns:1fr 30px 1fr;gap:4px;text-align:center;align-items:start}
+.mgVersus>span{font-size:15px;line-height:55px;font-weight:900;font-style:italic;color:#91aaa9}
+.mgVersus b{display:block;font-size:16px;line-height:1.2;margin:5px 0 2px}
+.mgStats{background:#07131c99;display:flex;align-items:center;padding:11px 0;border-radius:14px;margin:16px 0 8px;text-align:center}
+.mgStats>div{flex:1}
+.mgStats>div+div{border-left:1px solid #ffffff20}
+.mgStats strong{font-size:19px;display:block}
+.mgStats small{font-size:12px}
+.mgOptions{display:flex;gap:3px;padding:4px;border-radius:13px;background:#08151f;margin:6px 0 0}
+.mgOptions button{font-size:14px;white-space:nowrap;min-width:0;flex:1;padding:4px 2px;color:#b5c9d3;border-radius:9px}
+.mgOptions button.active{background:#254740;color:#d0ffac}
+.mgPlay{margin-top:14px;gap:8px}
+.mgPlay .mgFast{background:#223847;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;min-height:50px;min-width:74px;font-size:14px}
+.mg .mgWindow{justify-content:center;font-size:14px;color:#e3f1fa;width:100%;background:#10222c}
+.mg .mgWindow svg:last-child{margin-left:auto}
+.mgResult{margin-top:8px;font-size:14px}
+.mgResult>b{flex:none;white-space:nowrap;font-size:18px;background:#07141e;padding:6px 9px;border-radius:10px}
+.mg .mgWin{color:var(--mint)}
+.mg .mgLoss{color:#ff998b}
+.mg .mgDraw{color:#ffcf77}
+.mgFinish{background:linear-gradient(135deg,#203b36,#0f1f2c)}
+.mgFinish .mgMain{margin-top:14px}
+.mgPitch{position:relative;margin:14px 0;padding:10px 0;overflow:hidden;border:1px solid #477c68;border-radius:16px;background:repeating-linear-gradient(#155043 0 10%,#164a40 10% 20%)}
+.mgPitch>i{position:absolute;inset:10px;border:1px solid #b6ffda55;background:linear-gradient(transparent calc(50% - .5px),#b6ffda55 50%,transparent calc(50% + 1px))}
+.mgPitch>i:before,.mgPitch>i:after,.mgPitch:before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:44%;height:13%;border:1px solid #b6ffda55}
+.mgPitch>i:before{top:-1px}
+.mgPitch>i:after{bottom:-1px}
+.mgPitch:before{top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%}
+.mgPitch>div{position:relative;display:flex;justify-content:space-evenly;gap:1px}
+.mgPitch>div+div{margin-top:7px}
+.mg .mgShirt{min-width:0;flex:1;max-width:112px;text-align:center;font-size:12px;padding:4px 1px}
+.mgShirt span{display:grid;place-items:center;margin:auto;width:42px;height:37px;background:#dcf7ec;color:#0c2229;clip-path:polygon(32% 0,43% 9%,57% 9%,68% 0,100% 20%,89% 46%,78% 39%,78% 100%,22% 100%,22% 39%,11% 46%,0 20%);font-size:14px;padding-top:5px;font-weight:850}
+.mgPitch>div:last-child span{background:#ffd082}
+.mgShirt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0;text-shadow:0 1px 3px #000}
+.mgShirt>i{display:block;height:4px;border-radius:4px;width:34px;background:#092522;margin:auto;overflow:hidden}
+.mgShirt>i i{display:block;height:100%}
+.mgShirt.chosen{background:#051f21aa;outline:1px solid var(--mint)}
+.mgSwap{margin-bottom:10px;border-left:3px solid var(--mint);padding-left:10px;font-size:14px}
+.mgItem{border-top:1px solid var(--edge);padding:9px 0;margin-top:8px;font-size:14px}
+.mgItem>div,.mgSwap>div{flex:1}
+.mgItem small,.mgSwap small{margin-top:3px}
+.mgTable{margin:10px -7px 0;font-size:13px}
+.mgTable>div{display:grid;grid-template-columns:24px minmax(0,1fr) 25px 56px 27px;align-items:center;padding:9px 3px 9px 0;border-left:3px solid transparent;text-align:center}
+.mgTable>div>:nth-child(2){text-align:left}
+.mgTable>div:first-child{color:var(--soft);font-size:12px}
+.mgTable>div:nth-child(even){background:#ffffff05}
+.mgTable>div.mgUp{border-color:var(--mint)}
+.mgTable>div.mgDown{border-color:#ff998b}
+.mgTable>div.mine{background:#254740;color:var(--mint)}
+#app nav.mgNav{bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#0b1a27;border-color:#2d4858}
+#app .mgNav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#b7cbd7;max-width:none;min-height:54px;font-size:13px}
+#app .mgNav button.on{color:#bbff7a;background:#223d39}
+@media(max-width:390px){
+ #app:has(.mg) main{padding-inline:10px}
+ .mgPanel,.mgInvite{padding:12px}
+ .mgOptions button{font-size:12px}
+ .mgShirt b{font-size:11px}
+ .mgBar span{letter-spacing:.06em;font-size:10px}
+ .mgInvite .mgMain{font-size:14px}
+ .mgTitle small{font-size:12px}
+}
+
+.mgLatest{padding:10px 13px;background:#0c1a24}
+.mgLatest .mgResult:first-child{margin:0}
+.mgLatest summary{font-size:13px;color:var(--soft);cursor:pointer;padding:9px 0 2px}
+.mgLatest .mgResult>b{font-size:21px}
+.mgSwap,.mg .mgPlay{scroll-margin-bottom:100px}
+@media(max-height:820px){
+ .mgGame .mgKicker{margin:0 0 10px}
+ .mgGame .mgStats{padding:7px 0;margin:10px 0 2px}
+ .mgGame .mgVersus img{width:44px;height:44px}
+ .mgGame .mgVersus b{font-size:14px;margin:1px 0}
+ .mgGame .mgOptions{margin-top:0}
+ .mgGame .mgPlay{margin-top:10px}
+}
+@media(max-width:350px){
+ #app:has(.mg) main{padding-inline:3px}
+ .mgOptions button{font-size:11.5px}
+ .mg h1{font-size:19px}
+}
+.mgGame .mgSwap{margin:10px 0 0;justify-content:space-between}
+
 </style></head><body><div id="app"></div>
 <script>
 // Składy: prawdziwi zawodnicy (Wikipedia, jesień 2026). Format 'Imię Nazwisko|poz' (G/D/M/F). Oceny w grze są orientacyjne.
@@ -5266,8 +5380,485 @@ function rivalSeason(G,sum){const R=G.rival,P=G.p;if(!R)return;const a=R.age;
  sum.news=[line,...(sum.news||[])].slice(0,6);sum.rival=Object.assign({name:R.name},R.last,{w:R.w,l:R.l});}
 
 
+// Manager career: league seasons after the player's retirement. Appended after engine.js.
+// Never touches G or the engine's shared random generator. Only my own results are saved:
+// every other score is recomputed from l.seed, so the save stays small and a reload changes nothing.
+const ManagerLeague = (() => {
+  const MOVES = 2; // clubs going up and down between neighbouring Polish leagues, as in the player's career
+  const BYE = -1;
+  const round1 = x => Math.round(x * 10) / 10;
+
+  // Effects are exponents: att changes my expected goals, con the goals I concede (0.10 is about 10%).
+  // edge runs from -1 (opponent 10+ OVR better) to 1 (my team 10+ OVR better).
+  const STYLES = {
+    balanced: () => [0, 0],
+    press: (edge, home) => [.06 + .10 * edge + (home ? .03 : 0), .06 - .08 * edge],
+    counter: (edge, home) => [-.08 - .08 * edge + (home ? 0 : .03), -.08 + .06 * edge],
+    attack: () => [.18, .20]
+  };
+  const FORMATIONS = { '4-3-3': [.03, .03], '4-4-2': [-.05, -.06], '3-5-2': [.07, .09] };
+  // A formation that suits the style gives a small extra.
+  const FITS = { 'press|4-3-3': [.03, 0], 'counter|4-4-2': [0, -.03], 'attack|3-5-2': [.03, 0] };
+
+  const own = (o, k, fallback) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : fallback;
+
+  function normal(r, sd) { return (r() + r() + r() + r() - 2) * sd / .577; }
+
+  // One draw per score: with the same luck a better decision never gives a worse score.
+  function goals(mean, u) {
+    let p = Math.exp(-mean), sum = p, k = 0;
+    while (u > sum && k < 15) { k++; p *= mean / k; sum += p; }
+    return k;
+  }
+
+  // Same strength scale and home advantage as score() in engine.js.
+  function means(home, away) {
+    const d = (home - away) / 24;
+    return [1.38 * Math.exp(d + .08), 1.08 * Math.exp(-d - .04)];
+  }
+
+  function draw(l, h, a, mh, ma) {
+    const r = seeded([l.seed, l.year, 'm', h, a].join('|'));
+    return [goals(clamp(mh, .15, 6), r()), goals(clamp(ma, .15, 6), r())];
+  }
+
+  // Season form, so the table does not simply follow s0.
+  function strength(l, id) {
+    return l.clubs[id].s0 + normal(seeded([l.seed, l.year, 'f', id].join('|')), 2.2);
+  }
+
+  const members = (l, lg) => l.clubs.filter(c => c.lg === lg).map(c => c.id);
+
+  function schedule(l, lg) {
+    const ids = members(l, lg);
+    if (ids.length < 2) return [];
+    const r = seeded([l.seed, l.year, 's', lg].join('|'));
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    if (ids.length % 2) {
+      // The first club would rest in round 1, and my season always opens with a match.
+      if (ids[0] === l.cid) [ids[0], ids[1]] = [ids[1], ids[0]];
+      ids.push(BYE);
+    }
+    return fixtures(ids);
+  }
+
+  const myMatch = (l, rd) => rd.find(m => m.includes(l.cid) && !m.includes(BYE));
+
+  function standings(l, lg, rounds) {
+    const rows = {}, str = {}, mine = {};
+    members(l, lg).forEach(id => {
+      rows[id] = { id, m: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      str[id] = strength(l, id);
+    });
+    if (lg === l.lg) l.results.forEach(x => { mine[x.opp + '|' + x.home] = x; });
+    const add = (row, gf, ga) => {
+      row.m++; row.gf += gf; row.ga += ga;
+      if (gf > ga) { row.w++; row.pts += 3; } else if (gf < ga) row.l++; else { row.d++; row.pts++; }
+    };
+    schedule(l, lg).slice(0, rounds).forEach(rd => rd.forEach(([h, a]) => {
+      if (h === BYE || a === BYE) return;
+      let gh, ga;
+      if (h === l.cid || a === l.cid) {
+        const home = h === l.cid, x = mine[(home ? a : h) + '|' + home];
+        [gh, ga] = home ? [x.gf, x.ga] : [x.ga, x.gf];
+      } else [gh, ga] = draw(l, h, a, ...means(str[h], str[a]));
+      add(rows[h], gh, ga); add(rows[a], ga, gh);
+    }));
+    return Object.values(rows).sort((a, b) =>
+      b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.id - b.id);
+  }
+
+  function season(seed, cid, year, clubs) {
+    const l = { v: 1, seed, cid, year, lg: clubs[cid].lg, round: 0, total: 0, clubs, results: [] };
+    l.total = schedule(l, l.lg).length;
+    return l;
+  }
+
+  function create(G, cid, year) {
+    if (!G.clubs[cid]) throw new Error('ManagerLeague: unknown club ' + cid);
+    const clubs = G.clubs.map((c, id) => ({ id, name: c.name, lg: c.lg, s0: round1(c.s0) }));
+    const p = G.p || {}, cs = p.cs || {};
+    const r = seeded(['manager', G.wcode, G.region, p.name, p.pos, cs.m, cs.g, cs.a, p.money, cid, year].join('|'));
+    return season(Math.floor(r() * 2 ** 32).toString(36), cid, year, clubs);
+  }
+
+  function fixture(l) {
+    if (l.round >= l.total) return null;
+    const [h, a] = myMatch(l, schedule(l, l.lg)[l.round]);
+    return { opp: h === l.cid ? a : h, home: h === l.cid };
+  }
+
+  function play(l, choice) {
+    const next = fixture(l);
+    if (!next) return null;
+    const { power, style, formation } = choice || {}, { opp, home } = next;
+    const me = clamp(Number.isFinite(power) ? power : l.clubs[l.cid].s0, 25, 99), him = strength(l, opp);
+    const edge = clamp((me - him) / 10, -1, 1);
+    const parts = [own(STYLES, style, STYLES.balanced)(edge, home), own(FORMATIONS, formation, FORMATIONS['4-3-3']),
+      own(FITS, style + '|' + formation, [0, 0])];
+    const att = Math.exp(parts.reduce((s, x) => s + x[0], 0)), con = Math.exp(parts.reduce((s, x) => s + x[1], 0));
+    let gf, ga;
+    if (home) {
+      const [mh, ma] = means(me, him);
+      [gf, ga] = draw(l, l.cid, opp, mh * att, ma * con);
+    } else {
+      const [mh, ma] = means(him, me);
+      [ga, gf] = draw(l, opp, l.cid, mh * con, ma * att);
+    }
+    const result = { opp, home, gf, ga };
+    l.results.push(result);
+    l.round++;
+    // With an odd number of clubs my free round passes together with the match before it.
+    const plan = schedule(l, l.lg);
+    while (l.round < l.total && !myMatch(l, plan[l.round])) l.round++;
+    return { ...result };
+  }
+
+  const table = l => standings(l, l.lg, l.round);
+
+  function next(l) {
+    if (l.round < l.total) throw new Error('ManagerLeague: the season is not over');
+    const move = {}, tables = PLS.map(lg => standings(l, lg, Infinity));
+    for (let k = 0; k < PLS.length - 1; k++) {
+      const low = tables[k], high = tables[k + 1];
+      const n = Math.min(MOVES, Math.floor(low.length / 2), Math.floor(high.length / 2));
+      if (!n) continue;
+      low.slice(0, n).forEach(r => { move[r.id] = [PLS[k + 1], 3]; });
+      high.slice(-n).forEach(r => { move[r.id] = [PLS[k], -3]; });
+    }
+    // Clubs drift towards the level of their league, as in the player's career.
+    const clubs = l.clubs.map(c => {
+      const [lg, change] = move[c.id] || [c.lg, 0], L = LGBY[lg];
+      const s0 = c.s0 + change, noise = normal(seeded([l.seed, l.year, 'd', c.id].join('|')), 1.3);
+      return { ...c, lg, s0: round1(clamp(s0 + ((L.lo + L.hi) / 2 - s0) * .1 + noise, 25, 99)) };
+    });
+    return season(l.seed, l.cid, l.year + 1, clubs);
+  }
+
+  return { create, fixture, play, table, next };
+})();
+
+// The player career stays frozen at retirement. Only G.manager advances.
+const Manager = (() => {
+  const limits = { GK:2, DEF:6, MID:7, ATT:5 };
+  const roles = Object.keys(limits);
+  const formations = ['4-3-3', '4-4-2', '3-5-2'];
+  const styles = {
+    balanced:['Balans','Zachowujesz ustawienie i oszczędzasz siły.'],
+    press:['Pressing','Odbierasz piłkę wysoko. Skuteczny w 4-3-3 przeciw słabszym, szybciej męczy zespół.'],
+    counter:['Kontra','W 4-4-2 oddajesz inicjatywę i szukasz szans po odbiorze. Dobre na silniejszych.'],
+    attack:['Atak','Więcej sytuacji pod obiema bramkami. W 3-5-2 skrzydła wspierają napastników.']
+  };
+  const clubs = g => [...new Set([g.own?.cid, g.cid])].filter(id => g.clubs[id]);
+  const counts = m => [1,...m.formation.split('-').map(Number)];
+  const ready = p => p.ovr - Math.max(0, 90 - p.fit) * .22;
+  const power = m => Math.max(25, m.xi.reduce((sum,i) => sum + ready(m.team[i]),0) / 11);
+  const auto = m => {
+    m.xi = roles.flatMap((pos,k) => m.team.map((p,i)=>i).filter(i=>m.team[i].pos===pos)
+      .sort((a,b)=>ready(m.team[b])-ready(m.team[a])).slice(0,counts(m)[k]));
+  };
+  function swap(m,out,sub) {
+    const k=m.xi.indexOf(out);
+    if(k<0 || m.xi.includes(sub) || m.team[out].pos!==m.team[sub]?.pos) return false;
+    m.xi[k]=sub;
+    return true;
+  }
+  const player = ({name,pos,ovr,age}) => ({name,pos,age,ovr,fit:100,apps:0,goals:0});
+  function recruit(m,pos,r,ovr,age) {
+    const pool=NM[LGBY[m.league.lg].c] || NM.PL;
+    const pick=a=>a[Math.floor(r()*a.length)];
+    let name;
+    for(let i=0;i<30;i++){
+      name=pick(pool.f)+' '+pick(pool.l);
+      if(name!==m.coach && ![...m.team,...m.market].some(p=>p.name===name)) break;
+    }
+    return player({name,pos,ovr:clamp(Math.round(ovr),25,95),age});
+  }
+  const base = m => m.league.clubs[m.league.cid].s0;
+  const rng = (m,key) => seeded([m.league.seed,m.league.year,key].join('|'));
+  const grant = m => Math.round(5000*Math.pow(1.17,base(m)-30)/100)*100;
+  const winter = m => Math.floor(m.league.total/2);
+  const windowOpen = m => m.league.round<4 || (m.league.round>=winter(m) && m.league.round<winter(m)+4 && m.league.round<m.league.total);
+  function market(m) {
+    m.market=[];
+    const r=rng(m,'market'+m.league.round);
+    for(const pos of roles){
+      const starters=m.xi.map(i=>m.team[i]).filter(p=>p.pos===pos);
+      const ref=clamp(Math.min(...starters.map(p=>p.ovr)),base(m)-2,base(m)+4);
+      for(const senior of [false,true]){
+        const age=senior?26+Math.floor(r()*6):18+Math.floor(r()*4);
+        const p=recruit(m,pos,r,ref+(senior?3:0)+r()*3,age);
+        const cost=clamp((senior ? .62 : .35)+(p.ovr-base(m))*.035+(r()-.5)*.12,.22,1.05);
+        m.market.push({...p,price:Math.ceil(grant(m)*cost/100)*100});
+      }
+    }
+  }
+  function sign(m,i) {
+    const offer=m.market[i];
+    if(!windowOpen(m)||!offer||m.budget<offer.price) return false;
+    const {price,...p}=offer;
+    m.market.splice(i,1);
+    m.budget-=price;
+    m.team.push(p);
+    m.signed.push(p.name);
+    const out=m.xi.filter(j=>m.team[j].pos===p.pos).sort((a,b)=>ready(m.team[a])-ready(m.team[b]))[0];
+    if(ready(m.team[out])<ready(p)) swap(m,out,m.team.length-1);
+    return true;
+  }
+  function start(m,bonus) {
+    const l=m.league, league=l.clubs.filter(c=>c.lg===l.lg);
+    const rank=1+league.filter(c=>c.s0>base(m)).length;
+    m.goal=clamp(rank+1,2,Math.max(2,league.length-2));
+    m.budget=Math.round((Math.min(m.budget,grant(m)) + grant(m)*(bonus?1.35:1))/100)*100;
+    m.signed=[];
+    m.report=null;
+    m.last=[];
+    auto(m);
+    market(m);
+  }
+  function create(g,cid) {
+    if(g.phase!=='retired'||!clubs(g).includes(cid)) return null;
+    const year=Math.max(g.year,(g.hist.at(-1)?.y??g.year-1)+1);
+    const league=ManagerLeague.create(g,cid,year);
+    const m={league,coach:g.p.name,team:[],market:[],formation:'4-3-3',style:'balanced',budget:0,history:[]};
+    const owned=cid===g.own?.cid?ownShare(g):null;
+    const roster=squad(owned?{...g,owned:[owned]}:g,g.clubs[cid]);
+    const r=rng(m,'academy');
+    for(const pos of roles){
+      const available=roster.filter(p=>p.pos===pos&&!p.you&&!p.ghost&&p.name!==g.p.name);
+      for(const p of available){
+        if(!m.team.some(q=>q.name===p.name)) m.team.push(player(p));
+      }
+      while(m.team.filter(p=>p.pos===pos).length<limits[pos])
+        m.team.push(recruit(m,pos,r,base(m)-5+r()*5,17+Math.floor(r()*4)));
+    }
+    start(m,false);
+    return m;
+  }
+  function summary(m) {
+    const l=m.league, rows=ManagerLeague.table(l), place=rows.findIndex(t=>t.id===l.cid)+1;
+    const row=rows[place-1], top=[...m.team].sort((a,b)=>b.goals-a.goals)[0];
+    return {year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
+      scorer:top.goals?top.name:'',goals:top.goals};
+  }
+  function play(m,n=1) {
+    const l=m.league;
+    if(!ManagerLeague.fixture(l)) return false;
+    m.last=[];
+    for(let i=0;i<n&&ManagerLeague.fixture(l);i++){
+      if(i) auto(m);
+      const wasFirstHalf=l.round<winter(m);
+      const game=ManagerLeague.play(l,{power:power(m),style:m.style,formation:m.formation});
+      const r=rng(m,'match'+l.round), scorers=[];
+      const pool=m.xi.flatMap(j=>Array(({GK:0,DEF:1,MID:4,ATT:9})[m.team[j].pos]).fill(m.team[j]));
+      for(let j=0;j<game.gf;j++){
+        const p=pool[Math.floor(r()*pool.length)];
+        p.goals++;
+        scorers.push(p.name);
+      }
+      m.last.push({...game,scorers});
+      m.team.forEach((p,j)=>{
+        if(m.xi.includes(j)){
+          p.apps++;
+          p.fit=Math.max(40,p.fit-(p.pos==='GK'?1:(m.style==='press'?10:5)+Math.floor(r()*4)));
+        }else p.fit=Math.min(100,p.fit+25);
+      });
+      if(wasFirstHalf && l.round>=winter(m)){
+        m.team.forEach(p=>p.fit=100);
+        market(m);
+        break;
+      }
+    }
+    if(!ManagerLeague.fixture(l)) {
+      m.report=summary(m);
+      m.report.to=ManagerLeague.next(l).lg;
+    }
+    return true;
+  }
+  function next(m) {
+    if(!m.report) return false;
+    const before=m.report, r=rng(m,'growth');
+    m.league=ManagerLeague.next(m.league);
+    m.history.unshift(before);
+    // Expiring contracts go to the weakest reserves. Young regulars develop faster.
+    const team=m.team;
+    m.team=[];
+    m.market=[];
+    for(const pos of roles){
+      const retained=team.filter(p=>p.pos===pos&&p.age<36).map(p=>{
+        const growth=p.age<24?Math.floor(r()*3)+Number(p.apps>=12):p.age>=30?-1-Math.floor(r()*3):Math.round(r()*2)-1;
+        return player({...p,age:p.age+1,ovr:clamp(p.ovr+growth,25,95)});
+      }).sort((a,b)=>b.ovr-a.ovr).slice(0,limits[pos]);
+      m.team.push(...retained);
+      for(let i=retained.length;i<limits[pos];i++) m.team.push(recruit(m,pos,r,base(m)-4+r()*5,17+Math.floor(r()*3)));
+    }
+    start(m,before.place<=before.goal);
+    return true;
+  }
+  return {create,clubs,formations,styles,roles,counts,auto,swap,ready,power,windowOpen,winter,sign,play,next};
+})();
+
 </script>
 <script>
+// Manager screens share the retired player's save slot, never the active player flow.
+const ManagerView = (() => {
+  const M=Manager, L=ManagerLeague;
+  const tabs=[['match','ball','Mecz'],['squad','sliders','Skład'],['market','compare','Transfery'],['league','cup','Liga']];
+  const cmd=(key,v='')=>`data-a=manager data-k=${key} data-v="${v}"`;
+  const action=(key,v,text,cls='')=>`<button class="${cls}" ${cmd(key,v)}>${text}</button>`;
+  const label={GK:'BR',DEF:'OBR',MID:'POM',ATT:'NAP'};
+  const leagueName=lg=>esc(LGBY[lg].n);
+  const badge=(c,size)=>careerCrest(c.name,size);
+  const title=(k,text,extra='')=>`<div class=mgTitle>${ic(k,18)}<b>${text}</b>${extra}</div>`;
+  const metrics=pairs=>`<div class=mgStats>${pairs.map(([value,name])=>`<div><strong>${value}</strong><small>${name}</small></div>`).join('')}</div>`;
+  const styleSelector=m=>`<div class=mgOptions>${Object.entries(M.styles).map(([v,[text]])=>action('style',v,text,v===m.style?'active':'')).join('')}</div>`;
+  function invite(){
+    const m=G.manager, ids=M.clubs(G);
+    if(!ids.length) return '';
+    const c=m?m.league.clubs[m.league.cid]:G.clubs[ids[0]];
+    const prompt=m?'Kontynuuj jako menadżer':'Prowadź swój klub jako menadżer';
+    return `<div class=mgInvite><div>${badge(c,42)}<div><small>${m?'Sezon '+sy(m.league.year):G.own?.cid===c.id?'Twój klub':'Ostatni klub piłkarza'}</small><strong>${esc(c.name)}</strong></div></div>
+      ${action(m?'resume':'start',ids[0],prompt+ic('arrow',18),'mgMain')}
+      ${!m&&ids.length>1?action('start',ids[1],'Obejmij ostatni klub · '+esc(G.clubs[ids[1]].name),'mgAlt'):''}</div>`;
+  }
+  function lead(g){
+    const l=g.manager.league, c=l.clubs[l.cid];
+    return `<div class=leadPlayer><div><h2>${esc(c.name)}</h2><b>${esc(g.p.name)}</b><small>Menadżer · sezon ${sy(l.year)}</small></div>${badge(c,58)}</div>`;
+  }
+  const nav=()=>`<nav class=mgNav>${tabs.map(([k,icon,name])=>action('tab',k,ic(icon)+name,UI.mgPage===k?'on':'')).join('')}</nav>`;
+  function screen(){
+    const m=G.manager,l=m.league,c=l.clubs[l.cid];
+    return `<section class=mg>
+      <header class=mgBar><button data-a=home>‹ Menu</button><span>Menadżer</span>${action('back','','Kariera piłkarza')}</header>
+      <div class=mgClub>${badge(c,46)}<div><h1>${esc(c.name)}</h1><small>${leagueName(l.lg)} · ${sy(l.year)}</small></div>
+      <div class=mgPower><strong>${Math.round(M.power(m))}</strong>OVR</div></div>
+      ${({match,squad:lineup,market,league})[UI.mgPage](m)}</section>`;
+  }
+  function result(l,game,latest=false){
+    const {gf,ga,opp,home,scorers}=game;
+    return `<div class=mgResult><b class=${gf>ga?'mgWin':gf<ga?'mgLoss':'mgDraw'}>${gf} – ${ga}</b>
+      <div>${latest?`<small>${gf>ga?'Wygrana':gf<ga?'Porażka':'Remis'} · Ostatni mecz</small>`:''}${esc(l.clubs[opp].name)} · ${home?'Dom':'Wyjazd'}${scorers?.length?`<small>${scorers.map(esc).join(', ')}</small>`:''}</div></div>`;
+  }
+  function match(m){
+    const l=m.league,f=L.fixture(l);
+    const previous=m.last.slice(0,-1).reverse();
+    const recent=m.last.length?`<div class="mgPanel mgLatest">${result(l,m.last.at(-1),true)}
+      ${previous.length?`<details><summary>Pozostałe wyniki (${previous.length})</summary>${previous.map(g=>result(l,g)).join('')}</details>`:''}</div>`:'';
+    if(m.report){
+      const h=m.report, to=h.to;
+      const news=to!==l.lg?(PLS.indexOf(to)>PLS.indexOf(l.lg)?'Awans do ligi':'Spadek do ligi')+' · '+leagueName(to):'';
+      return `<div class="mgPanel mgFinish"><small>Koniec sezonu ${sy(l.year)}</small>
+        <h2>${h.place===1?'Mistrzostwo!':h.place+'. miejsce'}</h2><b>${news}</b>
+        ${metrics([[h.pts,'Punkty'],[h.w,'Wygrane'],[h.d,'Remisy'],[h.l,'Porażki']])}
+        <p>${h.place<=h.goal?'Cel zrealizowany. Zarząd zwiększa nowy budżet o 35%.':'Cel zarządu to miejsce '+h.goal+'. lub wyższe. Nowy budżet bez premii.'}</p>
+        ${h.scorer?`<p>Najlepszy strzelec · ${esc(h.scorer)} (${h.goals})</p>`:''}
+        ${action('next','','Rozpocznij sezon '+sy(l.year+1)+ic('arrow',18),'mgMain')}
+        <p>Na nowy sezon zostawiasz najlepszych na każdej pozycji. Zawodnicy odchodzą w wieku 37 lat. Juniorzy uzupełniają kadrę do 20 osób.</p></div>${recent}`;
+    }
+    const rows=L.table(l),rank=rows.findIndex(t=>t.id===l.cid)+1;
+    const opponent=l.clubs[f.opp], team=(c,mine)=>`<div>${badge(c,55)}<b>${esc(c.name)}</b><small>${mine?'Twój klub':Math.round(c.s0)+' OVR'}</small></div>`;
+    const mine=team(l.clubs[l.cid],true), rival=team(opponent,false);
+    const tired=m.xi.filter(i=>m.team[i].fit<70).length;
+    const rounds=Math.min(5,(l.round<M.winter(m)?M.winter(m):l.total)-l.round);
+    return `${recent}<div class="mgPanel mgGame">
+      <div class=mgKicker>Kolejka ${l.round+1} / ${l.total} &nbsp;·&nbsp; ${f.home?'U siebie':'Na wyjeździe'}</div>
+      <div class=mgVersus>${f.home?mine:rival}<span>VS</span>${f.home?rival:mine}</div>
+      ${metrics([[l.results.length?rank+'.':'–','Miejsce'],[rows[rank-1].pts,'Punkty'],['Top '+m.goal,'Cel zarządu']])}
+      ${title('sliders','Taktyka',action('tab','squad',m.formation+' · Skład ›','mgLink'))}
+      ${styleSelector(m)}
+      <div class=mgPlay>${action('play',1,ic('play',18)+'Rozegraj mecz','mgMain')}${rounds>1?action('play',rounds,ic('skip',18)+' ×'+rounds,'mgFast'):''}</div>
+      ${tired?`<div class=mgSwap><small>Kondycja poniżej 70% · ${tired} z 11</small>${action('auto','','Odśwież skład','mgLink')}</div>`:''}
+      <p>${M.styles[m.style][1]}</p>
+      ${rounds>1?'<p>×'+rounds+' · asystent rotuje składem od drugiego meczu.</p>':''}</div>
+      ${M.windowOpen(m)?action('tab','market',ic('compare')+' '+(l.round<M.winter(m)?'Letnie':'Zimowe')+' okno · '+fmtE(m.budget)+ic('next',16),'mgWindow'):''}`;
+  }
+  function shirt(p,i){
+    return action('pick',i,`<span>${p.ovr}</span><b>${esc(p.name.split(' ').at(-1))}</b>
+      <i><i style="width:${p.fit}%;background:${p.fit<70?'#ff957d':'#bbff7a'}"></i></i>`, 'mgShirt'+(i===UI.mgOut?' chosen':''));
+  }
+  const info=p=>`<b>${esc(p.name)}</b><small>${label[p.pos]} · ${p.age} lat · ${p.ovr} OVR</small>`;
+  function lineup(m){
+    const out=m.team[UI.mgOut];
+    const pitch=M.roles.slice().reverse().map(pos=>`<div>${m.xi.filter(i=>m.team[i].pos===pos).map(i=>shirt(m.team[i],i)).join('')}</div>`).join('');
+    const bench=m.team.map((p,i)=>({p,i})).filter(({i,p})=>!m.xi.includes(i)&&(!out||out.pos===p.pos)).sort((a,b)=>M.ready(b.p)-M.ready(a.p));
+    return `<div class=mgPanel>${title('sliders','Ustawienie',action('auto','','Najlepsza XI','mgLink'))}
+      <div class=mgOptions>${M.formations.map(v=>action('formation',v,v,m.formation===v?'active':'')).join('')}</div>
+      <p>Wybierz koszulkę, żeby zrobić zmianę. Pasek pokazuje kondycję.</p>
+      <div class=mgPitch><i></i>${pitch}</div>
+      ${out?`<div class=mgSwap><div>${info(out)}<small>Kondycja ${out.fit}% · Mecze ${out.apps} · Gole ${out.goals}</small></div>${action('pick',UI.mgOut,'Zamknij','mgLink')}</div>`:''}
+      ${title('compare',out?'Wybierz zmiennika':'Ławka rezerwowych')}
+      ${bench.map(({p,i})=>`<div class=mgItem><div>${info(p)}</div><span>${p.fit}%</span>${out?action('swap',i,'Wstaw','mgLink'):''}</div>`).join('')}
+      </div>`;
+  }
+  function market(m){
+    const l=m.league,open=M.windowOpen(m);
+    return `<div class=mgPanel>${title('wallet','Budżet transferowy')}<h2>${fmtE(m.budget)}</h2>
+      <p>${open?'Wolni zawodnicy · okno otwarte do '+Math.min(l.total,(l.round<M.winter(m)?0:M.winter(m))+4)+'. kolejki. Silniejszy zawodnik od razu trafia do składu.':l.round<M.winter(m)?'Zimowe okno otworzy się po '+M.winter(m)+'. kolejce.':'Kolejne okno otworzy się latem.'}</p>
+      ${m.signed.length?`<p class=mgWin>Transfery w tym sezonie · ${m.signed.map(esc).join(', ')}</p>`:''}</div>
+      ${open?`<div class=mgPanel>${title('user','Raport skauta','<small>Premia za podpis</small>')}
+      ${m.market.map((p,i)=>`<div class=mgItem><div>${info(p)}</div><button ${cmd('offer',i)} class=mgLink ${m.budget<p.price?'disabled':''}>${fmtE(p.price)} ›</button></div>
+        ${UI.mgOffer===i?`<div class=mgPlay>${action('sign',i,'Podpisz kontrakt','mgMain')}${action('offer',i,'Anuluj','mgFast')}</div>`:''}`).join('')||'<p>Wszyscy zawodnicy podpisali kontrakty.</p>'}</div>`:''}`;
+  }
+  function league(m){
+    const l=m.league,rows=L.table(l),index=PLS.indexOf(l.lg);
+    const zone=i=>i<2&&index>=0&&index<PLS.length-1?'mgUp':i>=rows.length-2&&index>0?'mgDown':'';
+    return `<div class=mgPanel>${title('cup',leagueName(l.lg),'<small>'+sy(l.year)+'</small>')}
+      <div class=mgTable><div><span>#</span><span>Klub</span><span>M</span><span>Gole</span><span>Pkt</span></div>
+      ${rows.map((t,i)=>`<div class="${zone(i)} ${t.id===l.cid?'mine':''}"><span>${i+1}</span><b>${esc(l.clubs[t.id].name)}</b><span>${t.m}</span><span>${t.gf}–${t.ga}</span><b>${t.pts}</b></div>`).join('')}</div>
+      <p>${zone(0)?'<span class=mgWin>Awans ↑</span> ':''}${zone(rows.length-1)?'<span class=mgLoss>Spadek ↓</span>':''}</p></div>
+      ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${leagueName(h.lg)}</b><small>${sy(h.year)} · ${h.pts} pkt</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
+      ${l.results.length?`<div class=mgPanel>${title('clock','Wyniki','<small>Twój wynik</small>')}${l.results.slice().reverse().map(g=>result(l,g)).join('')}</div>`:''}`;
+  }
+  function page(k) {
+    UI.mgPage=k;
+    UI.mgOut=UI.mgOffer=null;
+    UI.sy=0;
+  }
+  function resume(){
+    UI.screen='manager';
+    UI.tab='game';
+    UI.sub=null;
+    page('match');
+  }
+  function act({k,v}){
+    if(G?.phase!=='retired') return;
+    const m=G.manager,i=+v;
+    let dirty=false;
+    if(k==='start'&&!m){
+      G.manager=M.create(G,i);
+      if(!G.manager) return;
+      dirty=true;
+      resume();
+    }else if(!m) return;
+    else switch(k){
+      case 'resume':resume();break;
+      case 'back':UI.screen='game';UI.tab='game';UI.sub=null;break;
+      case 'tab':if(tabs.some(t=>t[0]===v)) page(v);break;
+      case 'style':if(Object.hasOwn(M.styles,v)){m.style=v;dirty=true;}break;
+      case 'formation':
+        if(!M.formations.includes(v))return;
+        m.formation=v;
+        M.auto(m);UI.mgOut=null;dirty=true;break;
+      case 'auto':M.auto(m);UI.mgOut=null;dirty=true;break;
+      case 'pick':UI.mgOut=UI.mgOut===i?null:i;break;
+      case 'swap':dirty=M.swap(m,UI.mgOut,i);UI.mgOut=null;break;
+      case 'offer':UI.mgOffer=UI.mgOffer===i?null:i;break;
+      case 'sign':if(UI.mgOffer===i) dirty=M.sign(m,i);page('market');break;
+      case 'play':dirty=M.play(m,clamp(i,1,5));page('match');break;
+      case 'next':dirty=M.next(m);page('match');break;
+    }
+    if(dirty) save();
+    render();
+    if(k==='pick'&&UI.mgOut!=null) app.querySelector('.mgSwap')?.scrollIntoView({block:'center'});
+    if(k==='offer'&&UI.mgOffer!=null) app.querySelector('.mgPlay')?.scrollIntoView({block:'center'});
+    if(k==='swap') window.scrollTo(0,0);
+  }
+  return {invite,lead,screen,nav,act,resume};
+})();
+
 // Still pictures of players, kept in memory because the screens redraw often.
 const PHOTOS=new Map();
 // ===== KONFIGURACJA ONLINE (Supabase) =====
@@ -6013,10 +6604,10 @@ function overlay(){if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bid
 function home(){
  const slots=[1,2,3].map(n=>({n,g:loadN(n)})),used=slots.filter(x=>x.g?.p),free=slots.find(x=>!x.g?.p);
  // Older saves have no timestamp. Keep their slot order, with playable careers first.
- const live=used.filter(x=>x.g.phase!=='retired').sort((a,b)=>(b.g.savedAt||0)-(a.g.savedAt||0))[0];
- const club=g=>esc(g.clubs?.[g.cid]?.name);
+ const live=used.filter(x=>x.g.phase!=='retired'||x.g.manager).sort((a,b)=>(b.g.savedAt||0)-(a.g.savedAt||0))[0];
+ const club=g=>esc(g.manager?g.manager.league.clubs[g.manager.league.cid].name:g.clubs?.[g.cid]?.name);
  const saves=slots.map(({n,g})=>`<div class=saveLine><span>${n}</span>${g?.p?
-  `<button data-a=cont data-n=${n}><b>${esc(g.p.name)}</b><small>${club(g)} · ${g.phase==='retired'?'Koniec kariery':esc(sy(g.year))}</small></button>
+  `<button data-a=cont data-n=${n}><b>${esc(g.p.name)}</b><small>${club(g)} · ${g.manager?'Menadżer · '+sy(g.manager.league.year):g.phase==='retired'?'Koniec kariery':esc(sy(g.year))}</small></button>
   ${UI.dl===n?`<div class=saveCheck>Usunąć zapis ${n}?<button data-a=del data-n=0>Anuluj</button><button data-a=del2 data-n=${n}>Tak, usuń</button></div>`:`<button data-a=del data-n=${n} aria-label="Usuń zapis ${n}">Usuń</button>`}`:
   `<button data-a=new data-n=${n}>+ Nowa kariera</button>`}</div>`).join('');
  const room=roomCard(),invite=UI.join||UI.room;
@@ -6033,8 +6624,8 @@ function home(){
  <g transform="translate(143 82) rotate(-17) scale(.86)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="url(#matchBall)"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
  <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>
- ${live?`<div class=leadPlayer><div><h2>${esc(live.g.p.name)}</h2><b>${club(live.g)}</b><small>${esc(live.g.p.age)} ${live.g.p.age>20&&[2,3,4].includes(live.g.p.age%10)?'lata':'lat'} · sezon ${esc(sy(live.g.year))}</small></div><div class=leadRating><b>${esc(live.g.p.ovr)}</b>Ocena</div></div>`:''}
- ${live?`<button class=btn data-a=cont data-n=${live.n}>Kontynuuj karierę</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
+ ${live?.g.manager?ManagerView.lead(live.g):live?`<div class=leadPlayer><div><h2>${esc(live.g.p.name)}</h2><b>${club(live.g)}</b><small>${esc(live.g.p.age)} ${live.g.p.age>20&&[2,3,4].includes(live.g.p.age%10)?'lata':'lat'} · sezon ${esc(sy(live.g.year))}</small></div><div class=leadRating><b>${esc(live.g.p.ovr)}</b>Ocena</div></div>`:''}
+ ${live?`<button class=btn data-a=cont data-n=${live.n}>${live.g.manager?'Kontynuuj jako menadżer':'Kontynuuj karierę'}</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
  <div class=saveTools>${live&&free?`<button data-a=new data-n=${free.n}>+ Nowa kariera</button>`:''}
  <details class=saveList><summary>Twoje zapisy <span>${used.length} / 3</span></summary>${saves}</details></div></section>
  ${invite?'':room}
@@ -7124,6 +7715,7 @@ function retScr(){
  <div class=endGrade>${careerGrade(c)}</div>
  ${rank<=3?`<p class=endRank>Ranking wszech czasów · ${rank}. miejsce</p>`:''}</header>
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
+ ${typeof ManagerView!=='undefined'?ManagerView.invite():''}
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
  <p class=mut>Mecze ${best.m} · ${endNumbers(c.pos,best).map(([v,label])=>capital(label)+' '+v).join(' · ')}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
  ${movies?`<div class=endMovies>${movies}</div>`:''}
@@ -7136,7 +7728,7 @@ function retScr(){
  <div class="card endDetails">${details.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}
  <details><summary>Historia klubów (${c.clubs.length})</summary>
  ${hist.length?hist.map(h=>`<div class=endYear><span>${sy(h.y)}</span><b>${esc(h.club)}</b><span>${h.ovr??"–"} OVR</span></div>`).join(''):esc(c.clubs.join(', '))}</details></div>
- ${farewellCard()}<button class=btn data-a=home2>Nowa kariera</button></section>`;
+ ${farewellCard()}${G.manager?'<button class=btn data-a=home>Menu główne</button>':'<button class=btn data-a=home2>Nowa kariera</button>'}</section>`;
 }
 // ===== LIST PO LATACH =====
 function kidCard(k){
@@ -7503,12 +8095,12 @@ function setHtml(el,html,inPlace){
  const box=document.createElement('template');box.innerHTML=html;morph(el,box.content);
 }
 function render(){let h='';const inGame=!!G&&G.phase;
- if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
+ if(UI.screen==='manager'&&G?.manager)h=ManagerView.screen();else if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
  else{const f={hub,agent:scoutCard,barber:barberScr,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():f();}
- const nav=G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
- const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
+ const nav=UI.screen==='manager'?ManagerView.nav():G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
+ const k=[UI.screen,UI.screen==='manager'?UI.mgPage:UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
  // The shop and casino restart their animations on every change.
- setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
+ setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${UI.screen==='manager'?'':overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
  if(UI.screen==='lobby'&&!UI.connecting){
   const picker=document.querySelector('[data-a=lobbyNum]');
   if(picker)picker.value=picker.querySelector('[selected]').value;
@@ -7676,6 +8268,7 @@ function act(a,d,el){
  // Any other action cancels the retirement question.
  UI.quit=a==='quit';
  switch(a){
+ case'manager':return ManagerView.act(d);
  case'account':playerAccount?.open();return;
  case'friends':playerFriends?.open();return;case'party':playerFriends?.openParty(d.c);return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
  case'settings':openSettings();return;
@@ -7761,7 +8354,7 @@ function act(a,d,el){
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired'&&G.manager)ManagerView.resume();break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;

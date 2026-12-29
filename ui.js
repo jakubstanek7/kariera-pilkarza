@@ -743,10 +743,10 @@ function overlay(){if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bid
 function home(){
  const slots=[1,2,3].map(n=>({n,g:loadN(n)})),used=slots.filter(x=>x.g?.p),free=slots.find(x=>!x.g?.p);
  // Older saves have no timestamp. Keep their slot order, with playable careers first.
- const live=used.filter(x=>x.g.phase!=='retired').sort((a,b)=>(b.g.savedAt||0)-(a.g.savedAt||0))[0];
- const club=g=>esc(g.clubs?.[g.cid]?.name);
+ const live=used.filter(x=>x.g.phase!=='retired'||x.g.manager).sort((a,b)=>(b.g.savedAt||0)-(a.g.savedAt||0))[0];
+ const club=g=>esc(g.manager?g.manager.league.clubs[g.manager.league.cid].name:g.clubs?.[g.cid]?.name);
  const saves=slots.map(({n,g})=>`<div class=saveLine><span>${n}</span>${g?.p?
-  `<button data-a=cont data-n=${n}><b>${esc(g.p.name)}</b><small>${club(g)} · ${g.phase==='retired'?'Koniec kariery':esc(sy(g.year))}</small></button>
+  `<button data-a=cont data-n=${n}><b>${esc(g.p.name)}</b><small>${club(g)} · ${g.manager?'Menadżer · '+sy(g.manager.league.year):g.phase==='retired'?'Koniec kariery':esc(sy(g.year))}</small></button>
   ${UI.dl===n?`<div class=saveCheck>Usunąć zapis ${n}?<button data-a=del data-n=0>Anuluj</button><button data-a=del2 data-n=${n}>Tak, usuń</button></div>`:`<button data-a=del data-n=${n} aria-label="Usuń zapis ${n}">Usuń</button>`}`:
   `<button data-a=new data-n=${n}>+ Nowa kariera</button>`}</div>`).join('');
  const room=roomCard(),invite=UI.join||UI.room;
@@ -763,8 +763,8 @@ function home(){
  <g transform="translate(143 82) rotate(-17) scale(.86)" stroke="#0a2226" stroke-width="3" fill="#0a2226">
  <circle r="65" fill="url(#matchBall)"/><path d="M0-22 21-7 13 18H-13L-21-7Z M-18-62 0-48 18-62Q0-68-18-62 M-65 0-48-15-52-38Q-66-22-65 0 M65 0 48-15 52-38Q66-22 65 0 M-51 40-30 41-24 60Q-42 54-51 40 M51 40 30 41 24 60Q42 54 51 40"/>
  <path fill="none" d="M0-22V-48M21-7 48-15M-21-7-48-15M13 18 30 41M-13 18-30 41"/></g></svg></header>
- ${live?`<div class=leadPlayer><div><h2>${esc(live.g.p.name)}</h2><b>${club(live.g)}</b><small>${esc(live.g.p.age)} ${live.g.p.age>20&&[2,3,4].includes(live.g.p.age%10)?'lata':'lat'} · sezon ${esc(sy(live.g.year))}</small></div><div class=leadRating><b>${esc(live.g.p.ovr)}</b>Ocena</div></div>`:''}
- ${live?`<button class=btn data-a=cont data-n=${live.n}>Kontynuuj karierę</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
+ ${live?.g.manager?ManagerView.lead(live.g):live?`<div class=leadPlayer><div><h2>${esc(live.g.p.name)}</h2><b>${club(live.g)}</b><small>${esc(live.g.p.age)} ${live.g.p.age>20&&[2,3,4].includes(live.g.p.age%10)?'lata':'lat'} · sezon ${esc(sy(live.g.year))}</small></div><div class=leadRating><b>${esc(live.g.p.ovr)}</b>Ocena</div></div>`:''}
+ ${live?`<button class=btn data-a=cont data-n=${live.n}>${live.g.manager?'Kontynuuj jako menadżer':'Kontynuuj karierę'}</button>`:free?`<button class=btn data-a=new data-n=${free.n}>Nowa kariera</button>`:'<p>Wszystkie kariery zakończone. Zwolnij zapis, żeby zacząć nową.</p>'}
  <div class=saveTools>${live&&free?`<button data-a=new data-n=${free.n}>+ Nowa kariera</button>`:''}
  <details class=saveList><summary>Twoje zapisy <span>${used.length} / 3</span></summary>${saves}</details></div></section>
  ${invite?'':room}
@@ -1854,6 +1854,7 @@ function retScr(){
  <div class=endGrade>${careerGrade(c)}</div>
  ${rank<=3?`<p class=endRank>Ranking wszech czasów · ${rank}. miejsce</p>`:''}</header>
  <div class="card endStats">${stats.map(([value,label])=>`<div><b>${value??0}</b><span>${label}</span></div>`).join('')}</div>
+ ${typeof ManagerView!=='undefined'?ManagerView.invite():''}
  ${best?`<div class="card endBest"><div><h3>Najwyższa średnia · ${sy(best.y)}</h3><b>${esc(best.club)}</b>
  <p class=mut>Mecze ${best.m} · ${endNumbers(c.pos,best).map(([v,label])=>capital(label)+' '+v).join(' · ')}</p></div><strong>${Number(best.rt).toFixed(2).replace('.',',')}</strong></div>`:''}
  ${movies?`<div class=endMovies>${movies}</div>`:''}
@@ -1866,7 +1867,7 @@ function retScr(){
  <div class="card endDetails">${details.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}
  <details><summary>Historia klubów (${c.clubs.length})</summary>
  ${hist.length?hist.map(h=>`<div class=endYear><span>${sy(h.y)}</span><b>${esc(h.club)}</b><span>${h.ovr??"–"} OVR</span></div>`).join(''):esc(c.clubs.join(', '))}</details></div>
- ${farewellCard()}<button class=btn data-a=home2>Nowa kariera</button></section>`;
+ ${farewellCard()}${G.manager?'<button class=btn data-a=home>Menu główne</button>':'<button class=btn data-a=home2>Nowa kariera</button>'}</section>`;
 }
 // ===== LIST PO LATACH =====
 function kidCard(k){
@@ -2233,12 +2234,12 @@ function setHtml(el,html,inPlace){
  const box=document.createElement('template');box.innerHTML=html;morph(el,box.content);
 }
 function render(){let h='';const inGame=!!G&&G.phase;
- if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
+ if(UI.screen==='manager'&&G?.manager)h=ManagerView.screen();else if(UI.screen==='lobby')h=lobbyScr();else if(UI.screen==='create')h=create();else if(UI.screen==='tasks')h=tasksScr();else if(!G||UI.screen==='home')h=home();else if(UI.tab==='table')h=tableScr();else if(UI.tab==='club')h=clubScr();else if(UI.tab==='cab')h=cabScr();else if(UI.tab==='rank')h=rankScr();
  else{const f={hub,agent:scoutCard,barber:barberScr,playing:playScr,summary:sumScr,events:evScr,alloc:allocScr,offers:offScr,retired:retScr}[UI.sub||G.phase];h=UI.sub==='tbcfg'?tbCfg():UI.sub==='tbres'?tbRes():UI.sub==='shop'?shopScr():f();}
- const nav=G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
- const k=[UI.screen,UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
+ const nav=UI.screen==='manager'?ManagerView.nav():G&&G.p&&UI.screen==='game'?`<nav>${[['game','⚽','Gra'],['table','📊','Tabela'],['club','🏟','Kluby'],['cab','🏆','Gablota'],['rank','🌍','Ranking']].map(([k,i,t])=>`<button class="${UI.tab===k?'on':''}" data-a=tab data-k=${k}>${i}<br>${t}</button>`).join('')}</nav>`:'';
+ const k=[UI.screen,UI.screen==='manager'?UI.mgPage:UI.tab,UI.sub,G&&G.phase,UI.cmp,UI.rk].join('|'),same=UI.sk===k,y=same?(UI.sy||0):0;UI.sk=k;
  // The shop and casino restart their animations on every change.
- setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
+ setHtml(app,`<div>${UI.toast?`<div class=toast>${esc(UI.toast)}</div>`:''}</div><main>${h}</main>${nav||'<nav hidden></nav>'}<div>${UI.screen==='manager'?'':overlay()}</div>`,same&&(UI.screen==='lobby'||!UI.sub&&['game','home','tasks'].includes(UI.screen)));
  if(UI.screen==='lobby'&&!UI.connecting){
   const picker=document.querySelector('[data-a=lobbyNum]');
   if(picker)picker.value=picker.querySelector('[selected]').value;
@@ -2406,6 +2407,7 @@ function act(a,d,el){
  // Any other action cancels the retirement question.
  UI.quit=a==='quit';
  switch(a){
+ case'manager':return ManagerView.act(d);
  case'account':playerAccount?.open();return;
  case'friends':playerFriends?.open();return;case'party':playerFriends?.openParty(d.c);return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
  case'settings':openSettings();return;
@@ -2491,7 +2493,7 @@ function act(a,d,el){
  case'moreCareers':UI.rankLimit=(UI.rankLimit||Number(d.limit))+20;break;
  case'rk':UI.rk=d.k;break;case'react':mpEmit(`wysyła ${d.e} dla wszystkich`);break;
  case'home':UI.screen='home';recordActivity();playerAccount?.sync();break;case'home2':if(!d.sure&&playerFriends?.mayKeep()){playerFriends.openKeep(true);return;}UI.screen='home';recordActivity();delN(UI.slot);G=null;break;
- case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired')break;break;
+ case'cont':UI.slot=+d.n;G=loadN(UI.slot);addSaudi(G.clubs);resetCareerTasks(G);if(G.phase!=='retired')(G.decades||[]).forEach(d=>creditDecadeXI(G,d));UI.bw=null;if(G.phase==='summary')resumeBallon();if(G.phase!=='retired'){upgradeShop(G);save();}UI.sel={lg:G.clubs[G.cid].lg,club:null};mpWorldSub();if(G.phase!=='retired')mpPublish();mpPresence();UI.screen='game';recordActivity();UI.tab='game';if(G.phase==='playing'){startPlay();}if(G.phase==='alloc')toAlloc();if(G.phase==='retired'&&G.manager)ManagerView.resume();break;
  case'pos':UI.cr.pos=d.k;UI.cr.ex={};UI.cr.left=15;if(!UI.cr.picked)UI.cr.num=NUMBER_BY_POS[d.k];break;
  case'num':if(cleanNumber(d.n)&&!(UI.cr.taken||[]).includes(+d.n)){UI.cr.num=+d.n;UI.cr.picked=true;}break;
  case'cp':if(UI.cr.left>0){UI.cr.ex[d.k]=(UI.cr.ex[d.k]||0)+1;UI.cr.left--;}break;

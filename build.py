@@ -1,4 +1,7 @@
-e=open('engine.js').read();u=open('ui.js').read()+"\n"+open('accounts.js').read()+"\n"+open('friends.js').read();h=open('head.html').read();c=open('style.css').read()
+e="\n".join(open(f).read() for f in ('engine.js','manager_league.js','manager.js'))
+u="\n".join(open(f).read() for f in ('manager_ui.js','ui.js','accounts.js','friends.js'))
+h=open('head.html').read()
+c=open('style.css').read()+"\n"+open('manager.css').read()
 h=h.replace("</style></head>",c+"\n</style></head>")
 open('index.html','w').write(h+"<script>\n"+e+"\n</script>\n<script>\n"+u+"\n</script></body></html>")
 import os,shutil

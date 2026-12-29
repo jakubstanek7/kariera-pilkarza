@@ -1,6 +1,6 @@
 // Run with node test_accounts.js. Each client has a different device and local storage.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const script=['engine.js','ui.js','accounts.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+const script=['engine.js','manager_league.js','manager.js','manager_ui.js','ui.js','accounts.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 const rows=new Map(),noop=()=>{};
 function browser(){
  const storage=new Map(),app={querySelector:()=>null},db={
@@ -53,6 +53,15 @@ const login=(run,id='jan')=>run("acc.enter({id:'"+id+"',email:'"+id+"@players.ka
  await b('acc.sync(true)');assert.equal(b('loadN(1)'),null);assert.equal(b('tGet().hat1'),1);
  await a('acc.leave()');assert.equal(a('loadN(1).p.name'),'Jan');assert.equal(a('loadN(2).wcode'),'room');
  await login(a,'olaf');assert.equal(a('loadN(1)'),null);assert.equal(a('hofGet().length'),0);assert.equal(a('tGet().hat1'),undefined);
+ // The manager continues in the same solo slot on another device.
+ {const coach=browser(),phone=browser();
+  await login(coach,'coach');
+  coach("G=newCareer('Jan','MID',{},{});G.S=runSeason(G);finishFlow(G);retire(G);ManagerView.act({k:'start',v:G.cid});ManagerView.act({k:'play',v:1})");
+  assert.ok(await coach('acc.sync()'));await login(phone,'coach');
+  assert.equal(phone('loadN(1).manager.league.results.length'),1);
+  assert.equal(phone('loadN(1).phase'),'retired');
+  assert.equal(phone('JSON.stringify(loadN(1).career)'),coach('JSON.stringify(G.career)'));
+ }
  // Signing up signs in at once, on a profile of its own.
  {const fresh=browser();fresh("SENT=[];fetch=async(url,o)=>{SENT.push(url,JSON.parse(o.body).login);return {ok:true,status:201};}");
   assert.equal(await fresh("acc.authenticate('nowy','haslohaslo',true)"),'');assert.equal(fresh('acc.name'),'nowy');assert.equal(fresh('SENT[1]'),'nowy');
