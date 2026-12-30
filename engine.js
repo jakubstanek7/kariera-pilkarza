@@ -1375,7 +1375,7 @@ const DEAL_AVG=7.3;
 // Every position has a season award of its own; the bar to beat is the same for the whole room.
 const SEASON_RACE={ATT:['Król strzelców','👟','gole'],MID:['Król asyst','🎯','asysty'],DEF:['Obrońca sezonu','🛡️','średnia ocen'],GK:['Złota Rękawica','🧤','czyste konta']};
 const RACE_BAR={MID:[26,9],DEF:[7.6,.25],GK:[14,6]};
-function seasonRace(G,S,L,goalBar){
+function seasonRace(G,S,L,goalBar,all=false){
  const pos=G.p.pos,rnd=seeded(['nagroda',G.wcode||G.p.name+'|'+(G.firstClub??''),S.year,L.id,pos].join('|')),[title,i,unit]=SEASON_RACE[pos];
  const own=S.m.filter(m=>m.comp==='L'&&m.min>0),decimals=pos==='DEF',step=decimals?.01:1,total=k=>own.reduce((n,m)=>n+(+m[k]||0),0);
  const value={ATT:()=>S.st.lgG,MID:()=>total('a'),GK:()=>own.filter(m=>m.cs).length,DEF:()=>own.length>=L.sz-1?Math.round(total('r')/own.length*100)/100:0}[pos]();
@@ -1384,8 +1384,41 @@ function seasonRace(G,S,L,goalBar){
  const names=G.clubs.filter(c=>c.lg===L.id).flatMap(c=>squad(G,c).filter(x=>x.pos===pos&&!x.you&&!x.ghost&&x.name!==G.p.name).map(x=>({name:x.name,club:c.name,k:x.ovr+rnd()*9}))).sort((a,b)=>b.k-a.k).slice(0,3);
  const rows=names.map(({name,club})=>{const row={name,club,v:Math.round(v*100)/100};v-=step*(1+Math.floor(rnd()*3));return row;});
  rows.push({name:G.p.name,club:G.clubs[S.club].name,v:value,you:true});rows.sort((a,b)=>b.v-a.v);
+ if(all)return {t:title+' — '+L.n,i,unit,decimals,won,bar,step,value,rows};
  const race={t:title+' — '+L.n,i,unit,decimals,won,rows:rows.slice(0,3)};
  return race.rows.length===3&&race.rows.some(x=>x.you)?race:null;
+}
+// ===== JEDNA KORONA W POKOJU =====
+// Everybody plays the season alone, so two friends in one league could both beat the bar. The numbers of all friends decide who takes the award.
+const SOLO_AWARD=/^(Król strzelców|Król asyst|Obrońca sezonu|Złota Rękawica|Piłkarz sezonu) — /;
+// [league, position, league goals, value in the race of the position, league matches, score of the player of the season]
+const cleanRace=r=>Array.isArray(r)&&r.length===6&&Object.hasOwn(LGBY,r[0])&&Object.hasOwn(SEASON_RACE,r[1])&&r.slice(2).every(Number.isFinite)?r:null;
+const raceTitle=(kind,lg)=>kind+' — '+LGBY[lg].n;
+function raceRivals(G,y,list,uid=''){
+ const me=cleanRace(G.races?.[y]);if(!me)return [];
+ const [lg,pos,goals,value,m,star]=me,same=list.map(x=>({...x,r:cleanRace(x.races?.[y])})).filter(x=>x.r&&x.r[0]===lg&&x.uid!==uid);
+ // Equal numbers: fewer matches win, then always the same person for everybody.
+ const best=(kind,mine,at,fits=()=>true)=>{
+  const top=same.filter(fits).map(x=>({uid:x.uid,name:x.name,club:x.club,v:x.r[at],m:x.r[4]})).filter(x=>x.v>mine||x.v===mine&&(x.m<m||x.m===m&&String(x.uid)<String(uid))).sort((p,q)=>q.v-p.v||p.m-q.m||(String(p.uid)<String(q.uid)?-1:1))[0];
+  return top?[{t:raceTitle(kind,lg),...top}]:[];};
+ return [...best('Król strzelców',goals,2),...pos==='ATT'?[]:best(SEASON_RACE[pos][0],value,3,x=>x.r[1]===pos),...star?best('Piłkarz sezonu',star,5):[]];
+}
+// Takes away the awards somebody else in the room has earned. Works also for older seasons, when a friend finishes later.
+function dropAwards(G,y,list,uid){
+ return raceRivals(G,y,list,uid).filter(x=>{const i=G.cab.findIndex(c=>c.y===y&&c.t===x.t);if(i<0)return false;G.cab.splice(i,1);return true;});
+}
+function settleRaces(G,sum,list,uid){
+ const lost=dropAwards(G,sum.y,list,uid);
+ for(const x of lost){
+  sum.aw=sum.aw.filter(a=>a.t!==x.t);const line=sum.pts?.lines.find(l=>l[0]==='Nagrody indywidualne');
+  if(line&&line[1]>=3){line[1]-=3;const cut=Math.min(3,sum.pts.tot);sum.pts.tot-=cut;if(G.pend){G.pend.pts=Math.max(0,G.pend.pts-cut);G.pend.start=Math.max(0,G.pend.start-cut);}if(!line[1])sum.pts.lines=sum.pts.lines.filter(l=>l!==line);}
+ }
+ const all=sum.raceAll,me=cleanRace(G.races?.[sum.y]);if(!all||!me)return lost;
+ const goals=me[1]==='ATT',friends=list.map(x=>({...x,r:cleanRace(x.races?.[sum.y])})).filter(x=>x.r&&x.uid!==uid&&x.r[0]===me[0]&&(goals||x.r[1]===me[1])).map(x=>({name:x.name,club:x.club,v:x.r[goals?2:3],fr:true,m:x.r[4],uid:x.uid}));
+ const taken=raceRivals(G,sum.y,list,uid).find(x=>x.t===all.t),low=!all.won&&friends.some(x=>x.v>=all.bar)?all.step:0;
+ const rows=[...all.rows.map(x=>x.you||!low?x:{...x,v:Math.round((x.v-low)*100)/100}),...friends].sort((a,b)=>b.v-a.v||(taken?Number(b.uid===taken.uid)-Number(a.uid===taken.uid):0)||Number(!!b.you)-Number(!!a.you)).slice(0,3).map(({name,club,v,you,fr})=>({name,club,v,...(you?{you}:{}),...(fr?{fr}:{})}));
+ if(rows.length===3&&rows.some(x=>x.you||x.fr))sum.race={t:all.t,i:all.i,unit:all.unit,decimals:all.decimals,won:all.won&&!taken,rows};
+ return lost;
 }
 // Finals that hurt most. They are remembered, because a lost final leaves nothing in the cabinet.
 const lostFinals=S=>[...(S.nt&&!S.nt.won&&S.nt.stage==='Finał'?[/^Mistrzostwa Świata/.test(S.nt.name)?'world':'euro']:[]),...(S.eu?.code==='CL'&&!S.eu.won&&S.eu.out==='Finał'?['cl']:[])];
@@ -1402,11 +1435,16 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
  if(S.eu&&S.eu.won)add(S.eu.name,S.eu.code==='CL'?'⭐':S.eu.code==='ECL'?'🔷':'🔶',true,S.eu.code==='CL'?8:S.eu.code==='ECL'?3:5);
  if(S.nt&&S.nt.won)add(S.nt.name+' — mistrzostwo',/Mistrzostwa Świata/.test(S.nt.name)?'🌍':'🛡️',true,5);
  const ban=ri=>0;let ap=0;
- const base=rint(17,27)+(L.t>=9?rint(0,8):0);if(st.lgG>=base&&st.lgG>=8){sum.aw.push({t:`Król strzelców — ${L.n}`,i:'👟',big:L.t>=8});G.cab.push({y:S.year,t:`Król strzelców — ${L.n}`,i:'👟'});ap+=3;}
- sum.race=seasonRace(G,S,L,base);
+ let base=rint(17,27)+(L.t>=9?rint(0,8):0);
+ // In a room everybody has the same number of goals to beat.
+ if(WS){const r=seeded([WS,S.year,L.id,'strzelcy'].join('|'));base=17+Math.floor(r()*11)+(L.t>=9?Math.floor(r()*9):0);}
+ if(st.lgG>=base&&st.lgG>=8){sum.aw.push({t:`Król strzelców — ${L.n}`,i:'👟',big:L.t>=8});G.cab.push({y:S.year,t:`Król strzelców — ${L.n}`,i:'👟'});ap+=3;}
+ sum.race=seasonRace(G,S,L,base);sum.raceAll=seasonRace(G,S,L,base,true);
  if(sum.race?.won&&P.pos!=='ATT'){const {t,i}=sum.race;sum.aw.push({t,i,big:L.t>=8});G.cab.push({y:S.year,t,i});ap+=3;}
  const sc=plain*10+(4-Math.min(S.pos,4))+(P.pos==='ATT'?st.lgG*.3+st.a*.15:goalWorth(P.pos,st)*SEASON_AWARD[P.pos])+gauss(2);
- if(st.lgM>=12&&sc>rint(80,90)){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'💫',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'💫'});ap+=3;}
+ const star=st.lgM>=12&&sc>rint(80,90);
+ (G.races??={})[S.year]=[L.id,P.pos,st.lgG,sum.raceAll.value,st.lgM,star?Math.round(sc*10)/10:0];for(const y of Object.keys(G.races).slice(0,-10))delete G.races[y];
+ if(star){sum.aw.push({t:`Piłkarz sezonu — ${L.n}`,i:'💫',big:L.t>=8});G.cab.push({y:S.year,t:`Piłkarz sezonu — ${L.n}`,i:'💫'});ap+=3;}
  // Złota Piłka
  const cands=ballonRivals(G,S,sum.race);
  const impact=seasonImpact(P.pos,st);

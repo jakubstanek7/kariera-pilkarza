@@ -2187,3 +2187,7 @@ button.hubPick{cursor:pointer}
 .homeOffer{margin:10px 0;padding:11px 14px;border:1px solid #c9622f;border-radius:14px;background:linear-gradient(120deg,#4a2514,#152332 80%)}.homeOffer b{color:#ffc79a}.homeOffer ul{margin:6px 0;padding-left:20px}.homeOffer li{margin:3px 0}.homeOffer small{color:#e2cbbb;font-size:13px}
 .townCard{border-color:#c9622f}.townCard>img{display:block;width:100%;max-width:520px;margin:0 auto 10px;border-radius:12px}.townSteps{display:flex;flex-wrap:wrap;gap:6px}.townSteps span{padding:5px 10px;border:1px dashed #5b6b7c;border-radius:20px;color:#a9b8c6;font-size:13px}.townSteps .ok{border:1px solid #c9622f;background:#4a2514;color:#ffd9bd}
 .heirLine{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1f}
+/* The stage right after the dark hall */
+.galaShow.afterDark:after{content:"";position:fixed;inset:0;background:#fff1c4;pointer-events:none;animation:goldOut .7s ease-out both}.afterDark .galaWinner{animation-delay:.25s}@keyframes goldOut{to{opacity:0;visibility:hidden}}
+.raceCard .palRow{color:#ffd98a}
+@media(prefers-reduced-motion:reduce){.galaShow.afterDark:after{display:none}}

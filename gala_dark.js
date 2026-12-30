@@ -9,7 +9,7 @@ function gdEnvelope(canvas,{two,winner,royal,label},done){
  const path=(q,p,c,line,w=1)=>{if(typeof p==='string')p=new Path2D(p);if(c){q.fillStyle=c;q.fill(p);}if(line){q.strokeStyle=line;q.lineWidth=w;q.stroke(p);}};
  const star=new Path2D('M0-1Q.06-.08.78 0Q.06.08 0 1Q-.06.08-.78 0Q-.06-.08 0-1');
  const glint=(u,v,r)=>{x.save();x.translate(u,v);x.scale(r,r);path(x,star,'#fffae5');x.restore();};
- let W,H,C,s,feet,gap,deck,back,stand,rows,phones,actor,ctx,wax,curtain;
+ let W,H,C,s,feet,gap,deck,back,stand,rows,phones,actor,ctx,wax;
  const setup=(w,h,d)=>{
   W=w;H=h;C=w/2;s=Math.min(w/267,h/474);feet=h*.766;gap=Math.min(W*.25,s*94);deck=feet-21*s;
   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);x.setTransform(d,0,0,d,0,0);
@@ -61,12 +61,6 @@ function gdEnvelope(canvas,{two,winner,royal,label},done){
    path(q,'M0-10L10-28V-95L0-105',null,'#efc477',.8);q.restore();
   }
   oval(q,C,deck+1*s,23*s,2*s,'#fadb8d');
-  [curtain,q]=layer(Math.min(W*.52,H*.65),H,d);
-  const fold=curtain.width/d/10;
-  for(let i=0;i<10;i++){
-   q.fillStyle=grad(q,i*fold,0,(i+1)*fold,0,'#16051d',velvet,royal?'#7950d2':'#c02542','#29041c');
-   q.fillRect(i*fold,0,fold+1,H);q.fillStyle='#ffdb76';q.fillRect(i*fold,H*.961,fold+1,3);
-  }
   [wax,q]=layer(68,68,Math.max(2,s*d*1.35));q.translate(34,34);
   const seal=new Path2D();
   for(let j=0;j<60;j++){const a=j*tau/60,l=28+1.25*Math.cos(9*a)+r()*1.5;seal.lineTo(l*Math.cos(a),l*Math.sin(a));}seal.closePath();
@@ -267,8 +261,8 @@ function gdEnvelope(canvas,{two,winner,royal,label},done){
    x.globalAlpha=1;
   }
   if(t>6.21){
-   const width=W*.512*easeIn(t,6.21,end);
-   for(const dir of [-1,1]){x.save();if(dir<0){x.translate(W,0);x.scale(-1,1);}x.drawImage(curtain,0,0,width,H);x.fillStyle=gold;x.fillRect(width-4,0,2,H);x.restore();}
+   // A golden light takes the winner to the stage. No curtain here, the stage is already open.
+   x.globalAlpha=easeIn(t,6.21,end);x.fillStyle='#fff1c4';x.fillRect(0,0,W,H);x.globalAlpha=1;
   }
  };
  let frame,start,stopped=false,waiting=false;
