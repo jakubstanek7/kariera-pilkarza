@@ -36,7 +36,7 @@ for(const pos of ['ATT','MID','DEF','GK']){
  plan.clips.forEach((c,i)=>{clean(c.lead+c.cry,'komentarz');assert.ok((REEL_MOVES[c.type]?.k===c.k||rmOld[c.k].includes(c.type))&&REEL_SHOUT[c.k]);assert.ok(c.kick<c.hit&&c.hit<c.len);if(i)assert.ok(Math.abs(c.at-plan.clips[i-1].at-plan.clips[i-1].len)<1e-9);
   // The ball never jumps between the run-up, the flight and the net.
   let old=null;for(let t=0;t<c.hit+.4;t+=1/60){const p=clamp(t/c.kick,0,1),f=clamp((t-c.kick)/(c.hit-c.kick),0,1),{ball,men}=reelAct(c,p,f,Math.max(0,t-c.hit));assert.ok([ball.u,ball.v,ball.z,...men.flatMap(m=>[m.u,m.v])].every(Number.isFinite));if(old)assert.ok(Math.hypot(ball.u-old.u,(ball.v-ball.z)-(old.v-old.z))<46,c.type+' '+t.toFixed(2));old=ball;}});
- assert.ok(!plan.clips.some((c,i)=>i&&c.type===plan.clips[i-1].type),'no type twice in a row');assert.ok(plan.total<50);
+ assert.ok(!plan.clips.some((c,i)=>i&&c.type===plan.clips[i-1].type),'no type twice in a row');assert.ok(plan.total<60);
 }
 {
  const kinds={
@@ -77,7 +77,7 @@ for(const pos of ['ATT','MID','DEF','GK']){
  }
  fresh();G.moments={};G.career={name:G.p.name,pos:'ATT'};
  G.reel=Array.from({length:10},(_,i)=>({k:'goal',sig:'half',age:23,y:2031,club:'Napoli',opp:'Milan',label:'Finał',v:i}));
- const film=reelPlan();assert.equal(film.clips.filter(c=>c.type==='half').length,3);assert.ok(film.total<50);
+ const film=reelPlan();assert.equal(film.clips.filter(c=>c.type==='half').length,3);assert.ok(film.total<60);
  assert.ok(film.clips.every((c,i)=>!i||c.type!==film.clips[i-1].type));assert.equal(new Set(film.clips.map(c=>c.type)).size,8);
 }
 const goals=n=>Array.from({length:n},()=>({k:'goal'}));assert.equal(reelTitle(goals(10)),'Dziesięć najlepszych goli');assert.equal(reelTitle(goals(3)),'Trzy najlepsze gole');assert.equal(reelTitle([{k:'save'},{k:'save'},{k:'save'},{k:'save'},{k:'save'}]),'Pięć najlepszych parad');assert.equal(reelTitle([...goals(3),{k:'pass'}]),'Cztery najlepsze akcje');

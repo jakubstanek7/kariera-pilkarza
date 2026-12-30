@@ -1,6 +1,6 @@
 // Chances only decorate a live match: same score, same goals. The preview of a move leaves nothing running.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=['engine.js','action_texts.js','reel_moves.js','live_action.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+const source=['engine.js','action_texts.js','reel_moves.js','reel_epic.js','live_action.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 const noop=()=>{};let frames=[],clock=0;
 const canvas={dataset:{},isConnected:true,width:720,height:560,getContext:()=>pen};
 const grad={addColorStop:noop},pen=new Proxy({measureText:t=>({width:String(t).length*8}),createLinearGradient:()=>grad,createRadialGradient:()=>grad},{get:(o,k)=>k in o?o[k]:noop,set:(o,k,v)=>{o[k]=v;return true;}});
@@ -40,5 +40,19 @@ for(const list of Object.values(ACTION_LINES)){assert.ok(list.length>=4);for(con
 for(const pos of ['ATT','MID','DEF','GK'])for(const [k,,need] of SIG_MOVES[pos]){
  start(pos,1);const c=clipPlay({k:{g:'goal',a:'pass',s:'save',d:'tackle'}[need],pos,sig:k,who:selfPerson(),club:'Napoli',opp:'Rywale',y:2030},seeded(k));assert.ok(c.type,k);
  const stop=loopClip(canvas,c);for(let n=0;n<30;n++)play(120);assert.equal(waiting(),1);stop();play(50);assert.equal(waiting(),0);}
+// Slow motion never goes back and ends exactly in the net.
+{let old=0;for(let q=0;q<=1.0001;q+=.01){const f=reelSlow(Math.min(1,q));assert.ok(f>=old&&f-old<.05,'slow '+q);old=f;}assert.equal(reelSlow(0),0);assert.ok(Math.abs(reelSlow(1)-1)<1e-9);}
+// The whole film can be drawn for every position, with every kind of weather and stadium.
+const stages=new Set(),skies=new Set();
+for(const [pos,k] of [['ATT','goal'],['MID','pass'],['DEF','tackle'],['GK','save']])for(let n=0;n<4;n++){
+ start(pos,1);G.moments={};G.career={name:'Jan Kowalski',pos,m:300,g:20,a:30,titles:4,clean:9,saves:100};
+ G.reel=Array.from({length:10},(_,i)=>({k:i%4===3?'goal':k,sig:'',age:18+i,y:2030+i,club:'Napoli',opp:'Milan',label:(i+n)%3?'Kolejka '+(i+n):'Puchar — Finał',comp:'L',min:50,gf:2,ga:1,g:1,v:i}));
+ const plan=reelPlan(),paint=reelPainter(canvas.getContext(),plan);assert.ok(plan.total<60);
+ plan.clips.forEach(c=>{stages.add(c.stage);skies.add(c.weather);assert.ok(c.cheer>.9&&c.lead&&c.second,'cheer');assert.equal(c.slow,c.no<4);assert.equal(!!c.again,c.no===1);assert.ok(c.stage!=='final'||c.weather!=='snow');});
+ for(let t=0;t<plan.total;t+=.09)paint(t);
+}
+assert.equal(stages.size,3);assert.equal(skies.size,4);
+for(const [k,list] of Object.entries(EPIC_LINES))for(const s of list)assert.ok(s.length<=(k==='star'?32:40)&&s.endsWith(k==='star'?'!':k==='legend'?'.':'…'),s);
+assert.equal(EPIC_LINES.kid.length,EPIC_LINES.star.length);
 console.log('Chances and previews OK · '+chances+' chances');
 `,ctx);

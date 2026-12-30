@@ -39,7 +39,7 @@ const past=(club,n,over={})=>Array.from({length:n},(_,i)=>({y:2010+i,club,titles
  assert.equal(promisedRole(G,G.cid,25,'rotacja'),'rotacja');G.hist.push(...past(own,1));assert.equal(promisedRole(G,G.cid,25,'rotacja'),'podstawowy');assert.equal(promisedRole(G,G.cid,25,'rezerwa'),'rezerwa');
  // The club gets the strength once, and everybody in the room counts the same.
  G.wcode='AB12';G.ghosts=[{uid:'x',name:'X',h:{[G.year]:{club:own,ovr:80,profile:{stay:2}}},club:own}];assert.equal(clubStays(G).get(own),2);
- G.ghosts=[{uid:'x',name:'X',h:{[G.year]:{club:own,ovr:80,profile:{stay:900}}},club:own}];assert.equal(clubStays(G).get(own),2);G.ghosts=[];G.wcode=null;assert.equal(clubStays(G).get(own),1);
+ G.ghosts=[{uid:'x',name:'X',h:{[G.year]:{club:own,ovr:80,profile:{stay:900}}},club:own}];assert.equal(clubStays(G).get(own),4);G.ghosts=[];G.wcode=null;assert.equal(clubStays(G).get(own),1);
  const s={};G.hist=past(own,10);settleStay(G,{st:{m:20},club:G.cid,year:2020},s);assert.equal(s.stay.n,10);assert.equal(G.cab.at(-1).t,'Dziesięć lat wierności · '+own);for(const n of [5,10])clean(stayWindow({stay:{n,club:own}}),'okno '+n);
  // Ten seasons in one club give the mural card once.
  G.hist=past(own,12);G.hist[9].ten=1;assert.equal(cardList().filter(c=>c.kind==='loyal').length,1);assert.ok(stayWindow({stay:{n:10,club:own}}).includes('Dziesięć'));}

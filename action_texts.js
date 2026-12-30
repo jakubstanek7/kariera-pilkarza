@@ -322,3 +322,73 @@ const CHANCE_LINES=[
  {k:'funny',side:'any',text:'Obrońca gubi but i wraca po niego, skacząc na jednej nodze.'},
  {k:'funny',side:'any',text:'Piłka zatrzymuje się pod ławką. Trener szuka jej na kolanach.'}
 ];
+
+const EPIC_LINES={
+ final:[
+  'Finał. Nagle słychać każdy krok…',
+  'W finale takiej ciszy nie pamiętam…',
+  'Cała ławka wstaje. Coś się szykuje…',
+  'Już nikt na trybunach nie śpiewa…',
+  'Puchar czeka, piłka jest przy nodze…',
+  'Na trybunach już wszyscy stoją…',
+  'Gwizdy milkną. Teraz albo nigdy…',
+  'Jeszcze chwila, piłka pod stopą…'
+ ],
+ rain:[
+  'Deszcz zalewa oczy. Piłka już blisko…',
+  'Piłka przyspiesza na mokrej trawie…',
+  'Koszulka mokra, a gra toczy się dalej…',
+  'Woda pryska spod butów…',
+  'Pada tak, że ledwo widać linie…'
+ ],
+ snow:[
+  'Śnieg sypie prosto w oczy…',
+  'Na śniegu widać każdy krok…',
+  'Piłka sunie po białej murawie…',
+  'Spod korków sypie się śnieg…',
+  'Z białej murawy znika ostatnia linia…'
+ ],
+ fog:[
+  'Dalsza trybuna znika we mgle…',
+  'Słychać kroki. Ktoś wybiega z mgły…',
+  'Za piłką już tylko mleko…',
+  'Z mgły wyłania się piłka…',
+  'Mgła gęstnieje, gra toczy się dalej…'
+ ],
+ replay:[
+  'Jeszcze raz, tym razem zza bramki…',
+  'Z tej strony widać więcej…',
+  'Spójrz, kiedy rusza do piłki…',
+  'Teraz widać, ile tu jest miejsca…',
+  'Zobacz, od czego to się zaczyna…',
+  'W zwolnieniu widać każdy ruch…',
+  'Popatrz, gdzie w tej chwili jest piłka…',
+  'W meczu to trwa ułamek sekundy…'
+ ],
+ kid:[
+  'Za bramką tylko płot i pole…',
+  'Gram, póki widać piłkę…',
+  'Za linią kibicuje mi tylko pies…',
+  'Czy ktoś kiedyś przyjdzie na mecz…',
+  'Przeciskam się przez dziurę w płocie…',
+  'Kiedyś pokażę wam, jak gram…'
+ ],
+ star:[
+  'A tu za bramką cały sektor!',
+  'A tu aż jasno od reflektorów!',
+  'Posłuchaj, jak mnie tu witają!',
+  'Spójrz, nie ma wolnych miejsc!',
+  'Dziś wychodzę prosto z tunelu!',
+  'No to patrzcie, zaczynamy!'
+ ],
+ legend:[
+  'Chodź, zagramy jeszcze chwilę.',
+  'Podaj mi tak, jak umiesz.',
+  'Tu wciąż chce mi się grać.',
+  'Masz piłkę. Pokaż, jak lubisz grać.',
+  'Spokojnie, mamy całe boisko.',
+  'Pokaż mi, gdzie tu się gra.',
+  'Jeszcze nie chowaj piłki.',
+  'Jutro też tu przyjdę.'
+ ]
+};
