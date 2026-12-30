@@ -68,7 +68,7 @@ vm.runInContext(`
 (async()=>{
  writePref('-muzyka',1);
  const files=MUSIC_PLAYLIST.filter(t=>t.file);
- assert.equal(files.length,6);assert.equal(new Set(files.map(t=>t.file)).size,files.length);
+ assert.equal(files.length,13);const songs=MUSIC_PLAYLIST.filter(t=>t.by);assert.ok(songs.length===7&&songs.every(t=>t.page.startsWith('https://')&&t.src&&t.artist&&t.cc&&settingsHtml().includes(t.page)&&settingsHtml().includes(t.by)));assert.ok(MUSIC_PLAYLIST[firstTrack()].by);assert.equal(new Set(files.map(t=>t.file)).size,files.length);
  for(const t of files){verifyAsset(t.file);assert.ok(settingsHtml().includes(t.name));}
  const select={},requests=[],flush=()=>new Promise(resolve=>setImmediate(resolve));
  document.querySelector=q=>q==='.settings [data-track]'?select:null;
@@ -76,23 +76,29 @@ vm.runInContext(`
  const ok={ok:true,arrayBuffer:async()=>({duration:56})};
  Object.assign(fake,{state:'running',decodeAudioData:async data=>data});
  Object.assign(MUSIC,{ctx:fake,rig,out:rig.out});
- nextTrack(1);musicTick();assert.equal(requests.length,1);assert.equal(requests[0].file,files[0].file);
- nextTrack(5);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
- assert.equal(select.value,'5');assert.ok(!MUSIC.rig.source);
+ nextTrack(0);musicTick();assert.equal(requests.length,1);assert.equal(requests[0].file,files[0].file);
+ nextTrack(10);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
+ assert.equal(select.value,'10');assert.ok(!MUSIC.rig.source);
  MUSIC.film={};requests[1].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
- MUSIC.film=null;musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.track,5);
+ MUSIC.film=null;musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.track,10);
  assert.equal(MUSIC.rig.source.buffer.duration,56);
- fake.currentTime=56;musicTick();assert.equal(MUSIC.track,6);assert.ok(MUSIC.bar>0);
- nextTrack();assert.equal(requests[2].file,files[4].file);
+ fake.currentTime=56;musicTick();assert.equal(MUSIC.track,11);assert.ok(MUSIC.bar>0);
+ nextTrack();assert.equal(requests[2].file,files[9].file);
  requests[2].resolve({ok:false,status:404});await flush();
- assert.equal(requests[3].file,files[5].file);
+ assert.equal(requests[3].file,files[10].file);
  requests[3].resolve({ok:false,status:404});await flush();
- assert.equal(select.value,'0');assert.ok(MUSIC.bar>0);
- MUSIC.bar=MUSIC_BARS;fake.currentTime=MUSIC.at-1;musicTick();assert.equal(requests.length,5);
- fake.state='suspended';requests[4].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
+ assert.equal(requests[4].file,files[11].file);
+ requests[4].resolve({ok:false,status:404});await flush();
+ assert.equal(requests[5].file,files[12].file);
+ requests[5].resolve({ok:false,status:404});await flush();
+ assert.equal(requests[6].file,files[0].file);
+ requests[6].resolve({ok:false,status:404});await flush();
+ assert.equal(select.value,'1');assert.ok(MUSIC.bar>0);
+ MUSIC.bar=MUSIC_BARS;fake.currentTime=MUSIC.at-1;musicTick();assert.equal(requests.length,8);
+ fake.state='suspended';requests[7].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
  fake.state='running';musicTick();assert.equal(MUSIC.rig.source.buffer.duration,56);
  const end=MUSIC.at;fake.currentTime=end-1.5;musicTick();
- assert.equal(requests[5].file,files[1].file);requests[5].resolve(ok);await flush();
+ assert.equal(requests[8].file,files[2].file);requests[8].resolve(ok);await flush();
  assert.equal(played.at(-1)[0],end);assert.equal(MUSIC.at,end+56);
 })()
 `,ctx).then(()=>console.log('Background music, playlist and settings OK'),error=>{console.error(error);process.exitCode=1;});

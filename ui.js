@@ -7650,15 +7650,45 @@ const MUSIC_TRACKS=[
   hits:[[0,8,1],[10,6,.6]],bass:[[0,8,0],[10,4,0],[14,2,7]],kick:[0,10],snare:[4,12],hat:[2,4,6,10,12,14],
   a:'. . G5 - F5 - D5 -|C5 - - - . . Eb5 F5|G5 - - Bb5 - - G5 -|F5 - - - . . . .|. . G5 - Bb5 - G5 -|F5 - - D5 - - Bb4 -|C5 - - - . . Eb5 F5|Eb5 - - - F5 - . .',
   b:'Bb5 - - G5 - - F5 -|G5 - - - . . . .|F5 - - D5 - - Bb4 -|C5 - - - . . D5 F5|C6 - - G5 - - Eb5 -|Bb5 - - - . . . .|G5 - - Eb5 - - C5 -|F5 - - - . . . .'}];
-// Keep built-in music between pairs of recordings for offline play.
+// Songs by other artists (Creative Commons BY). The licence asks for the author, the source and the changes, so each entry carries them.
+const fmaSong=(name,ft,file,page)=>({name,ft,by:'Tiga Maine',file:`music/${file}.mp3`,page:`https://freemusicarchive.org/music/tiga-maine/single/${page}/`,artist:'https://freemusicarchive.org/music/tiga-maine/',src:'Free Music Archive',cc:'4.0'});
+const SONGS={
+ love:{name:'Little Love',by:'Peyruis',file:'music/little-love.mp3',page:'https://www.free-stock-music.com/peyruis-little-love.html',artist:'https://soundcloud.com/peyruis',src:'Free Stock Music',cc:'3.0'},
+ dance:{name:'Dancefloor',by:'Peyruis',file:'music/dancefloor.mp3',page:'https://www.free-stock-music.com/peyruis-dancefloor.html',artist:'https://soundcloud.com/peyruis',src:'Free Stock Music',cc:'3.0'},
+ make:fmaSong('Make It','','make-it','tiga-maine-make-it'),
+ low:fmaSong('Low','ft. Mseventy DeeTee','low','low-ft-mseventy-deetee-1'),
+ uhamba:fmaSong('Uhamba Nami','ft. Bhlaklyn & Lady Kay','uhamba-nami','tiga-maine-uhamba-nami-ft-bhlaklyn-lady-kaymp3'),
+ bowu:fmaSong('Bowukuphi','ft. Mshizil SA x Bobo 7Eleven x Black Pearl & Voltage183','bowukuphi','tiga-maine-bowukuphi-ft-mshizil-sa-x-bobo-7eleven-x-black-pearl-voltage183mp3'),
+ snakes:fmaSong('Snakes Remix','ft. Marka, TheeOri & ROBNORI','snakes-remix','tiga-maine-snakes-remix-ft-marka-theeori-robnori')
+};
+// Built-in music stays between the recordings for offline play.
 const MUSIC_PLAYLIST=[
- MUSIC_TRACKS[0],{name:'Reflektory',file:'music/reflektory.mp3'},
- {name:'Joga Bonito',file:'music/joga-bonito.mp3'},
- MUSIC_TRACKS[1],{name:'Nocny ekspres',file:'music/na-wyjezdzie.mp3'},
- {name:'Pod trybuną',file:'music/trybuny.mp3'},
- MUSIC_TRACKS[2],{name:'Kontratak',file:'music/kontratak.mp3'},
- {name:'Ostatnie metro',file:'music/ostatnie-metro.mp3'}
+ SONGS.love,MUSIC_TRACKS[0],
+ SONGS.make,{name:'Reflektory',file:'music/reflektory.mp3'},{name:'Joga Bonito',file:'music/joga-bonito.mp3'},
+ SONGS.dance,MUSIC_TRACKS[1],
+ SONGS.low,{name:'Nocny ekspres',file:'music/na-wyjezdzie.mp3'},{name:'Pod trybuną',file:'music/trybuny.mp3'},
+ SONGS.snakes,MUSIC_TRACKS[2],
+ SONGS.bowu,{name:'Kontratak',file:'music/kontratak.mp3'},
+ SONGS.uhamba,{name:'Ostatnie metro',file:'music/ostatnie-metro.mp3'}
 ];
+const trackLabel=t=>t.by?t.by+' – '+t.name:t.name;
+// The first thing heard is always one of the songs.
+const firstTrack=()=>{const songs=MUSIC_PLAYLIST.flatMap((t,i)=>t.by?[i]:[]);return songs[Math.floor(Date.now()/1000)%songs.length];};
+// A short note with the author when a song starts.
+function songNote(track,wait){
+ if(!track.by||!document.body)return;
+ setTimeout(()=>{
+  if(!musicOn()||MUSIC_PLAYLIST[MUSIC.track]!==track||document.hidden)return;
+  document.querySelector('.songNote')?.remove();
+  const el=document.createElement('div');el.className='songNote';el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<i>♫</i><span><b>${esc(track.name)}</b>${esc(track.by)} · CC BY ${track.cc}</span>`;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),5200);
+ },Math.max(0,wait*1000));
+}
+function songCredits(){
+ const link=(url,text)=>`<a href="${url}" target=_blank rel=noopener>${esc(text)}</a>`;
+ return `<details class=songCredits><summary>Autorzy piosenek</summary><ul>${MUSIC_PLAYLIST.filter(t=>t.by).map(t=>`<li>${link(t.page,t.name+(t.ft?` (${t.ft})`:''))} · ${link(t.artist,t.by)} · ${t.src} · ${link(`https://creativecommons.org/licenses/by/${t.cc}/deed.pl`,'CC BY '+t.cc)}</li>`).join('')}</ul><p>Zmieniliśmy głośność i rozmiar plików, a Uhamba Nami, Bowukuphi i Snakes Remix skróciliśmy.</p></details>`;
+}
 const MUSIC_BARS=40; // 4 intro, melody, groove, second melody, melody again, 4 outro
 const noteHz=m=>440*2**((m-69)/12);
 const noteMidi=s=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[s[0]]+(s[1]==='#'?1:s[1]==='b'?-1:0)+12*(+s.at(-1)+1));
@@ -7764,7 +7794,7 @@ function musicTick(){
   if(!rig.buffer){loadMusicFile(rig,track.file);return;}
   const source=rig.source=ctx.createBufferSource();
   source.buffer=rig.buffer;rig.buffer=null;source.connect(rig.out);
-  source.start(MUSIC.at);MUSIC.at+=source.buffer.duration;
+  source.start(MUSIC.at);songNote(track,MUSIC.at-ctx.currentTime);MUSIC.at+=source.buffer.duration;
   return;
  }
  while(MUSIC.at<ctx.currentTime+2&&MUSIC.bar<MUSIC_BARS){
@@ -7779,7 +7809,7 @@ function startMusic(){
   if(!MUSIC.ctx){
    // Mix with whatever the phone is already playing instead of stopping it.
    if(navigator.audioSession)navigator.audioSession.type='ambient';
-   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;selectMusic(Math.floor(Date.now()/1000)%MUSIC_PLAYLIST.length);MUSIC.timer=setInterval(musicTick,400);
+   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;selectMusic(firstTrack());MUSIC.timer=setInterval(musicTick,400);
   }
   const go=()=>{musicTick();musicFade(.6);};
   if(MUSIC.ctx.state==='running')go();else MUSIC.ctx.resume().then(go,()=>{});
@@ -7912,8 +7942,9 @@ function settingsHtml(){
  return `<div class="bx setBox" role=dialog aria-modal=true aria-label="Ustawienia"><h2>Ustawienia</h2>
  ${switchRow('music','Muzyka w tle',MUSIC_PLAYLIST.length+' utworów na zmianę',on)}
  <label class="setVol ${on?'':'off'}"><span>Głośność muzyki <b>${v}%</b></span><input type=range min=5 max=100 step=5 value=${v} ${on?'':'disabled'}></label>
- ${on?`<div class=setTracks><select data-track aria-label="Wybierz utwór">${MUSIC_PLAYLIST.map((t,i)=>`<option value="${i}" ${MUSIC.track===i?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+ ${on?`<div class=setTracks><select data-track aria-label="Wybierz utwór">${MUSIC_PLAYLIST.map((t,i)=>`<option value="${i}" ${MUSIC.track===i?'selected':''}>${esc(trackLabel(t))}</option>`).join('')}</select>
  <button class="btn s" data-set=next aria-label="Następny utwór" title="Następny utwór"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 4v16l12-8zM17 4h3v16h-3z"/></svg></button></div>`:''}
+ ${songCredits()}
  ${switchRow('crowd','Śpiew trybun','Twoja piosenka w wielkich meczach',soundOn())}
  <button class=btn data-set=close>Gotowe</button>${G?.phase==='hub'&&G.hist?.length?`<div class=retireSettings>${document.getElementById?.('retireChoice')?.innerHTML||retireControl()}</div>`:''}</div>`;
 }
