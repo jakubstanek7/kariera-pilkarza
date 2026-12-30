@@ -244,7 +244,7 @@ for(const town of ['Trzcianka','Poznań']){
  r={};settleRecord(g,S,r);assert.ok(!r.record.beaten&&r.record.v===60);
  r={};g.p.age=25;settleRecord(g,S,r);assert.equal(r.record,undefined);
  const live=G;G=g;g.p.age=30;g.p.path=undefined;G.phase='hub';UI.screen='game';
- assert.ok(hub().includes('Twoja droga w prime'));act('path',{k:'captain'});act('path',{k:'iron'});assert.equal(G.p.path,'captain');
+ assert.ok(hub().includes('Wybierz drogę w prime')&&choiceWindow().includes('Twoja droga w prime'));act('path',{k:'captain'});act('path',{k:'iron'});assert.equal(G.p.path,'captain');
  assert.ok(!hub().includes('class="stage'));G=live;}
 // Veterans get their own challenges, younger players never do.
 {const g=newCareer('Vet','ATT',{},{}),s={year:2026,st:{g:9},m:[]},offered=age=>{g.p.age=age;return Array.from({length:80},()=>offerPrime(g,s,['camp']).at(-1)).filter(id=>id!=='camp');};
@@ -306,7 +306,7 @@ assert.equal(person('Erling Haaland').number,9);
  const early=match();open(early,final);offerInterview(early);assert.equal(UI.celeb.length,0);
  offerInterview(final);offerInterview(final);assert.equal(UI.celeb.length,1);assert.ok(overlay().includes('Wywiad po finale')&&overlay().includes('&lt;B&gt;'));
  G.p.fans=100000;act('answer',{i:1});assert.equal(G.p.fans,112000);act('answer',{i:0});assert.equal(G.p.fans,112000);assert.ok(overlay().includes('fanów'));
- act('cel',{});assert.equal(overlay(),'');
+ act('cel',{});G.p.path??='hunter';assert.equal(overlay(),'');
  const lost=match({gf:0});open(lost);offerInterview(lost);G.p.fans=100000;answerInterview(1);assert.equal(G.p.fans,96000);
  open(lost);offerInterview(lost);G.p.fans=50;answerInterview(1);assert.equal(G.p.fans,0);
  const bench=match({min:0});open(bench);offerInterview(bench);assert.equal(UI.celeb.length,0);

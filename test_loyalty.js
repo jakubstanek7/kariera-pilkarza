@@ -51,8 +51,14 @@ for(const pos of ['ATT','MID','DEF','GK']){
  G=newCareer('Jan Kowalski',pos,{},{region:'wlkp_n',code:''});autoAlloc(G.p,15);UI.screen='game';UI.tab='game';UI.sub=null;UI.celeb=[];
  assert.equal(sigOpen(G),false);assert.equal(pickSig(G,SIG_MOVES[pos][0][0]),false);assert.equal(sigCard(),'');
  for(let i=0;i<2;i++){season();applyOffer(G,autoPick(G));}
- assert.ok(sigOpen(G));clean(sigCard(),'wybór');for(const m of SIG_MOVES[pos])assert.ok(sigCard().includes('data-k='+m[0])&&POSES[SIG_POSE[m[0]]],m[0]);
- act('sig',{k:'nie ma'});assert.equal(G.sig,undefined);act('sig',{k:SIG_MOVES[pos][1][0]});assert.equal(G.sig.lvl,0);assert.equal(pickSig(G,SIG_MOVES[pos][0][0]),false);clean(sigCard(),'postęp');
+ assert.ok(sigOpen(G));clean(sigCard(),'wybór');
+ // The window opens by itself, shows every move and can wait for the next season.
+ G.capsule??={};delete G.later;UI.choose=null;assert.ok(choiceTime());assert.equal(SIG_MOVES[pos].length,8);assert.equal(new Set(SIG_MOVES[pos].map(m=>m[0])).size,8);
+ const deal=sigDeal(G);assert.equal(new Set(deal).size,3);assert.deepEqual(deal,sigDeal(G));act('sig',{k:SIG_MOVES[pos].find(m=>!deal.includes(m))[0]});assert.equal(G.sig,undefined);
+ for(const m of SIG_MOVES[pos])assert.ok(POSES[SIG_POSE[m[0]]],m[0]);
+ for(const m of deal){act('sigview',{k:m[0]});clean(choiceWindow(),m[0]);assert.ok(choiceWindow().includes('data-a=sig data-k='+m[0])&&choiceWindow().includes(m[3])&&POSES[SIG_POSE[m[0]]],m[0]);}
+ act('later',{k:'sig'});assert.ok(!choiceTime()&&hubPicks().includes('data-k=sig'));act('choose',{k:'sig'});assert.ok(choiceTime());act('later',{k:'sig'});G.year++;assert.ok(choiceTime());G.year--;
+ act('sig',{k:'nie ma'});assert.equal(G.sig,undefined);act('sig',{k:sigDeal(G)[1][0]});assert.equal(G.sig.lvl,0);assert.equal(pickSig(G,SIG_MOVES[pos][0][0]),false);clean(sigCard(),'postęp');assert.ok(!choiceTime());act('choose',{k:'mine'});assert.ok(choiceTime());clean(choiceWindow(),'moje');act('later',{});assert.ok(!choiceTime());
  let named=0;for(let i=0;i<24&&!G.sig.named;i++){
   const lvl=G.sig.lvl,before=G.sig.n;UI.celeb=[];const sum=season();
   for(const m of G.S.m)if(m.sig)assert.ok(m.min>0&&m.sig<=Math.max(m.g||0,m.a||0,4)&&sigNote(m).includes('✨'));
@@ -62,6 +68,10 @@ for(const pos of ['ATT','MID','DEF','GK']){
  // Whoever has earned the name keeps it.
  G.sig.lvl=5;G.phase='hub';clean(sigCard(),'nazwa');assert.ok(sigCard().includes('Kowalski'));const s={pts:{tot:0,lines:[]}};settleSig(G,{year:2050,m:[{sig:3}]},s);assert.ok(!s.sig.up);
 }
+{// The way in the prime asks for a choice too, once and only between 28 and 33.
+ G=fresh();G.sig={k:'curl',y:1,n:0,lvl:0};G.phase='hub';for(const [age,due] of [[27,false],[28,true],[33,true],[34,false]]){G.p.age=age;delete G.later;assert.equal(choiceTime(),due,'wiek '+age);}
+ G.p.age=29;clean(choiceWindow(),'droga');for(const id of Object.keys(PRIME_PATHS))assert.ok(choiceWindow().includes('data-k='+id));act('later',{k:'path'});assert.ok(!choiceTime()&&pathCard().includes('data-k=path'));
+ act('path',{k:'iron'});assert.equal(G.p.path,'iron');clean(hubPicks(),'żetony');assert.ok(hubPicks().includes('Żelazna forma'));G.year++;assert.ok(!choiceTime());act('path',{k:'hunter'});assert.equal(G.p.path,'iron');}
 {// The move does not touch the result: the same season with and without it.
  G=fresh();autoAlloc(G.p,15);for(let i=0;i<3;i++){season();applyOffer(G,autoPick(G));}G.sig={k:'curl',y:1,n:0,lvl:3};G.S=runSeason(G);const copy=JSON.stringify(G.S.m.map(({sig,...m})=>m));for(const m of G.S.m)delete m.sig;markSig(G,G.S);assert.equal(JSON.stringify(G.S.m.map(({sig,...m})=>m)),copy);}
 // ===== KLĄTWA =====

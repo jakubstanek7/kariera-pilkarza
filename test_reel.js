@@ -5,7 +5,7 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
  document:{querySelector:q=>q==='#app'?app:null,addEventListener:noop},window:{scrollTo:noop,addEventListener:noop},
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
-vm.runInContext(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
+vm.runInContext(['engine.js',...(fs.existsSync(__dirname+'/action_texts.js')?['action_texts.js']:[]),'reel_moves.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
 render=()=>{};
 const fresh=(pos='ATT')=>{G=newCareer('Jan Kowalski',pos,{},{region:'wlkp_n',code:''});autoAlloc(G.p,40);UI.screen='game';UI.tab='game';UI.sub=null;UI.celeb=[];return G;};
 const clean=(html,what)=>assert.ok(html&&!/undefined|NaN|null|object Object|=>/.test(html),what+': '+String(html).slice(0,300));
@@ -33,10 +33,52 @@ for(const pos of ['ATT','MID','DEF','GK']){
  fresh(pos);for(let i=0;i<14;i++){if(sigOpen(G))pickSig(G,SIG_MOVES[pos][0][0]);next();}
  assert.ok(G.reel.length>=3&&G.reel.length<=REEL_MAX,pos+' '+G.reel?.length);assert.ok(G.reel.every((m,i)=>!i||m.v<=G.reel[i-1].v));
  retire(G);const plan=reelPlan();clean(plan.title+reelButton(),'tytuł');assert.equal(plan.clips.at(-1).no,1);assert.equal(plan.clips.length,reelList(G).length);
- plan.clips.forEach((c,i)=>{clean(c.lead+c.cry,'komentarz');assert.ok(REEL_LINES[c.type]&&REEL_SHOUT[c.k]);assert.ok(c.kick<c.hit&&c.hit<c.len);if(i)assert.ok(Math.abs(c.at-plan.clips[i-1].at-plan.clips[i-1].len)<1e-9);
+ plan.clips.forEach((c,i)=>{clean(c.lead+c.cry,'komentarz');assert.ok((REEL_MOVES[c.type]?.k===c.k||rmOld[c.k].includes(c.type))&&REEL_SHOUT[c.k]);assert.ok(c.kick<c.hit&&c.hit<c.len);if(i)assert.ok(Math.abs(c.at-plan.clips[i-1].at-plan.clips[i-1].len)<1e-9);
   // The ball never jumps between the run-up, the flight and the net.
   let old=null;for(let t=0;t<c.hit+.4;t+=1/60){const p=clamp(t/c.kick,0,1),f=clamp((t-c.kick)/(c.hit-c.kick),0,1),{ball,men}=reelAct(c,p,f,Math.max(0,t-c.hit));assert.ok([ball.u,ball.v,ball.z,...men.flatMap(m=>[m.u,m.v])].every(Number.isFinite));if(old)assert.ok(Math.hypot(ball.u-old.u,(ball.v-ball.z)-(old.v-old.z))<46,c.type+' '+t.toFixed(2));old=ball;}});
- assert.ok(!plan.clips.some((c,i)=>i&&c.type===plan.clips[i-1].type&&c.k!=='pass'),'no type twice in a row');assert.ok(plan.total<50);
+ assert.ok(!plan.clips.some((c,i)=>i&&c.type===plan.clips[i-1].type),'no type twice in a row');assert.ok(plan.total<50);
+}
+{
+ const kinds={
+  goal:'solo curl rocket volley chip header bike half scorp rabona trivela roulette heel slalom corner dive bar knuckle scissors',
+  pass:'pass noLook lob backheel long cross',save:'save low duel foot scorpSave double fly claw wall sweep',tackle:'tackle clear block shoulder step air last'
+ };
+ const signatures={ATT:'curl chip bike half scorp rabona solo trivela',MID:'pass curl rocket half trivela roulette lob backheel',DEF:'slide air long block last step shoulder cross',GK:'line fly sweep foot scorpSave double claw wall'};
+ const preview=new Set(),r=seeded('reel-test'),expected={pass:'noLook',slide:'tackle',line:'save'};
+ const all=Object.fromEntries(Object.entries(kinds).flatMap(([k,list])=>list.split(' ').map(type=>[type,k])));
+ for(const [pos,list] of Object.entries(signatures))for(const sig of list.split(' ')){
+  const type=expected[sig]||sig;preview.add(type);
+  for(const k of Object.keys(kinds)){
+   const t=reelTypeFor(k,pos,sig,r,'');assert.equal(all[t],k,sig+' '+k);
+   if(k===all[type])assert.equal(t,type,pos+' '+sig);
+  }
+ }
+ for(const [type,k] of Object.entries(all)){
+  assert.ok(REEL_LINES[type]||REEL_MOVES[type]?.k===k,type);assert.ok(reelLine(type,r).every(Boolean),type);
+  for(const dir of [-1,1]){
+   const c={type,k,dir,foes:[{},{},{},{}],who:{},keeper:{},mate:{}};
+   assert.notEqual(reelTypeFor(k,'ATT',null,r,type),type);
+   for(const [kick,hit] of [[1.40625,2.34375],[.95,1.65]]){
+    const small=kick===.95&&preview.has(type);Object.assign(c,{kick,hit,end:2.5});
+    let old;
+    for(let i=0;i<60*(small?c.end:hit+.44);i++){
+     const t=i/60,p=clamp(t/kick,0,1),f=clamp((t-kick)/(hit-kick),0,1);
+     const {ball,men,trail,fire}=reelAct(c,p,f,Math.max(0,t-hit)),label=type+' '+dir+' '+t.toFixed(3);
+     assert.ok(men.some(m=>m.me),label);assert.ok([ball.u,ball.v,ball.z,trail,fire,...men.flatMap(m=>[m.u,m.v,...Object.values(m).filter(v=>typeof v==='number')])].every(Number.isFinite),label);
+     if(small){
+      const {u,v,z}=rmCamera(c,t,280),b=rmBounds({men,ball});
+      assert.ok(Math.max(u-b.left,b.right-u)*z<=180&&Math.max(v-b.top,b.bottom-v)*z<=140,label+' preview');
+     }
+     if(old)assert.ok(Math.hypot(ball.u-old.u,ball.v-ball.z-old.v+old.z)<46,label);
+     old=ball;
+    }
+   }
+  }
+ }
+ fresh();G.moments={};G.career={name:G.p.name,pos:'ATT'};
+ G.reel=Array.from({length:10},(_,i)=>({k:'goal',sig:'half',age:23,y:2031,club:'Napoli',opp:'Milan',label:'Finał',v:i}));
+ const film=reelPlan();assert.equal(film.clips.filter(c=>c.type==='half').length,3);assert.ok(film.total<50);
+ assert.ok(film.clips.every((c,i)=>!i||c.type!==film.clips[i-1].type));assert.equal(new Set(film.clips.map(c=>c.type)).size,8);
 }
 const goals=n=>Array.from({length:n},()=>({k:'goal'}));assert.equal(reelTitle(goals(10)),'Dziesięć najlepszych goli');assert.equal(reelTitle(goals(3)),'Trzy najlepsze gole');assert.equal(reelTitle([{k:'save'},{k:'save'},{k:'save'},{k:'save'},{k:'save'}]),'Pięć najlepszych parad');assert.equal(reelTitle([...goals(3),{k:'pass'}]),'Cztery najlepsze akcje');
 fresh();G.reel=[];G.moments={};assert.equal(reelButton(),'');

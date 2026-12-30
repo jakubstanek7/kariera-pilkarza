@@ -2751,9 +2751,9 @@ const FORM_RATING=45,FORM_IMPACT=1.1,FORM_POSITION={ATT:1,MID:1.28,DEF:1.29,GK:1
 const superSeason=ovr=>ovr<91?72:ovr<92?96:130;
 const SUPER_SEASON=100,HISTORIC_SEASON=138,WEAK_SEASON=45,ELITE_OVR=95,UPGRADE_FROM=80;
 const PRIME_PATHS={
- hunter:{icon:'🎯',name:'Łowca rekordów',text:'Twoje liczby na boisku mocniej przybliżają Cię do super sezonu.'},
- captain:{icon:'👑',name:'Kapitan',text:'Trofea mocniej przybliżają Cię do super sezonu.'},
- iron:{icon:'🛡️',name:'Żelazna forma',text:'Słaby sezon nie zabiera Ci OVR, a kontuzje są o 25% rzadsze.'}
+ hunter:{icon:'🎯',name:'Łowca rekordów',short:'Statystyki liczą się mocniej',text:'Twoje liczby na boisku mocniej przybliżają Cię do super sezonu.'},
+ captain:{icon:'👑',name:'Kapitan',short:'Trofea liczą się mocniej',text:'Trofea mocniej przybliżają Cię do super sezonu.'},
+ iron:{icon:'🛡️',name:'Żelazna forma',short:'Słaby sezon Cię nie cofa',text:'Słaby sezon nie zabiera Ci OVR, a kontuzje są o 25% rzadsze.'}
 };
 const primePath=p=>inPeak(p)&&PRIME_PATHS[p.path]?p.path:null;
 const ovrNow=(P,sk=P.sk)=>Math.min(99,ovrOf(sk,P.pos)+(P.boost||0));
@@ -3168,19 +3168,25 @@ function settleStay(G,S,sum){
  const n=stayYears(G),club=G.clubs[S.club].name;if(!S.st.m||n!==5&&n!==10)return;
  G.cab.push({y:S.year,t:(n===5?'Pięć':'Dziesięć')+' lat wierności · '+club,i:'❤️'});fanChange(G.p,Math.max(1500,(G.p.fans||0)*(n===5?.05:.1)));sum.stay={n,club};
 }
-// ===== FIRMOWE ZAGRANIE =====
+// ===== POPISOWE ZAGRANIE =====
 // Chosen once. It works more and more often, and in the end it takes the player's name. It never changes a result.
 // [id, name, what it needs in a match, description]
 const SIG_MOVES={
- ATT:[['curl','Rzut wolny','g','Nad murem i prosto w okienko.'],['chip','Podcinka','g','Bramkarz leży, a piłka powoli leci nad nim.'],['bike','Przewrotka','g','Tyłem do bramki, nogami do góry.']],
- MID:[['pass','Podanie bez patrzenia','a','Patrzysz w lewo, piłka leci w prawo.'],['curl','Rzut wolny','g','Nad murem i prosto w okienko.'],['rocket','Bomba z dystansu','g','Trzydzieści metrów to dla Ciebie blisko.']],
- DEF:[['slide','Wślizg','d','Najpierw piłka, potem długo nic.'],['air','Wygrana główka','d','W powietrzu rządzisz Ty.'],['long','Podanie przez całe boisko','a','Jedno kopnięcie i napastnik jest sam.']],
- GK:[['line','Parada na linii','s','Wszyscy już widzieli gola.'],['fly','Lot pod poprzeczkę','s','Zdejmujesz piłkę z samego okienka.'],['sweep','Wyjście przed pole karne','s','Bramkarz, który gra jak obrońca.']]
+ ATT:[['curl','Rzut wolny','g','Nad murem i prosto w okienko.'],['chip','Podcinka','g','Bramkarz leży, a piłka powoli leci nad nim.'],['bike','Przewrotka','g','Tyłem do bramki, nogami do góry.'],
+  ['half','Strzał z połowy','g','Bramkarz wyszedł za daleko? Pięćdziesiąt metrów to nie problem.'],['scorp','Skorpion','g','Piętą zza głowy. Nikt nie wie, jak Ty to robisz.'],['rabona','Rabona','g','Noga za nogą i piłka w siatce.'],['solo','Rajd','g','Mijasz wszystkich po kolei i strzelasz.'],['trivela','Zewniak','g','Zewnętrzną częścią buta. Piłka skręca w złą stronę.']],
+ MID:[['pass','Podanie bez patrzenia','a','Patrzysz w lewo, piłka leci w prawo.'],['curl','Rzut wolny','g','Nad murem i prosto w okienko.'],['rocket','Bomba z dystansu','g','Trzydzieści metrów to dla Ciebie blisko.'],
+  ['half','Strzał z połowy','g','Bramkarz wyszedł za daleko? Pięćdziesiąt metrów to nie problem.'],['trivela','Zewniak','g','Zewnętrzną częścią buta. Piłka skręca w złą stronę.'],['roulette','Ruletka','g','Obrót z piłką, obrońca zostaje z niczym.'],['lob','Podanie za plecy obrony','a','Piłka spada prosto na nogę kolegi.'],['backheel','Podanie piętą','a','Nikt się tego nie spodziewa. Kolega też nie.']],
+ DEF:[['slide','Wślizg','d','Najpierw piłka, potem długo nic.'],['air','Wygrana główka','d','W powietrzu rządzisz Ty.'],['long','Podanie przez całe boisko','a','Jedno kopnięcie i napastnik jest sam.'],
+  ['block','Blok ciałem','d','Rzucasz się pod każdy strzał.'],['last','Wybicie z linii','d','Bramkarz już pokonany, a Ty jeszcze nie.'],['step','Przechwyt','d','Czytasz podanie, zanim rywal je zagra.'],['shoulder','Bark w bark','d','Rywal odbija się od Ciebie jak od ściany.'],['cross','Dośrodkowanie na nos','a','Napastnik musi tylko dostawić głowę.']],
+ GK:[['line','Parada na linii','s','Wszyscy już widzieli gola.'],['fly','Lot pod poprzeczkę','s','Zdejmujesz piłkę z samego okienka.'],['sweep','Wyjście przed pole karne','s','Bramkarz, który gra jak obrońca.'],
+  ['foot','Obrona nogą','s','Rzucasz się w lewo, a i tak bronisz prawą nogą.'],['scorpSave','Skorpion','s','Wybijasz piłkę piętami, lecąc na brzuch.'],['double','Podwójna parada','s','Pierwszy strzał obroniony. Dobitka też.'],['claw','Jedna ręka','s','Wyciągasz piłkę z okienka samymi palcami.'],['wall','Ściana','s','Sam na sam? Napastnik nie widzi bramki.']]
 };
 const SIG_NEED=[4,12,24,40,60],SIG_LEVELS=['Pierwsze próby','Wychodzi na treningu','Wychodzi w meczu','Rywale już o tym wiedzą','Rywale się tego boją','Nosi Twoje nazwisko'];
 const SIG_SHARE={ATTg:.1,MIDg:.3,MIDa:.17,DEFd:.13,DEFa:.45,GKs:.05};
 const sigMove=G=>G.sig?(SIG_MOVES[G.sig.pos||G.p.pos]||[]).find(m=>m[0]===G.sig.k)||null:null;
 const sigOpen=G=>G.phase==='hub'&&!G.sig&&G.hist.length>=2;
+// Three of the eight moves are on offer; whoever waits a year gets another draw.
+const sigDeal=G=>{const r=seeded(['losowanie',G.wcode,G.p.name,G.p.pos,G.year].join('|'));return SIG_MOVES[G.p.pos].map(m=>[r(),m]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);};
 function pickSig(G,k){
  if(!sigOpen(G)||!SIG_MOVES[G.p.pos].some(m=>m[0]===k))return false;
  G.sig={k,y:G.year,n:0,lvl:0,pos:G.p.pos};return true;
@@ -3200,7 +3206,7 @@ function settleSig(G,S,sum){
  const s=G.sig,move=sigMove(G);if(!move)return;
  const add=S.m.reduce((n,m)=>n+(m.sig||0),0);s.n+=add;sum.sig={add,n:s.n,lvl:s.lvl};
  if(s.lvl>=5||s.n<SIG_NEED[s.lvl])return;
- s.lvl++;Object.assign(sum.sig,{lvl:s.lvl,up:true,pts:2});G.pend.pts+=2;sum.pts.tot+=2;sum.pts.lines.push(['Firmowe zagranie: poziom '+s.lvl,2]);fanChange(G.p,Math.max(300,(G.p.fans||0)*(s.lvl===5?.1:.02)));
+ s.lvl++;Object.assign(sum.sig,{lvl:s.lvl,up:true,pts:2});G.pend.pts+=2;sum.pts.tot+=2;sum.pts.lines.push(['Popisowe zagranie: poziom '+s.lvl,2]);fanChange(G.p,Math.max(300,(G.p.fans||0)*(s.lvl===5?.1:.02)));
  if(s.lvl===5){s.named=S.year;G.cab.push({y:S.year,t:'Zagranie Twojego nazwiska · '+move[1],i:'✨'});}
 }
 // ===== KLĄTWA FINAŁÓW =====

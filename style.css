@@ -776,7 +776,6 @@ canvas.galaStage{display:block;width:100%;height:min(56vh,540px);margin:8px 0 0;
 .recordLine{font-size:14px;margin:9px 0 0;color:#c9d7e2}.recordLine.beaten{color:#ffd97f}
 .pathPick{margin:14px 0}.pathPick button{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:12px;border:1px solid #7a6130;border-radius:14px;background:#231f1c;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .pathPick button:hover{background:#33291d}.pathPick i{font-size:26px;font-style:normal}.pathPick b{display:block;color:#ffd97f}.pathPick small{color:#d6cfc2;font-size:13px;line-height:1.35}
-.pathLine{font-size:14px;color:#d6cfc2}.pathLine b{color:#ffd97f}
 .formResult h3{font-size:20px;letter-spacing:0;text-transform:none;color:var(--tx);margin:0}
 .formResult .formTop p{margin:3px 0;color:var(--mu)}
 .formResult.up{border-color:#d9a63e;background:linear-gradient(120deg,#3b2c12,#101d2b 75%)}.formResult.up .formTop p{color:#ffd97f;font-weight:700}
@@ -2154,3 +2153,29 @@ body:has(#app .careerUI){padding-bottom:0}
 .shotCaption.hit{font-size:23px}
 .shotCaption.good{color:#a7ff91}.shotCaption.bad{color:#ff9e95}
 .shotFrame button{font:650 14px system-ui;background:#1a3344;color:#d2e8f6;min-height:44px;padding:8px 24px;border:0;border-radius:12px;cursor:pointer}
+/* Career choices: windows with a preview and the chips under the profile */
+.hubPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.hubPick{display:flex;align-items:center;gap:9px;min-width:0;min-height:52px;padding:7px 10px;border:1px solid #6f6338;border-radius:12px;background:#0b1c26b8;color:var(--tx);font:inherit;text-align:left}
+button.hubPick{cursor:pointer}
+.hubPick i{font-size:21px;font-style:normal}.hubPick span{flex:1;min-width:0}.hubPick b{display:block;font-size:14px;line-height:1.2;color:#ffd97f}.hubPick small{display:block;margin-top:2px;font-size:12px;line-height:1.25;color:#cbd9e2}
+.hubPick .sigBar{margin-top:5px}.hubPick .sigBar i{height:5px}
+.hubPick.open{border-color:#ffd97f;background:#4a3a12;animation:pickGlow 1.8s ease-in-out infinite}
+@keyframes pickGlow{50%{box-shadow:0 0 0 4px #ffd97f33}}
+.choiceBox.bx{max-width:420px;padding:16px 14px}
+.choiceBox h2{margin:0 0 10px;font-size:22px}.choiceBox p{margin:10px 0}.choiceBox .pathPick{margin:12px 0}
+.sigStage{overflow:hidden;border:1px solid #3a5663;border-radius:16px;background:#07121c}
+.sigStage canvas{display:block;width:100%;aspect-ratio:9/7}
+.sigStage p{display:grid;gap:3px;min-height:64px;margin:0;padding:9px 12px;align-content:center}.sigStage b{color:#ffd97f;font-size:18px}.sigStage span{font-size:14px;line-height:1.3;color:#d5e1e8}
+.sigGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.sigGrid button{min-height:54px;padding:5px 6px;overflow-wrap:anywhere;border:1px solid #34505e;border-radius:11px;background:#0c1d29;color:#e8f1f6;font:600 14px/1.15 inherit;font-family:inherit;cursor:pointer}
+.sigGrid button[aria-pressed=true]{border-color:#ffd97f;background:#4a3a12;color:#ffe7ab}
+.sigPick .mut{font-size:13px;line-height:1.35}
+.sigChoose{display:grid;grid-template-columns:1fr auto;gap:8px}.sigChoose .btn{margin:0;width:auto}
+/* Chances in a live match */
+.lv.matchView .event.chance{display:flex;align-items:baseline;gap:9px;min-height:0;margin:0;padding:5px 2px 5px 9px;border-left:2px solid var(--goal);text-align:left}
+.lv.matchView .event.chance:before{content:none}
+.lv.matchView .event.chance.right{flex-direction:row-reverse;text-align:right;padding:5px 9px 5px 2px;border-left:0;border-right:2px solid var(--goal)}
+.lv.matchView .event.chance span{font-size:13px;line-height:1.3;color:#b9cbd6}
+.lv.matchView .event.chance small{flex:none;font-size:12px;font-weight:700;color:var(--goal)}
+@media(prefers-reduced-motion:reduce){.hubPick.open{animation:none}}
+@media(min-width:850px){.hubView .profile{flex-wrap:wrap}.hubPicks{flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px;padding-right:30px}.hubPick b{font-size:16px}.hubPick small{font-size:14px}}
