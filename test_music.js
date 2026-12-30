@@ -1,4 +1,4 @@
-// Background music: every bar is complete, in tune and in time; the player's choice is remembered.
+// Background songs, the film piece in tune and in time; the player's choice is remembered.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const noop=()=>{},app={querySelector:()=>null},storage=new Map();
 const ctx=vm.createContext({assert,console,AbortController,setImmediate,location:{},navigator:{},URLSearchParams,
@@ -11,17 +11,6 @@ const node=()=>({connect(){},disconnect(){},gain:param(),threshold:param(),ratio
 const fake={sampleRate:8000,currentTime:0,createBuffer:(c,n,rate)=>{const d=new Float32Array(n);return {d,rate,getChannelData:()=>d};}};
 for(const k of ['Gain','DynamicsCompressor','Convolver','ChannelMerger','Delay','BufferSource','Oscillator','BiquadFilter'])fake['create'+k]=node;
 const rig=musicRig(fake);
-for(const T of MUSIC_TRACKS){
- assert.equal(T.chords.length,8);
- for(const part of [T.a,T.b]){const bars=part.split('|');assert.equal(bars.length,8);
-  bars.forEach((bar,i)=>{assert.equal(bar.trim().split(' ').length,8,T.name);
-   for(const [slot,len,midi] of melodyBar(bar)){assert.ok(midi>=67&&midi<=86,T.name+' '+midi);
-    // No note may rub against the chord a semitone below it.
-    assert.ok(!T.chords[i].some(c=>((midi-c)%12+12)%12===1),T.name+' bar '+(i+1)+' note '+midi);}});}
- let t=1;for(let bar=0;bar<MUSIC_BARS;bar++){const from=played.length,len=playMusicBar(rig,T,bar,t);assert.ok(played.length-from>=5);
-  assert.ok(played.slice(from).every(([at])=>at>=t&&at<t+len));t+=len;}
- assert.ok(t>90&&t<150);
-}
 // The film piece: any career length, always the same ending, nothing rubbing against the chord.
 const clash=(notes,chord,from,to)=>notes.some(([slot,,midi])=>slot>=from&&slot<to&&chord.some(c=>((midi-c)%12+12)%12===1));
 for(const b of [...FILM_ROAD,...FILM_FINALE]){assert.equal(b.m.trim().split(' ').length,8);const notes=melodyBar(b.m);assert.ok(!clash(notes,b.c,0,b.d?4:8)&&!(b.d&&clash(notes,b.d,4,8)),b.m);}
@@ -62,13 +51,13 @@ for(const index of [1,2]){
 UI.neg=null;UI.offerFocus=null;
 G.offers=[{...offer(fav[0]),stay:true}];assert.ok(!offScr().includes('favOffer'));
 `,ctx);
-// The recordings are loaded on demand, use the same gain as live music, and can be skipped.
+// The songs are loaded on demand, can be skipped, and a lost connection never causes a flood of requests.
 ctx.verifyAsset=file=>assert.ok(fs.readFileSync(__dirname+'/'+file).equals(fs.readFileSync(__dirname+'/public/'+file)));
 vm.runInContext(`
 (async()=>{
  writePref('-muzyka',1);
- const files=MUSIC_PLAYLIST.filter(t=>t.file);
- assert.equal(files.length,13);const songs=MUSIC_PLAYLIST.filter(t=>t.by);assert.ok(songs.length===7&&songs.every(t=>t.page.startsWith('https://')&&t.src&&t.artist&&t.cc&&settingsHtml().includes(t.page)&&settingsHtml().includes(t.by)));assert.ok(MUSIC_PLAYLIST[firstTrack()].by);assert.equal(new Set(files.map(t=>t.file)).size,files.length);
+ const files=MUSIC_PLAYLIST;assert.equal(files.length,7);assert.equal(new Set(files.map(t=>t.file)).size,7);assert.ok(files[firstTrack()]);
+ assert.ok(files.every(t=>t.page.startsWith('https://')&&t.src&&t.artist&&t.cc&&settingsHtml().includes(t.page)&&settingsHtml().includes(t.by)));
  for(const t of files){verifyAsset(t.file);assert.ok(settingsHtml().includes(t.name));}
  const select={},requests=[],flush=()=>new Promise(resolve=>setImmediate(resolve));
  document.querySelector=q=>q==='.settings [data-track]'?select:null;
@@ -77,28 +66,20 @@ vm.runInContext(`
  Object.assign(fake,{state:'running',decodeAudioData:async data=>data});
  Object.assign(MUSIC,{ctx:fake,rig,out:rig.out});
  nextTrack(0);musicTick();assert.equal(requests.length,1);assert.equal(requests[0].file,files[0].file);
- nextTrack(10);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
- assert.equal(select.value,'10');assert.ok(!MUSIC.rig.source);
+ nextTrack(5);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
+ assert.equal(select.value,'5');assert.ok(!MUSIC.rig.source);
  MUSIC.film={};requests[1].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
- MUSIC.film=null;musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.track,10);
- assert.equal(MUSIC.rig.source.buffer.duration,56);
- fake.currentTime=56;musicTick();assert.equal(MUSIC.track,11);assert.ok(MUSIC.bar>0);
- nextTrack();assert.equal(requests[2].file,files[9].file);
- requests[2].resolve({ok:false,status:404});await flush();
- assert.equal(requests[3].file,files[10].file);
- requests[3].resolve({ok:false,status:404});await flush();
- assert.equal(requests[4].file,files[11].file);
- requests[4].resolve({ok:false,status:404});await flush();
- assert.equal(requests[5].file,files[12].file);
- requests[5].resolve({ok:false,status:404});await flush();
- assert.equal(requests[6].file,files[0].file);
- requests[6].resolve({ok:false,status:404});await flush();
- assert.equal(select.value,'1');assert.ok(MUSIC.bar>0);
- MUSIC.bar=MUSIC_BARS;fake.currentTime=MUSIC.at-1;musicTick();assert.equal(requests.length,8);
- fake.state='suspended';requests[7].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
+ MUSIC.film=null;musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.rig.source.buffer.duration,56);
+ // The next song follows without a gap, and the last one leads back to the first.
+ for(const [n,track] of [[2,6],[3,0]]){const end=MUSIC.at;fake.currentTime=end-1.5;musicTick();assert.equal(MUSIC.track,track);
+  assert.equal(requests[n].file,files[track].file);requests[n].resolve(ok);await flush();assert.equal(played.at(-1)[0],end);assert.equal(MUSIC.at,end+56);}
+ // Offline: one round through all songs, then half a minute of peace.
+ fake.currentTime=MUSIC.at-1;musicTick();
+ for(let i=0;i<7;i++){assert.equal(requests.length,5+i);assert.equal(requests[4+i].file,files[(1+i)%7].file);requests[4+i].resolve({ok:false,status:404});await flush();}
+ musicTick();assert.equal(requests.length,11);
+ fake.currentTime+=31;musicTick();assert.equal(requests.length,12);
+ // A phone that fell asleep while loading plays after waking up.
+ fake.state='suspended';requests[11].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
  fake.state='running';musicTick();assert.equal(MUSIC.rig.source.buffer.duration,56);
- const end=MUSIC.at;fake.currentTime=end-1.5;musicTick();
- assert.equal(requests[8].file,files[2].file);requests[8].resolve(ok);await flush();
- assert.equal(played.at(-1)[0],end);assert.equal(MUSIC.at,end+56);
 })()
 `,ctx).then(()=>console.log('Background music, playlist and settings OK'),error=>{console.error(error);process.exitCode=1;});

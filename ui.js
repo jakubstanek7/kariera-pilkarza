@@ -7632,24 +7632,6 @@ function liveSong(L){
 function toggleSound(song,late=0){const on=!soundOn();setSound(on);if(on)singSong(song);else hushSong();return on;}
 
 // ===== MUZYKA W TLE I USTAWIENIA =====
-// Three quiet instrumentals of our own, played live by the browser: nothing to download.
-// Every bar: bass note and chord (MIDI). Melodies: eight half-beats per bar, "-" holds the note, "." rests.
-const MUSIC_TRACKS=[
- {name:'Wieczorny trening',bpm:80,swing:.17,lead:'bell',
-  chords:[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[36,52,55,59,62],[41,57,60,64,67],[43,53,59,64,69],[45,55,60,64,71],[36,58,62,65,69]],
-  hits:[[0,6,1],[7,2,.55],[10,5,.75]],bass:[[0,6,0],[7,2,0],[10,3,7],[14,2,0]],kick:[0,7,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14],
-  a:'. . E5 G5 A5 - G5 -|E5 - D5 - . . . .|. . D5 E5 G5 - E5 -|D5 - - - G4 - . .|. . E5 G5 C6 - A5 -|G5 - E5 - D5 - . .|. . B4 D5 E5 - G5 -|F5 - D5 - C5 - . .',
-  b:'A5 - - G5 - - E5 -|G5 - - - . . . .|A5 - - E5 - - C5 -|E5 - - - . . D5 E5|A5 - - G5 - - E5 -|D5 - - - . . B4 D5|B4 - - - . E5 G5 -|A5 - G5 - F5 - D5 -'},
- {name:'Autokar na wyjazd',bpm:98,swing:.08,lead:'pluck',
-  chords:[[45,55,60,64,71],[38,54,60,64,71],[43,54,59,62,69],[40,55,59,62,66],[36,55,59,62,64],[47,54,57,62,66],[45,55,60,64,71],[38,55,60,64,69]],
-  hits:[[0,2,1],[3,2,.6],[6,3,.8],[11,2,.6],[14,2,.7]],bass:[[0,3,0],[3,2,0],[6,2,12],[8,3,0],[11,2,7],[14,2,12]],kick:[0,4,8,12],snare:[4,12],hat:[2,6,10,14,15],
-  a:'E5 - G5 - . A5 - G5|E5 - D5 - B4 - . .|D5 - . B4 D5 - E5 -|B4 - - - . . . .|E5 - G5 - . A5 - B5|A5 - F#5 - D5 - . .|B4 - E5 - . G5 - E5|D5 - - - . . . .',
-  b:'B5 - - A5 G5 - E5 -|F#5 - - E5 - - . .|A5 - - B5 F#5 - D5 -|E5 - - - . . . .|G5 - - E5 D5 - B4 -|D5 - - - . . F#5 -|E5 - - G5 - - E5 -|A5 - - - . . . .'},
- {name:'Po ostatnim gwizdku',bpm:74,swing:.18,lead:'bell',roll:.045,
-  chords:[[36,51,58,62,67],[44,55,60,63,70],[39,55,58,62,65],[46,50,55,60,65],[41,56,60,63,67],[43,53,58,62,67],[44,55,60,63,70],[46,56,60,63,65]],
-  hits:[[0,8,1],[10,6,.6]],bass:[[0,8,0],[10,4,0],[14,2,7]],kick:[0,10],snare:[4,12],hat:[2,4,6,10,12,14],
-  a:'. . G5 - F5 - D5 -|C5 - - - . . Eb5 F5|G5 - - Bb5 - - G5 -|F5 - - - . . . .|. . G5 - Bb5 - G5 -|F5 - - D5 - - Bb4 -|C5 - - - . . Eb5 F5|Eb5 - - - F5 - . .',
-  b:'Bb5 - - G5 - - F5 -|G5 - - - . . . .|F5 - - D5 - - Bb4 -|C5 - - - . . D5 F5|C6 - - G5 - - Eb5 -|Bb5 - - - . . . .|G5 - - Eb5 - - C5 -|F5 - - - . . . .'}];
 // Songs by other artists (Creative Commons BY). The licence asks for the author, the source and the changes, so each entry carries them.
 const fmaSong=(name,ft,file,page)=>({name,ft,by:'Tiga Maine',file:`music/${file}.mp3`,page:`https://freemusicarchive.org/music/tiga-maine/single/${page}/`,artist:'https://freemusicarchive.org/music/tiga-maine/',src:'Free Music Archive',cc:'4.0'});
 const SONGS={
@@ -7661,22 +7643,13 @@ const SONGS={
  bowu:fmaSong('Bowukuphi','ft. Mshizil SA x Bobo 7Eleven x Black Pearl & Voltage183','bowukuphi','tiga-maine-bowukuphi-ft-mshizil-sa-x-bobo-7eleven-x-black-pearl-voltage183mp3'),
  snakes:fmaSong('Snakes Remix','ft. Marka, TheeOri & ROBNORI','snakes-remix','tiga-maine-snakes-remix-ft-marka-theeori-robnori')
 };
-// Built-in music stays between the recordings for offline play.
-const MUSIC_PLAYLIST=[
- SONGS.love,MUSIC_TRACKS[0],
- SONGS.make,{name:'Reflektory',file:'music/reflektory.mp3'},{name:'Joga Bonito',file:'music/joga-bonito.mp3'},
- SONGS.dance,MUSIC_TRACKS[1],
- SONGS.low,{name:'Nocny ekspres',file:'music/na-wyjezdzie.mp3'},{name:'Pod trybuną',file:'music/trybuny.mp3'},
- SONGS.snakes,MUSIC_TRACKS[2],
- SONGS.bowu,{name:'Kontratak',file:'music/kontratak.mp3'},
- SONGS.uhamba,{name:'Ostatnie metro',file:'music/ostatnie-metro.mp3'}
-];
-const trackLabel=t=>t.by?t.by+' – '+t.name:t.name;
-// The first thing heard is always one of the songs.
-const firstTrack=()=>{const songs=MUSIC_PLAYLIST.flatMap((t,i)=>t.by?[i]:[]);return songs[Math.floor(Date.now()/1000)%songs.length];};
+const MUSIC_PLAYLIST=[SONGS.love,SONGS.make,SONGS.dance,SONGS.low,SONGS.snakes,SONGS.uhamba,SONGS.bowu];
+const trackLabel=t=>t.by+' – '+t.name;
+// Every visit opens with a different song.
+const firstTrack=()=>Math.floor(Date.now()/1000)%MUSIC_PLAYLIST.length;
 // A short note with the author when a song starts.
 function songNote(track,wait){
- if(!track.by||!document.body)return;
+ if(!document.body)return;
  setTimeout(()=>{
   if(!musicOn()||MUSIC_PLAYLIST[MUSIC.track]!==track||document.hidden)return;
   document.querySelector('.songNote')?.remove();
@@ -7687,9 +7660,8 @@ function songNote(track,wait){
 }
 function songCredits(){
  const link=(url,text)=>`<a href="${url}" target=_blank rel=noopener>${esc(text)}</a>`;
- return `<details class=songCredits><summary>Autorzy piosenek</summary><ul>${MUSIC_PLAYLIST.filter(t=>t.by).map(t=>`<li>${link(t.page,t.name+(t.ft?` (${t.ft})`:''))} · ${link(t.artist,t.by)} · ${t.src} · ${link(`https://creativecommons.org/licenses/by/${t.cc}/deed.pl`,'CC BY '+t.cc)}</li>`).join('')}</ul><p>Zmieniliśmy głośność i rozmiar plików, a Uhamba Nami, Bowukuphi i Snakes Remix skróciliśmy.</p></details>`;
+ return `<details class=songCredits><summary>Autorzy piosenek</summary><ul>${MUSIC_PLAYLIST.map(t=>`<li>${link(t.page,t.name+(t.ft?` (${t.ft})`:''))} · ${link(t.artist,t.by)} · ${t.src} · ${link(`https://creativecommons.org/licenses/by/${t.cc}/deed.pl`,'CC BY '+t.cc)}</li>`).join('')}</ul><p>Zmieniliśmy głośność i rozmiar plików, a Uhamba Nami, Bowukuphi i Snakes Remix skróciliśmy.</p></details>`;
 }
-const MUSIC_BARS=40; // 4 intro, melody, groove, second melody, melody again, 4 outro
 const noteHz=m=>440*2**((m-69)/12);
 const noteMidi=s=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[s[0]]+(s[1]==='#'?1:s[1]==='b'?-1:0)+12*(+s.at(-1)+1));
 // One bar of melody as [half-beat, length, midi].
@@ -7697,7 +7669,7 @@ function melodyBar(text){
  const slots=text.trim().split(' '),out=[];
  slots.forEach((s,i)=>{if(s==='-'){if(out.length)out.at(-1)[1]++;}else if(s!=='.')out.push([i,1,noteMidi(s)]);});return out;
 }
-const MUSIC={ctx:null,at:0,bar:0,track:0,timer:null};
+const MUSIC={ctx:null,at:0,misses:0,rest:0,track:0,timer:null};
 const readPref=(key,other)=>{try{return localStorage.getItem(KEY+key)??other;}catch(e){return other;}};
 const writePref=(key,v)=>{try{localStorage.setItem(KEY+key,String(v));}catch(e){}};
 const musicOn=()=>readPref('-muzyka','1')==='1';
@@ -7707,99 +7679,53 @@ const musicLevel=()=>musicOn()&&!SOUND.out&&!MUSIC.film?(musicVolume()/100)**1.6
 function musicFade(time=.25){const {ctx,out}=MUSIC;if(ctx)out.gain.setTargetAtTime(musicLevel(),ctx.currentTime,time);}
 // Every note is worked out once and kept, so playing it costs a phone next to nothing.
 const MUSIC_VOICES={
- keys:{len:2.4,ratio:1,edge:1.1,fade:.18,ring:1.3},bell:{len:2.2,ratio:3,edge:.24,fade:.3,ring:.9},pluck:{len:2.2,ratio:2,edge:.8,fade:.14,ring:.8,vibrato:.005},soft:{len:2.2,ratio:1,edge:.5,fade:.2,ring:.9}};
+ keys:{len:2.4,ratio:1,edge:1.1,fade:.18,ring:1.3},bell:{len:2.2,ratio:3,edge:.24,fade:.3,ring:.9},soft:{len:2.2,ratio:1,edge:.5,fade:.2,ring:.9}};
 const SAMPLES=new Map();
 function musicSample(ctx,kind,midi=0){
  const id=kind+midi;if(SAMPLES.has(id))return SAMPLES.get(id);
- const v=MUSIC_VOICES[kind],rate=kind==='snare'||kind==='hat'||kind==='open'?44100:22050,len=v?.len||{bass:2.4,kick:.36,snare:.2,hat:.06,open:.16}[kind],buffer=ctx.createBuffer(1,rate*len|0,rate),d=buffer.getChannelData(0),w=Math.PI*2*noteHz(midi),rnd=seeded(id);
- let phase=0,a=0,b=0,c=0;
+ const v=MUSIC_VOICES[kind],rate=22050,len=v?.len||2.4,buffer=ctx.createBuffer(1,rate*len|0,rate),d=buffer.getChannelData(0),w=Math.PI*2*noteHz(midi);
  for(let i=0;i<d.length;i++){
   const t=i/rate,end=Math.min(1,(len-t)/.03);let y;
-  if(v){const bend=v.vibrato&&t>.3?w*v.vibrato/32.7*Math.min(1,(t-.3)*2)*Math.sin(32.7*t):0;
-   y=Math.min(1,t/.007)*(.32*Math.exp(-t/v.ring)+.68*Math.exp(-t/.4))*Math.sin(w*t+bend+v.edge*(.12+.88*Math.exp(-t/v.fade))*Math.sin(w*v.ratio*t));}
-  else if(kind==='bass')y=Math.min(1,t/.012)*(.4+.6*Math.exp(-t/.4))*(Math.sin(w*t)+.24*Math.sin(2*w*t)+.13*Math.sin(3*w*t));
-  else if(kind==='kick'){phase+=Math.PI*2*(46+78*Math.exp(-t/.035))/rate;y=Math.min(1,t/.002)*Math.exp(-t/.085)*Math.sin(phase);}
-  else{const n=rnd()*2-1;
-   if(kind==='snare'){a+=(n-a)*.42;b+=(a-b)*.1;y=Math.min(1,t/.0015)*((a-b)*Math.exp(-t/.045)*1.2+.5*Math.sin(1190*t)*Math.exp(-t/.03));}
-   else{a+=(n-a)*.62;b=n-a;c+=(b-c)*.7;y=Math.min(1,t/.001)*c*Math.exp(-t/(kind==='open'?.032:.011));}}
+  if(v)y=Math.min(1,t/.007)*(.32*Math.exp(-t/v.ring)+.68*Math.exp(-t/.4))*Math.sin(w*t+v.edge*(.12+.88*Math.exp(-t/v.fade))*Math.sin(w*v.ratio*t));
+  else y=Math.min(1,t/.012)*(.4+.6*Math.exp(-t/.4))*(Math.sin(w*t)+.24*Math.sin(2*w*t)+.13*Math.sin(3*w*t));
   d[i]=y*end;
  }
  SAMPLES.set(id,buffer);return buffer;
 }
-function musicRig(ctx){
- const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return g;};
- const out=gain(0,ctx.destination),glue=ctx.createDynamicsCompressor();glue.threshold.value=-20;glue.ratio.value=3;glue.attack.value=.02;glue.release.value=.25;glue.connect(out);
- const rate=ctx.sampleRate,rnd=seeded('muzyka'),tail=ctx.createBuffer(1,rate|0,rate),d=tail.getChannelData(0);
- let low=0;for(let i=0;i<d.length;i++){low+=(rnd()*2-1-low)*.35;d[i]=low*(1-i/d.length)**2.6;}
- // One small room; its echo reaches the right ear a moment later, which makes it wide.
- const room=ctx.createConvolver(),wide=ctx.createChannelMerger(2),late=ctx.createDelay(.05);room.buffer=tail;late.delayTime.value=.013;room.connect(wide,0,0);room.connect(late);late.connect(wide,0,1);wide.connect(gain(.6,glue));
- // Keys and bass dip a little under every kick.
- const pump=gain(1,glue),keys=gain(1,pump),lead=gain(1,glue),bass=gain(1,pump),drums=gain(1,glue);
- keys.connect(gain(.3,room));lead.connect(gain(.5,room));
- return {ctx,out,pump,keys,lead,bass,drums};
-}
-function playMusicBar(rig,track,bar,t0){
- const {ctx}=rig,step=60/track.bpm/4,at=s=>t0+(s+(s%2?track.swing*2:s%4===2?track.swing:0))*step,rnd=seeded('takt'+track.name+bar);
- const note=(kind,midi,t,len,peak,to,release=.13,pace=1)=>{
-  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=musicSample(ctx,kind,midi);s.playbackRate.value=pace;g.gain.value=peak;if(len)g.gain.setTargetAtTime(0,t+len,release);
-  s.connect(g);g.connect(to);s.start(t);if(len)s.stop(t+len+release*6);
- };
- const place=bar-4,quiet=place<0||place>=32,[root,...chord]=track.chords[(place+8)%8];
- (quiet?track.hits.slice(0,1):track.hits).forEach(([s,len,v])=>chord.forEach((m,i)=>
-  note('keys',m,at(s)+(quiet?.03:track.roll||.006)*i+rnd()*.006,(quiet?14:len)*step,.105*v*(.88+rnd()*.24)*(i===0?.85:1),rig.keys)));
- (quiet?track.bass.slice(0,1):track.bass).forEach(([s,len,up])=>note('bass',root+up>54?root+up-12:root+up,at(s),(quiet?12:len)*step*.92,s?.135:.17,rig.bass,.05));
- if(!quiet){
-  track.kick.forEach(s=>{const t=at(s);note('kick',0,t,0,s?.3:.36,rig.drums);rig.pump.gain.setTargetAtTime(.72,t,.012);rig.pump.gain.setTargetAtTime(1,t+.07,.09);});
-  (place%8===7?[...track.snare,15]:track.snare).forEach(s=>note('snare',0,at(s),0,s===15?.12:.27,rig.drums));
-  track.hat.forEach(s=>note(s%4===2&&track.kick.length>3?'open':'hat',0,at(s),0,(s%4===2?.13:.08)*(.75+rnd()*.5),rig.drums,.1,.94+rnd()*.12));
- }
- const part=place>=0&&place<8||place>=24&&place<32?track.a:place>=16&&place<24?track.b:null;
- if(part)melodyBar(part.split('|')[place%8]).forEach(([slot,len,midi])=>{
-  const t=at(slot*2)+.004+rnd()*.012,long=len*2*step*.95,v=.17*(.85+rnd()*.25);
-  note(track.lead,midi,t,long,v,rig.lead,.16);if(place>=24&&track.lead==='bell')note('soft',midi-12,t+.01,long,v*.35,rig.lead,.16);
- });
- return (bar===MUSIC_BARS-1?18:16)*step;
-}
+function musicRig(ctx){const out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);return {ctx,out};}
 function selectMusic(index){
- MUSIC.track=index;MUSIC.bar=0;
+ MUSIC.track=index;
  const select=document.querySelector('.settings [data-track]');
  if(select)select.value=String(index);
 }
 function advanceMusic(){selectMusic((MUSIC.track+1)%MUSIC_PLAYLIST.length);}
 async function loadMusicFile(rig,file){
- const request=rig.request=new AbortController(),timeout=setTimeout(()=>request.abort(),12000);
+ const request=rig.request=new AbortController(),timeout=setTimeout(()=>request.abort(),45000);
  try{
   const res=await fetch(file,{signal:request.signal,cache:'force-cache'});
   if(!res.ok)throw new Error('HTTP '+res.status);
   const buffer=await rig.ctx.decodeAudioData(await res.arrayBuffer());
   if(rig!==MUSIC.rig)return;
-  rig.buffer=buffer;
+  rig.buffer=buffer;MUSIC.misses=0;
  }catch{
-  // Skip uncached recordings offline until a playable track is found.
+  // Offline: look for a song the browser has kept; after a full round wait half a minute.
   if(rig!==MUSIC.rig)return;
   advanceMusic();
+  if(++MUSIC.misses>=MUSIC_PLAYLIST.length){MUSIC.misses=0;MUSIC.rest=rig.ctx.currentTime+30;}
  }finally{clearTimeout(timeout);rig.request=null;}
  musicTick();
 }
 function musicTick(){
- const {ctx,rig}=MUSIC;if(!ctx||ctx.state!=='running'||MUSIC.film||!musicOn()||rig.request)return;
+ const {ctx,rig}=MUSIC;if(!ctx||ctx.state!=='running'||MUSIC.film||!musicOn()||rig.request||ctx.currentTime<MUSIC.rest)return;
  if(MUSIC.at<ctx.currentTime)MUSIC.at=ctx.currentTime+.1;
- // Start fetching the next recording during the last two seconds of the old track.
+ // Start fetching the next song during the last two seconds of the old one.
  if(MUSIC.at>=ctx.currentTime+2)return;
- if(rig.source||MUSIC.bar===MUSIC_BARS){
-  rig.source=null;advanceMusic();
- }
+ if(rig.source){rig.source=null;advanceMusic();}
  const track=MUSIC_PLAYLIST[MUSIC.track];
- if(track.file){
-  if(!rig.buffer){loadMusicFile(rig,track.file);return;}
-  const source=rig.source=ctx.createBufferSource();
-  source.buffer=rig.buffer;rig.buffer=null;source.connect(rig.out);
-  source.start(MUSIC.at);songNote(track,MUSIC.at-ctx.currentTime);MUSIC.at+=source.buffer.duration;
-  return;
- }
- while(MUSIC.at<ctx.currentTime+2&&MUSIC.bar<MUSIC_BARS){
-  MUSIC.at+=playMusicBar(rig,track,MUSIC.bar++,MUSIC.at);
- }
+ if(!rig.buffer){loadMusicFile(rig,track.file);return;}
+ const source=rig.source=ctx.createBufferSource();
+ source.buffer=rig.buffer;rig.buffer=null;source.connect(rig.out);
+ source.start(MUSIC.at);songNote(track,MUSIC.at-ctx.currentTime);MUSIC.at+=source.buffer.duration;
 }
 // Browsers allow sound only after a tap, so the first tap in the game starts it.
 function startMusic(){
@@ -7818,17 +7744,17 @@ function startMusic(){
 function stopMusic(){musicFade(.12);clearTimeout(MUSIC.sleep);MUSIC.sleep=setTimeout(()=>{if(!musicOn())MUSIC.ctx?.suspend();},700);}
 function nextTrack(index=(MUSIC.track+1)%MUSIC_PLAYLIST.length){
  if(!MUSIC.ctx)return startMusic();
- // The old instruments fade away with their own output; the new piece gets fresh ones.
+ // The old song fades away with its own output; the new one gets a fresh one.
  const {ctx,out,rig}=MUSIC;rig.request?.abort();rig.source?.stop(ctx.currentTime+.7);
  out.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>out.disconnect(),700);
- MUSIC.rig=musicRig(ctx);MUSIC.out=MUSIC.rig.out;selectMusic(index);MUSIC.at=ctx.currentTime+.25;musicTick();musicFade(.2);
+ MUSIC.rig=musicRig(ctx);MUSIC.out=MUSIC.rig.out;selectMusic(index);MUSIC.misses=MUSIC.rest=0;MUSIC.at=ctx.currentTime+.25;musicTick();musicFade(.2);
 }
 for(const kind of ['click','keydown'])document.addEventListener(kind,()=>{if(musicOn()&&MUSIC.ctx?.state!=='running')startMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)MUSIC.ctx?.suspend();else if(MUSIC.ctx)startMusic();});
 
 // ===== MUZYKA FILMU KARIERY =====
 // Our own piece with a real ending. One chapter of the film lasts one bar, so its length follows the career.
-// c: bass and chord (MIDI), d: the chord of the second half, m: melody like in MUSIC_TRACKS.
+// c: bass and chord (MIDI), d: the chord of the second half, m: melody, eight half-beats per bar, "-" holds the note, "." rests.
 const FILM_BAR=240/88;
 const FILM_ROAD=[
  {c:[38,57,62,66,69],m:'A4 - D5 - E5 - F#5 -'},{c:[37,57,61,64,69],m:'E5 - - - C#5 - A4 -'},{c:[35,54,59,62,66],m:'B4 - D5 - F#5 - A5 -'},{c:[42,54,57,61,66],m:'A5 - F#5 - - - C#5 -'},
@@ -7927,8 +7853,7 @@ function startFilmMusic(score,bells,from=0){
   };
   film.stop=()=>{
    if(MUSIC.film!==film)return;MUSIC.film=null;rig.out.gain.setTargetAtTime(0,ctx.currentTime,.18);setTimeout(()=>rig.out.disconnect(),1500);
-   // The quiet evening tune welcomes the player back in the summary.
-   if(musicOn())nextTrack(MUSIC_PLAYLIST.indexOf(MUSIC_TRACKS[2]));
+   if(musicOn())nextTrack();
   };
   film.tick();return film;
  }catch(e){console.error(e);MUSIC.film=null;musicFade();return null;}
@@ -7940,7 +7865,7 @@ const switchRow=(id,title,note,on)=>`<button class=setRow role=switch aria-check
 function settingsHtml(){
  const on=musicOn(),v=musicVolume();
  return `<div class="bx setBox" role=dialog aria-modal=true aria-label="Ustawienia"><h2>Ustawienia</h2>
- ${switchRow('music','Muzyka w tle',MUSIC_PLAYLIST.length+' utworów na zmianę',on)}
+ ${switchRow('music','Muzyka w tle',MUSIC_PLAYLIST.length+' piosenek na zmianę',on)}
  <label class="setVol ${on?'':'off'}"><span>Głośność muzyki <b>${v}%</b></span><input type=range min=5 max=100 step=5 value=${v} ${on?'':'disabled'}></label>
  ${on?`<div class=setTracks><select data-track aria-label="Wybierz utwór">${MUSIC_PLAYLIST.map((t,i)=>`<option value="${i}" ${MUSIC.track===i?'selected':''}>${esc(trackLabel(t))}</option>`).join('')}</select>
  <button class="btn s" data-set=next aria-label="Następny utwór" title="Następny utwór"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 4v16l12-8zM17 4h3v16h-3z"/></svg></button></div>`:''}
