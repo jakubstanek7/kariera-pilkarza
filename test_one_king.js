@@ -14,14 +14,14 @@ const play=(name,uid,pos,goals,o={})=>{
  G=newCareer(name,pos,{},{region:'wlkp_n',code:'TEST'});G.wcode='TEST';MP.uid=uid;MP.wl=[];MP.finished=[];UI.celeb=[];G.cid=G.clubs.find(c=>c.name===(o.club||'Arsenal')).id;for(const k in G.p.sk)G.p.sk[k]=88;G.p.ovr=ovrNow(G.p);G.S=runSeason(G);
  for(const m of G.S.m)if(m.comp==='L'&&!m.min){m.min=90;}
  const own=G.S.m.filter(m=>m.comp==='L'&&m.min>0);own.forEach((m,i)=>{m.a=i?0:goals;m.cs=i<goals-12;m.r=7+goals/38;});G.S.st.lgG=goals;if(own.length>=26)return G;}throw Error('no full season');};
-const peerOf=g=>({uid:g===a?'a':'b',name:g.p.name,club:g.clubs[g.S.club].name,races:JSON.parse(JSON.stringify(g.races))});
+const peerOf=g=>({uid:g===a?'a':'b',name:g.p.name,club:g.clubs[g.S.club].name,races:JSON.parse(JSON.stringify(g.races)),assists:{...g.assists}});
 let a,b;
 const has=(g,t)=>g.cab.some(c=>c.t.startsWith(t));
 for(const pos of ['ATT','MID','DEF','GK'])for(const [x,y,winner] of [[37,35,'a'],[34,36,'b'],[36,36,null]]){
  a=play('Adam Pierwszy','a',pos,x);const sa=finishFlow(a,true);b=play('Bartek Drugi','b',pos,y);const sb=finishFlow(b,true);
  assert.ok(has(a,crownOf[pos])&&has(b,crownOf[pos]),pos+' the old bug: both have the crown');
  const pa=sa.pts.tot;settleRaces(a,sa,[peerOf(b)],'a');settleRaces(b,sb,[peerOf(a)],'b');
- for(const t of [crownOf[pos],'Król strzelców','Piłkarz sezonu'])assert.ok(!(has(a,t)&&has(b,t)),pos+' '+t+' only once');
+ for(const t of [crownOf[pos],'Król strzelców','Król asyst','Piłkarz sezonu'])assert.ok(!(has(a,t)&&has(b,t)),pos+' '+t+' only once');
  const king=has(a,crownOf[pos])?'a':'b';assert.ok(has(a,crownOf[pos])||has(b,crownOf[pos]));if(winner)assert.equal(king,winner);
  // Both see the same podium with the same name on top.
  assert.equal(sa.race.rows[0].name,sb.race.rows[0].name);assert.equal(sa.race.rows[0].name,king==='a'?'Adam Pierwszy':'Bartek Drugi');assert.equal(sa.race.won,king==='a');assert.equal(sb.race.won,king==='b');
@@ -29,6 +29,11 @@ for(const pos of ['ATT','MID','DEF','GK'])for(const [x,y,winner] of [[37,35,'a']
  assert.ok(!/undefined|NaN/.test(raceCard(sa.race,sa.y)+raceCard(sb.race,sb.y)));
  // Settling again changes nothing.
  const again=JSON.stringify([a.cab,sa.pts,sa.race]);settleRaces(a,sa,[peerOf(b)],'a');assert.equal(JSON.stringify([a.cab,sa.pts,sa.race]),again);}
+{// Assists: a striker and a midfielder, a defender and a goalkeeper. One king of assists, the one with more.
+ for(const [p,q] of [['ATT','MID'],['MID','ATT'],['DEF','MID'],['ATT','GK'],['MID','MID']])for(const [x,y] of [[40,37],[37,40],[38,38]]){
+  a=play('Adam Pierwszy','a',p,x);const sa=finishFlow(a,true);b=play('Bartek Drugi','b',q,y);const sb=finishFlow(b,true);assert.equal(sa.aw.filter(z=>z.t.startsWith('Król asyst')).length,1);assert.ok(has(b,'Król asyst'));
+  settleRaces(a,sa,[peerOf(b)],'a');settleRaces(b,sb,[peerOf(a)],'b');const mine=has(a,'Król asyst');assert.notEqual(mine,has(b,'Król asyst'),p+q);if(x!==y)assert.equal(mine,x>y);
+  for(const [s,pos] of [[sa,p],[sb,q]])if(pos==='MID')assert.equal(s.race.rows[0].name,mine?'Adam Pierwszy':'Bartek Drugi');}}
 {// Another league, another season and broken data never take a crown away.
  a=play('Adam Pierwszy','a','ATT',30);const s=finishFlow(a,true),row=a.races[s.y];
  for(const races of [{[s.y]:['liga',...row.slice(1,2),60,60,30,99]},{[s.y-1]:[row[0],'ATT',60,60,30,99]},{[s.y]:['constructor','ATT',60,60,30,99]},{[s.y]:[row[0],'ATT','60',60,30,99]},{[s.y]:null},null])assert.equal(settleRaces(a,s,[{uid:'b',name:'B',club:'X',races}],'a').length,0);
