@@ -730,33 +730,9 @@ html.noScroll{overflow:hidden}
 .bronze h3 .trophy{display:inline-block;width:30px;height:32px;vertical-align:middle}
 .xiPrize{color:#ffe09a;font-weight:800;margin:10px auto}
 
-/* Gala: koperty, scena i linie jedenastki */
-.galaShow .lgt{font-size:clamp(17px,4.6vw,23px);letter-spacing:0;color:#ffe1a3}
-.lv.intro.galaShow{background:radial-gradient(ellipse at 50% 18%,#5a4120 0,#1b1622 48%,#080a12 92%)}
-.lv.intro.galaShow.royal{background:radial-gradient(ellipse at 50% 18%,#4c3190 0,#1a1238 50%,#080713 92%)}
-.envelope{--paper:#f3e3bd;--shade:#d9bf86;position:relative;width:min(300px,84vw);height:312px;margin:10px auto 4px}
-.royal .envelope{--paper:#d9c9f7;--shade:#a88fdf}
-.envelope:before{content:"";position:absolute;inset:auto 0 0;height:125px;background:var(--shade);border-radius:8px;box-shadow:0 18px 38px #0009}
-.flap,.pocket,.seal{position:absolute;display:block}
-.flap{left:0;right:0;bottom:37px;height:88px;background:var(--paper);clip-path:polygon(0 0,100% 0,50% 100%);z-index:4;transform-origin:50% 0;filter:brightness(.94)}
-.envelope.open .flap{z-index:1;transform:scaleY(-1);filter:brightness(.8)}
-.pocket{inset:auto 0 0;height:125px;border-radius:8px;z-index:3;background:linear-gradient(var(--paper),var(--shade));clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
-.seal{z-index:5;left:50%;bottom:18px;width:46px;height:46px;margin-left:-23px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e25343,#8c1717);color:#ffd9a8;font:900 21px/1 system-ui;box-shadow:0 3px 8px #0007}
-.envelope.open .seal{opacity:0}
-.letter{position:absolute;z-index:2;left:22px;right:22px;bottom:72px;height:232px;padding:12px 12px 0;background:#fffdf6;color:#1d1a14;border-radius:5px;box-shadow:0 6px 20px #0007;display:flex;flex-direction:column;align-items:center;animation:letterUp .75s cubic-bezier(.2,.9,.3,1.1) both}
-.letter img{width:92px;height:92px;border-radius:50%;border:3px solid #d9a63e;object-fit:cover}
-.letter small{margin-top:6px;font-size:14px;color:#7b5c1c;font-weight:700}
-.letter b{font:900 21px/1.1 Georgia,serif;overflow-wrap:anywhere}.letter span{font-size:14px;color:#5c574b}
+/* Gala: liczby sezonu */
 .voteStats{display:block;font-size:14px;line-height:1.35}.voteStats b{display:inline-block;font:800 14px/1.35 system-ui,sans-serif;color:inherit}.voteStats i{display:block;font-style:normal}.voteStats u{display:inline-block;text-decoration:none}.voteStats b:not(:last-of-type):after,.voteStats u:not(:last-child):after{content:"\a0·"}
-.letter .voteStats{margin-top:5px;text-align:center;color:#1d1a14}.letter .voteStats i{color:#7b5c1c}.envelope.tall{height:350px}.tall .letter{bottom:100px;height:242px}.tall .letter{padding-top:8px}.tall .letter img{width:54px;height:54px}.tall .letter small{margin-top:3px}
-.twoFaces .voteStats{margin-top:8px;color:#fff}.twoFaces .voteStats b{display:block;font:800 15px/1.4 system-ui,sans-serif;color:inherit}.twoFaces .voteStats b:after{content:none!important}.twoFaces .voteStats i,.galaWinner .voteStats i,.galaResults .voteStats i{color:#ffda8b}
-.galaWinner .voteStats{margin:0 0 6px;color:#fff}.galaWinner .voteStats b{font-size:17px}.galaResults .voteStats{margin-top:3px;color:#e8eef7}
-.letter.mine{background:#e4ffe9}.letter.fromRoom{background:#e2efff}
-@keyframes letterUp{from{transform:translateY(130px)}to{transform:none}}
-.galaShow .lbtn{display:grid;gap:8px;height:auto}
-canvas.galaStage{display:block;width:100%;height:min(56vh,540px);margin:8px 0 0;border-radius:18px}
-.galaWinner{animation:winnerIn .6s 6.5s ease-out both}
-.galaWinner small{font-size:14px;color:#ffe1a3}.galaWinner h2{font:900 clamp(28px,8vw,40px)/1.05 Georgia,serif;color:#fff;margin:4px 0;overflow-wrap:anywhere}.galaWinner p{margin:0 0 6px;color:#e9dfca}
+.galaResults .voteStats i{color:#ffda8b}.galaResults .voteStats{margin-top:3px;color:#e8eef7}
 @keyframes winnerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .xiField i{position:relative;overflow:visible;width:44px;height:44px}
 .xiField i img{width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -889,17 +865,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .fanLetter.card{background:repeating-linear-gradient(#fbf6e6 0 31px,#cfdbe8 31px 32px);color:#22304f;border-color:#d9cfb4;padding:18px 18px 18px 26px;border-left:3px solid #d98b8b}.fanLetter h3{color:#8a3b34}.fanLetter p,.fanLetter footer{font:18px/32px "Segoe Print","Bradley Hand","Noteworthy","Comic Neue",cursive;margin:0 0 10px}.fanLetter footer{text-align:right}
 .polaroid.team{max-width:none;margin:14px auto}.polaroid.team img{aspect-ratio:16/11}.polaroid.cupPage img{aspect-ratio:4/3}
 
-/* Gala: nominowani, finałowa dwójka i przemowa */
-.prize{position:absolute;z-index:2;left:0;right:0;bottom:132px;display:grid;place-items:center}.prize .trophy{width:150px;height:160px;filter:drop-shadow(0 0 26px #ffc14ccc)}
-.galaShow .lintro{max-width:520px}
-.nominees{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:12px 0 4px;padding:0}
-.nominees li{min-width:0}.nominees img{width:min(58px,100%);aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #ffd15c;box-shadow:0 0 16px #ffc14c66}
-.nominees b{display:block;font-size:12px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}.nominees small{font-size:12px;color:#ffe1a3}
-.nominees .out img{filter:grayscale(1) brightness(.6);border-color:#6b6353;box-shadow:none}.nominees .out b,.nominees .out small{color:#b3aa98}.nominees .mine img{border-color:#6ff0ab}.nominees .mine b{color:#8ff0bf}
-.finalTwo h2{font:900 clamp(26px,7.4vw,36px)/1.1 Georgia,serif;color:#fff;margin:20px 0}.finalTwo .lead{font-size:18px;margin:8px 0 14px}
-.twoFaces{display:grid;grid-template-columns:1fr 1fr;gap:14px}.twoFaces div{min-width:0;padding:8px 8px 14px;border-radius:16px;background:#1d1510;border:2px solid #ffd15c;animation:twoBeat 1.5s ease-in-out infinite}.twoFaces div+div{animation-delay:.75s}
-.twoFaces img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:10px}.twoFaces b{display:block;font:900 20px/1.15 Georgia,serif;color:#fff;overflow-wrap:anywhere}.twoFaces small{color:#ffe1a3;font-size:14px}.twoFaces .mine small{color:#8ff0bf}
-@keyframes twoBeat{0%,100%{transform:none;box-shadow:none;filter:brightness(.72)}50%{transform:scale(1.03);box-shadow:0 0 34px #ffc14c88;filter:none}}
+/* Gala: przemowa */
 .speech{animation:winnerIn .6s 7.2s ease-out both;margin:4px 0 12px}.speech p{margin:0 0 8px;color:#e9dfca}.speech div{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .speech button{min-height:46px;padding:4px;border:1px solid #b48a3c;border-radius:12px;background:#2c2012;color:#ffe8b8;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.speech button:hover{background:#46331a}
 .speech blockquote{margin:0;font:italic 19px/1.35 Georgia,serif;color:#fff}
@@ -917,7 +883,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .tribute .gift{animation:giftIn .55s calc(.15s + var(--n)*.4s) cubic-bezier(.2,1.3,.4,1) both}
 .farewell h4{margin:18px 0 10px;font-size:18px}
 @keyframes giftIn{from{opacity:0;transform:translateY(26px) scale(.8)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.speech,.twoFaces div,.tributeSay,.tribute .gift{animation:none}}
+@media(prefers-reduced-motion:reduce){.speech,.tributeSay,.tribute .gift{animation:none}}
 
 /* Potrójna korona i nagrody sezonu */
 .threeCups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;padding:8px 4px;border-radius:3px;background:#2a1c08}.threeCups .trophy{display:block;width:min(84px,100%);height:90px;margin:0 auto}
@@ -2182,12 +2148,18 @@ button.hubPick{cursor:pointer}
 /* Krótkie wiadomości i nerwowa końcówka */
 .paperBriefs{border-block:1px solid #1b1a17;margin:12px 0;padding:8px 0}.paperBriefs small{font-weight:800;letter-spacing:.06em;text-transform:uppercase}.paperBriefs p{margin:6px 0 0;font:15px/1.4 Georgia,serif;color:#1b1a17}
 .lv.matchView .tense{margin:2px 12px 6px;text-align:center;font-size:16px;font-weight:700;line-height:1.3;color:#ffe7a3;text-shadow:0 2px 8px #05131e}
-.lv.galaDark{padding:0;display:block;overflow:hidden;background:#000}.galaDark canvas{display:block;width:100%;height:100%}.galaDark .btn{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;margin:0;opacity:.75}
 /* The town that grows with its star */
 .homeOffer{margin:10px 0;padding:11px 14px;border:1px solid #c9622f;border-radius:14px;background:linear-gradient(120deg,#4a2514,#152332 80%)}.homeOffer b{color:#ffc79a}.homeOffer ul{margin:6px 0;padding-left:20px}.homeOffer li{margin:3px 0}.homeOffer small{color:#e2cbbb;font-size:13px}
 .townCard{border-color:#c9622f}.townCard>img{display:block;width:100%;max-width:520px;margin:0 auto 10px;border-radius:12px}.townSteps{display:flex;flex-wrap:wrap;gap:6px}.townSteps span{padding:5px 10px;border:1px dashed #5b6b7c;border-radius:20px;color:#a9b8c6;font-size:13px}.townSteps .ok{border:1px solid #c9622f;background:#4a2514;color:#ffd9bd}
 .heirLine{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1f}
-/* The stage right after the dark hall */
-.galaShow.afterDark:after{content:"";position:fixed;inset:0;background:#fff1c4;pointer-events:none;animation:goldOut .7s ease-out both}.afterDark .galaWinner{animation-delay:.25s}@keyframes goldOut{to{opacity:0;visibility:hidden}}
 .raceCard .palRow{color:#ffd98a}
-@media(prefers-reduced-motion:reduce){.galaShow.afterDark:after{display:none}}
+/* The price of a record is told by the show first */
+.sceneBox.hold h2,.sceneBox.hold p{animation:winnerIn .6s var(--hold) ease-out both paused}.sceneBox.hold.go h2,.sceneBox.hold.go p{animation-play-state:running}@media(prefers-reduced-motion:reduce){.sceneBox.hold h2,.sceneBox.hold p{animation:none}}
+/* The Golden Ball night: one hall for the whole evening */
+.lv.galaNight{display:block;padding:0;overflow:hidden;background:#05040c}.galaNight canvas{position:absolute;inset:0;width:100%;height:100%}
+.galaPanel{position:absolute;left:0;right:0;bottom:0;max-width:540px;margin:0 auto;padding:0 16px max(16px,env(safe-area-inset-bottom));text-align:center;color:#fff}
+.galaText p{margin:6px 0 10px;font-size:16px;line-height:1.4;color:#f1e6cb;text-shadow:0 2px 8px #000}.galaText h2{margin:0 0 12px;font:900 clamp(26px,7.4vw,36px)/1.1 Georgia,serif;color:#ffe7ad;text-shadow:0 2px 14px #000}
+.galaText small{display:block;font-size:15px;color:#ffd98a;text-shadow:0 2px 8px #000}.galaText h1{margin:2px 0 6px;font:900 clamp(34px,10.5vw,58px)/1 Georgia,serif;color:#fff6d8;text-shadow:0 0 26px #ffb93c99,0 3px 12px #000;overflow-wrap:anywhere;animation:namePop .5s cubic-bezier(.2,1.5,.4,1) both}.galaText h1.mine{color:#c9ffd9}
+.galaNight .voteStats{color:#fff}.galaNight .voteStats b{font-size:16px}.galaNight .voteStats i{color:#ffda8b}.galaNight .speech{animation-delay:4.4s}.galaBtns{display:grid;gap:8px}.galaBtns .btn{margin:0}
+@keyframes namePop{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.galaText h1{animation:none}}

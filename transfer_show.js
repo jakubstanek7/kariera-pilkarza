@@ -26,9 +26,13 @@ function epicPlan(paid){
   {t:at(T.now),kind:'now',lead:'A teraz',text:paid.to,club:{name:paid.to,colors:clubColors(paid.to)}},{t:at(T.name),kind:'name',text:G.p.name}];
  return {from,voice,name:at(T.name),drop:at(T.drop),drums:Array.from({length:8},(_,i)=>at(T.drums+i*SHOW_BAR/4)),count:at(T.count),breath:at(T.breath),break:at(T.break),end:at(T.end)};
 }
-let showFile=null;
+const SHOW_FILES=new Map();
+function showLoad(file){
+ if(!SHOW_FILES.has(file))SHOW_FILES.set(file,fetch(file).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}).catch(()=>{SHOW_FILES.delete(file);return null;}));
+ return SHOW_FILES.get(file);
+}
 // Asked for as soon as such an offer is on the table, so the show never waits.
-const epicLoad=()=>showFile??=fetch(SHOW_SONG.file).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}).catch(()=>showFile=null);
+const epicLoad=()=>showLoad(SHOW_SONG.file);
 const showReady=()=>musicOn()?Promise.race([epicLoad(),new Promise(ok=>setTimeout(ok,2500))]):Promise.resolve(null);
 async function epicSound(plan,live){
  const began=performance.now(),file=musicOn()&&await showReady();if(!file||!live())return;

@@ -7,9 +7,9 @@ const ctx=vm.createContext({assert,location:{},navigator:{},URLSearchParams,
   window:{scrollTo:noop,addEventListener:noop},
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
   setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
-const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+const source=['engine.js','gala_show.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 vm.runInContext(source+`
-const renderGala=revealRender;
+var gnShow;const renderGala=revealRender;
 revealRender=()=>{};
 // More goals, a better mark and trophies always help; a weak league and a low place cost votes.
 for(const [pos,[mean,sd,mark]] of Object.entries(BALLON_TYPE)){
@@ -99,7 +99,12 @@ for(const [age,given] of [[27,false],[28,true],[33,true],[34,false]]){
  G.p.age=age;assert.equal(!!bronzeResult(year),given,String(age));
 }
 G.p.age=30;
-const screen={innerHTML:'',remove(){}};
+// A page with the panel of the gala and a picture that tells only what it was asked to show.
+let shown='',timer=null;setTimeout=f=>{timer=f;return 1;};const flush=()=>{const f=timer;timer=null;f?.();};
+const parts={'.galaText':{innerHTML:''},'.galaBtns':{innerHTML:''},canvas:{isConnected:true}},screen={html:'',dataset:{},remove(){},querySelector:q=>parts[q],
+ set innerHTML(v){this.html=v;for(const q of ['.galaText','.galaBtns'])parts[q].innerHTML='';shown='';},get innerHTML(){return this.html+parts['.galaText'].innerHTML+parts['.galaBtns'].innerHTML+shown;}};
+let cast=[];gnShow=(cv,o)=>{cast=o.cast;return {stop(){},go(kind,{place}={}){const c=kind==='place'&&cast.find(c=>c.place===place);shown=c?[c.place+'. miejsce',c.name,c.tag,c.stats,c.cups].join('|'):'';}};};
+const toEnd=()=>{revealPlaces('all');flush();};
 document.getElementById=()=>screen;
 revealRender=renderGala;
 ballonStart(summary);
@@ -114,7 +119,7 @@ advanceGala();
 assert.ok(!RV.bronze&&RV.on&&G.sum.ballon.deferred);
 G=loadN(1);resumeBallon();
 assert.ok(!RV.bronze&&!screen.innerHTML.includes('Brązowa Piłka'));
-RV.i=5;revealRender();
+RV.i=5;revealRender();flush();
 assert.ok(screen.innerHTML.includes('Gold0'));
 advanceGala();
 assert.ok(!G.sum.ballon.deferred&&sumScr().includes('Brązowa Piłka'));
@@ -135,10 +140,10 @@ for(const friend of [true,false])for(const [age,bronze] of [[30,true],[22,false]
   advanceGala();
  }
  if(friend){
-  assert.ok(RV.on&&!RV.bronze&&s.ballon.rank===7);assert.match(screen.innerHTML,/Z pokoju/);
+  assert.ok(RV.on&&!RV.bronze&&s.ballon.rank===7);assert.ok(cast.some(c=>c.tag==='Z pokoju'));
   G=loadN(1);resumeBallon();assert.ok(RV.on&&!RV.bronze,'the ceremony comes back after a reload');
   assert.doesNotMatch(screen.innerHTML,/voteStats|7,55/,'nothing before the envelope');
-  revealPlaces('all');assert.equal(/19 cz. konta.*ocena 7,55.*Liga Mistrzów/s.test(screen.innerHTML),age===30);assert.doesNotMatch(screen.innerHTML,/<img>/);assert.match(screen.innerHTML,/Wygrywa Twój kumpel!/);assert.doesNotMatch(screen.innerHTML,/To Ty|Komu dedykujesz/);
+  toEnd();assert.equal(/19 cz. konta.*ocena 7,55.*Liga Mistrzów/s.test(screen.innerHTML),age===30);assert.doesNotMatch(screen.innerHTML,/<img>/);assert.match(screen.innerHTML,/Wygrywa Twój kumpel!/);assert.doesNotMatch(screen.innerHTML,/To Ty|Komu dedykujesz/);
   advanceGala();assert.equal(G.p.balls,0);
  }
  assert.ok(!RV.on&&!G.sum.ballon.deferred);
@@ -157,7 +162,7 @@ for(const place of [1,8]){
  ballonFinal(sum);
  if(place===1){
   assert.ok(!RV.decade);
-  revealPlaces('all');assert.match(screen.innerHTML,/Przejdź do Super/);
+  toEnd();assert.match(screen.innerHTML,/Przejdź do Super/);
   advanceGala();
  }
  assert.ok(RV.on&&RV.decade);
@@ -170,7 +175,7 @@ for(const place of [1,8]){
  G=loadN(1);resumeBallon();
  assert.ok(RV.decade);assert.equal(RV.i,1);
  assert.ok(!G.p.superBalls&&!G.sum.decade.superBall);
- revealPlaces('all');
+ toEnd();
  assert.match(screen.innerHTML,/Mistrz/);
  advanceGala();
  assert.ok(RV.xi&&RV.on);
@@ -197,18 +202,19 @@ for(const place of [1,8]){
  assert.equal(G.p.decadeXI,1);
  assert.equal(G.cab.filter(t=>t.t===DECADE_XI).length,1);
 }
+assert.equal(galaLine({pos:'ATT',n:[28,12,0,0,7.391,0]}).stats,'28 goli · 12 asyst · ocena 7,39');
 // Nominees are known from the start, but the last two never give the winner away.
 {
  const G0=G;G=newCareer('Zenon Zet','ATT',{},{});G.S=runSeason(G);G.phase='summary';
  const sum=finishFlow(G,true);UI.celeb=[];
  sum.ballon.base=['Zenon Zet','Adam As','Trzeci','Czwarty','Piaty'].map((name,i)=>({name,club:'FC',score:100-i,you:!i}));
  ballonFinal(sum);RV.bronze=null;RV.i=0;revealRender();
- assert.equal((screen.innerHTML.match(/<li /g)||[]).length,5);assert.doesNotMatch(screen.innerHTML,/\\d\\. miejsce/);
+ assert.equal(cast.length,5);assert.doesNotMatch(screen.innerHTML,/\\d\\. miejsce/);
  for(let i=0;i<3;i++)revealPlaces('next');
  assert.match(screen.innerHTML,/3\\. miejsce/);assert.doesNotMatch(screen.innerHTML,/[12]\\. miejsce/);
  revealPlaces('next');assert.match(screen.innerHTML,/Zostało dwóch/);
- assert.ok(screen.innerHTML.indexOf('Adam As')<screen.innerHTML.indexOf('Zenon Zet'));assert.doesNotMatch(screen.innerHTML,/miejsce|Najlepszy/);
- revealPlaces('next');assert.match(screen.innerHTML,/pierwsza Złota Piłka/);assert.match(screen.innerHTML,/Komu dedykujesz/);
+ assert.doesNotMatch(screen.innerHTML,/miejsce|Najlepszy|Adam As|Zenon Zet/);
+ revealPlaces('next');assert.doesNotMatch(screen.innerHTML,/Zenon Zet/);advanceGala();assert.ok(RV.on,'nobody leaves before the name');flush();assert.match(screen.innerHTML,/pierwsza Złota Piłka/);assert.match(screen.innerHTML,/Komu dedykujesz/);
  revealPlaces('say:self');revealPlaces('say:fans');assert.equal(sum.ballon.speech,'self');
  advanceGala();
  assert.equal(G.p.balls,1);assert.equal(G.goldShots.length,1);assert.equal(G.goldShots[0].text,SPEECHES.self[1]);

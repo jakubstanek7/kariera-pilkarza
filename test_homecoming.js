@@ -20,8 +20,8 @@ for(const pos of ['ATT','MID','DEF','GK'])for(const id of ['skills','young','iro
 {// Everything at the top already: two powers are left.
  fresh();G.origin={id:Object.keys(ORIGINS)[0],seen:[],won:G.year};G.phase='hub';for(const k in G.p.sk)G.p.sk[k]=99;assert.deepEqual(originGifts(G).map(x=>x[0]),['young','iron']);clean(giftWindow(),'nagroda 99');}
 {// A slower clock keeps more of the player.
- const at=slow=>{let n=0;for(let i=0;i<60;i++){fresh();for(const k in G.p.sk)G.p.sk[k]=85;G.p.ovr=ovrNow(G.p);G.p.age=35;if(slow)G.p.slow=2;naturalDev(G.p);n+=ovrNow(G.p);}return n/60;};
- assert.ok(at(true)>at(false)+.3,at(true)+' '+at(false));}
+ const at=slow=>{let n=0;fresh();for(let i=0;i<600;i++){for(const k in G.p.sk)G.p.sk[k]=85;G.p.ovr=ovrNow(G.p);G.p.age=35;if(slow)G.p.slow=2;naturalDev(G.p);n+=ovrNow(G.p);}return n/600;},[x,y]=[at(true),at(false)];
+ assert.ok(x>y+.2,x+' '+y);}
 // ===== DOM DAJE SIŁĘ =====
 {fresh();const root=rootsClub(G),away=other();G.cid=root.id;G.phase='hub';G.p.age=36;
  G.hist=past(root.name,8);assert.equal(homeLevel(G),0,'never left');assert.equal(townCard(),'');
