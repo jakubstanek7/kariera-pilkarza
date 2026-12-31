@@ -1535,7 +1535,7 @@ function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.cl
   const record=((G.duels??={})[id]??=[0,0,0]);
   record[m.gf===m.ga&&!m.pen?1:m.gf>m.ga||m.pen==='k+'?0:2]++;
  }
- G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr,v:2,...(lostFinals(S).length?{fin:lostFinals(S)}:{}),...(stayYears(G)===9?{ten:1}:{}),...(santaDay()?{hat:1}:{})});P.peak=Math.max(P.peak,P.ovr);
+ G.hist.push({y:S.year,club:C.name,titles:Number(S.pos===1)+Number(!!S.cup?.won)+Number(!!S.eu?.won),lg:L.n,pos:S.pos,m:st.m,g:st.g,a:st.a,saves:st.saves||0,clean:st.cs,rt:avg,lift:st.lift||0,ovr:P.ovr,v:3,...(seasonMark(G,S,st)),...(lostFinals(S).length?{fin:lostFinals(S)}:{}),...(stayYears(G)===9?{ten:1}:{}),...(santaDay()?{hat:1}:nyeDay()?{hat:2+G.hist.length%3}:{})});P.peak=Math.max(P.peak,P.ovr);
  sum.ovr1=P.ovr;
  // awans/spadek, dryf klubów, starzenie gwiazd
  // A promoted club stands behind everybody who stayed up, so it never takes their place in Europe.
@@ -1649,7 +1649,15 @@ const STORIES=[
  ['desert','🌙 Trening po zmroku','W Arabii trening przesunięto na późny wieczór. Zostało wolne popołudnie.','Spotkaj się z kibicami','fans','Nagraj reklamę','cash',G=>G.clubs[G.cid].lg==='sa'],
  ['memoirs','📚 Pierwszy rozdział','Wydawca chce kupić prawa do Twojej autobiografii.','Przyjmij zaliczkę','cash','Opublikuj wspomnienia za darmo','fans',G=>G.p.age>=33],
  ['mentorDay','🎽 Numer dla następcy','Debiutant chce grać z Twoim numerem. Pyta, czy oddasz mu go na sparing.','Oddaj numer i przedstaw go fanom','fans','Zagraj z nim dodatkowy sparing','train',G=>G.p.age>=31],
- ['parade','🚍 Otwarty autobus','Po zdobyciu mistrzostwa całe miasto świętuje. Sponsor i kibice mają dla Ciebie różne plany.','Jedź na paradę','fans','Pojedź na sesję zdjęciową','cash',(_,s)=>s.pos===1]
+ ['parade','🚍 Otwarty autobus','Po zdobyciu mistrzostwa całe miasto świętuje. Sponsor i kibice mają dla Ciebie różne plany.','Jedź na paradę','fans','Pojedź na sesję zdjęciową','cash',(_,s)=>s.pos===1],
+ ['parrot','🦜 Papuga prezesa','Papuga w gabinecie prezesa powtarza Twoje nazwisko i słowo „podwyżka”. Prezes pyta, kto ją tego nauczył.','Przyznaj się i negocjuj','cash','Naucz ją klubowej przyśpiewki','fans'],
+ ['mascot','🦁 Głowa maskotki','Człowiek od klubowej maskotki złapał grypę. Kostium jest w Twoim rozmiarze.','Wskakuj w kostium','fans','Zrób w nim sprinty po schodach','train'],
+ ['pharmacy','🚑 Zła piłka','Dostawca przywiózł na trening piłki do gimnastyki. Innych dzisiaj nie będzie.','Trenuj przyjęcie dużą piłką','train','Zagrajcie nimi z kibicami','fans'],
+ ['chess','♟️ Szachista z trybuny','Starszy pan z sektora B proponuje partię szachów. Twierdzi, że gra tak samo jak Ty, tylko wolniej.','Zagraj i poproś o wnioski','train','Zagraj na oczach całego sektora','fans'],
+ ['wedding','💍 Wesele w loży','Para kibiców bierze ślub na stadionie i brakuje jej świadka. Mecz dopiero za cztery godziny.','Zostań świadkiem','fans','Zagraj z gośćmi mecz na murawie','train'],
+ ['barista','☕ Kawa Twojego imienia','Kawiarnia pod stadionem sprzedaje kawę nazwaną po Tobie. Jest mocna, gorąca i trochę za droga.','Podpisz umowę na procent','cash','Postaw kolejkę całej ulicy','fans'],
+ ['lostdog','🐶 Pies na murawie','Trening przerywa pies, który zabrał jedyną dobrą piłkę. Nikt nie potrafi go okiwać.','Goń go do skutku','train','Znajdź jego właściciela','fans'],
+ ['translator','🗣️ Tłumacz na jeden dzień','Nowy kolega z drużyny nie zna języka. Trener prosi, żebyś tłumaczył odprawę, choć też nie znasz jego języka.','Pokaż wszystko na migi','fans','Rozrysuj mu taktykę na tablicy','train']
 ];
 const AGE_STORIES=[
  [16,18,'chalk','🖍️ Linia z kredy','Przed turniejem zniknęły linie boczne. Gospodarz potrzebuje pomocy o szóstej rano.','Pomóż wyznaczyć boisko','fans','Weź płatny dyżur','cash'],
@@ -2925,6 +2933,8 @@ function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> 
   if(i>=0)G.ev[i]='captain';
  }
  const own=originEvent(G);if(own)G.ev.unshift(own);
+ // New Year's Eve stories, only during the event.
+ const party=nyeStory(G);if(party){if(G.ev.length>2)G.ev.pop();G.ev.push(party);}
  // The coach takes the place of an ordinary event, so a season never has more than four.
  if(coachIdeaDue(G,G.S)){if(G.ev.length>2)G.ev.pop();G.ev.push('coachIdea');}
  G.recentEvents=[...G.ev,...(G.recentEvents||[])].slice(0,18);
@@ -2939,6 +2949,16 @@ function santaDay(){
  const now=Date.now();if(Math.abs(now-santaAt)>30000){santaAt=now;santaOn=SANTA_DAYS.includes(new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}));}
  return santaOn;
 }
+// ===== SYLWESTER 2026/27 =====
+// Three days of the event and a week of the limited New Year cards, always in Polish time.
+const NYE_DAYS=['2026-12-31','2027-01-01','2027-01-02'],NEW_YEAR_TILL='2027-01-07';
+let polishAt=0,polishNow='';
+function polishDay(){
+ const now=Date.now();if(Math.abs(now-polishAt)>30000){polishAt=now;polishNow=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});}
+ return polishNow;
+}
+function nyeDay(){return NYE_DAYS.includes(polishDay());}
+function newYearWeek(){const d=polishDay();return d>=NYE_DAYS[0]&&d<=NEW_YEAR_TILL;}
 const ORIGINS={
  bieda:{name:'Z niczego',text:'W domu liczyliście każdą złotówkę. Grasz w butach po starszym kuzynie, o dwa numery za dużych.',skills:{sta:5,phy:3,dri:-4},level:{ATT:48,MID:48,DEF:47,GK:48},
   perk:['Głód sukcesu','+4 punkty rozwoju za każdy sezon do 22. roku życia',(G,S)=>G.p.age<=22?4:0],goal:()=>'Kup rodzicom dom za 4 mln €',
@@ -3154,6 +3174,48 @@ for(const [id,t,x,...o] of [
  ['orgWall','🧱 Ściana za garażami','Spółdzielnia chce zamalować ścianę, na której uczyłeś się strzelać.',['Ostatni trening przy ścianie',G=>{G.pend.pts+=4;return org(G,'Pamiętasz każdą cegłę: +4 punkty.');}],['Zamawiam mural',G=>{const n=orgFans(G,.06,400);return org(G,'Teraz ściana ma bramkę i Twoją ksywkę. Fani: +'+n+'.');}]],
  ['orgCourt','⛹️ Turniej między blokami','Dzieciaki spod Twojego bloku robią turniej. Główna nagroda: podanie od Ciebie.',['Gram z każdym',G=>{const n=orgFans(G,.08,2500);return org(G,'Wracasz z obtartym łokciem i setką zdjęć. Fani: +'+n+'.');}],['Podpatruję ich triki',G=>{G.pend.pts+=4;return org(G,'Jedenastolatek zakłada Ci siatkę. Uczysz się tego ruchu: +4 punkty.');}]]
 ])EV[id]={w:0,own:true,cond:()=>false,t,x,o};
+// Stories of the event. Each comes at most once in a career.
+const nyeFans=(G,k,min)=>'+'+fanChange(G.p,Math.max(min,(G.p.fans||0)*k)).toLocaleString('pl-PL')+' fanów.',nyePts=(G,n)=>{G.pend.pts+=n;return '+'+n+(n<5?' punkty rozwoju.':' punktów rozwoju.');};
+const nyeForm=G=>{G.nextHot=Math.max(G.nextHot||1,1.06);return 'Lepsza forma na start sezonu.';},nyeLuck=()=>rand()<.5;
+// What the season is remembered for, when no trophy says it. Printed on an ordinary card.
+function seasonMark(G,S,st){
+ const back=['DEF','GK'].includes(G.p.pos),ms=S.m.filter(m=>m.min>0),derby=ms.filter(m=>m.derby),won=m=>m.gf>m.ga,list=[];
+ if(ms.filter(m=>m.g>=3).length>=3)list.push('trick');
+ if(derby.filter(won).length>=2&&derby.some(m=>back?m.ga===0:m.g+m.a>0))list.push('derbyking');
+ if(back?ms.filter(m=>m.gf===1&&m.ga===0).length>=6:ms.reduce((n,m)=>n+(m.goalMinutes||[]).filter(t=>t>=85).length,0)>=2)list.push('late');
+ if(G.captainClub===S.club&&S.pos<=3&&st.m>=20)list.push('skipper');
+ // Not the same picture two seasons in a row.
+ const last=G.hist.at(-1)?.mk,free=list.filter(k=>k!==last);
+ return free.length?{mk:free[S.year%free.length]}:{};
+}
+const NYE_STORIES=[
+ ['nyeRocket','🚀 Największa petarda w mieście','Prezes kupił fajerwerk większy od siebie i ustawił go tuż za Twoimi plecami. „Tylko się nie ruszaj”, mówi do zdjęcia.',['Odsuwam wszystkich i wołam fachowca',G=>'Odpala go pirotechnik, z daleka i w kasku. Prezes robi zdjęcia zza drzewa. '+nyeFans(G,.06,400)],['Uciekam sprintem',G=>'Nowy rekord klubu na trzydzieści metrów. Trener chce powtórki na treningu. '+nyePts(G,4)]],
+ ['nyeKaraoke','🎤 Karaoke z trenerem','Trener śpiewa już trzecią balladę z rzędu i szuka kogoś do duetu. Cała drużyna nagle ogląda buty.',['Biorę drugi mikrofon',G=>'Nie trafiacie w ani jedną nutę. Nagranie ma pół miliona wyświetleń. '+nyeFans(G,.07,500)],['Nagrywam z ukrycia',G=>nyeLuck()?'Trener sam prosi o kopię dla żony. '+nyeForm(G):'Trener zauważa telefon. Drugiego stycznia biegasz trzy kółka więcej. '+nyePts(G,3)]],
+ ['nyeClock','🕛 Północ o 23:52','DJ pomylił zegarki i odliczył za wcześnie. Wszyscy już się ściskają, a do północy zostało osiem minut.',['Udaję, że nic się nie stało',G=>'Świętujecie dwa razy. Nikt nie narzeka. '+nyeForm(G)],['Ogłaszam doliczony czas',G=>'Rezerwowy bramkarz podnosi tablicę z ósemką. Sala wyje ze śmiechu. '+nyeFans(G,.05,300)]],
+ ['nyePlan','📝 Jedno postanowienie','Kapitan rozdaje kartki. Każdy pisze jedno postanowienie, a w maju wszyscy sprawdzą, kto dotrzymał słowa.',['Zostaję po każdym treningu',G=>'Pierwsza kartka, która nie trafia do kosza przed lutym. '+nyePts(G,5)],['Mniej telefonu, więcej snu',G=>'Budzisz się przed budzikiem. Budzik jest w szoku. '+nyeForm(G)]],
+ ['nyeSalad','🥗 Pięć kilo sałatki','Babcia spakowała na wyjazd pięć kilo sałatki jarzynowej. Autokar odjeżdża za dziesięć minut.',['Karmię całą drużynę',G=>'Dietetyk płacze, a szatnia prosi o przepis. '+nyeForm(G)],['Zjadam sam, bo babcia patrzy',G=>'Następnego dnia nikt nie przepchnie Cię w walce bark w bark. '+nyePts(G,3)]],
+ ['nyeDog','🐕 Pies pod wanną','Pies sąsiadki boi się huku i nie chce wyjść z łazienki. Sąsiadka dzwoni do Ciebie, bo Ciebie jedynego słucha.',['Siedzę z nim do rana',G=>'O północy śpi Ci na kolanach. Sąsiadka wrzuca zdjęcie. '+nyeFans(G,.06,400)],['Zabieram go na pusty stadion',G=>'Tam jest cicho. Do drugiej w nocy gania piłkę, a Ty jego. '+nyePts(G,4)]],
+ ['nyeRun','❄️ Bieg noworoczny','Pierwszy stycznia, ósma rano. Na starcie stoi czterdzieści osób i jeden bałwan, który okazuje się prezesem.',['Biegnę w przebraniu renifera',G=>'Przegrywasz z bałwanem o jeden róg. '+nyeFans(G,.06,400)],['Biegnę na wynik',G=>'Kończysz, zanim reszta znajdzie drugą rękawiczkę. '+nyePts(G,4)]],
+ ['nyeBet','🎯 Zakład przed północą','Kapitan twierdzi, że nie trafisz z połowy boiska do kosza na śmieci. Zostało pięć minut starego roku.',['Strzelam',G=>nyeLuck()?'Prosto do kosza, o 23:59. Kapitan pierze Ci stroje do końca zimy. '+nyePts(G,6):'Trafiasz w tort. Też był na połowie. '+nyePts(G,1).replace('punkty','punkt')],['Odkładam to na przyszły rok',G=>'Pięć minut później strzelasz w nowym roku. Nikt nie protestuje. '+nyePts(G,2)]],
+ ['nyeDance','🕺 Otwarcie parkietu','Organizatorzy proszą, żebyś jako pierwszy wyszedł na parkiet. Leci walc, a Ty znasz tylko jedną cieszynkę.',['Tańczę cieszynkę do walca',G=>'Po minucie robi to cała sala, razem z kelnerami. '+nyeFans(G,.08,600)],['Proszę o krótką lekcję',G=>'Trzy kroki w lewo i obrót. W styczniu mijasz tak dwóch obrońców. '+nyePts(G,4)]],
+ ['nyeKids','🎈 Bal na oddziale','Dzieci w szpitalu nie mogą wyjść na fajerwerki. Lekarka pyta, czy ktoś z klubu by zajrzał.',['Przychodzimy całą drużyną',G=>'O dwudziestej ogłaszacie wcześniejszą północ. Nikt nie chce iść spać. '+nyeFans(G,.1,800)],['Dokładam konsole na oddział (−30 tys. €)',G=>{G.p.money=Math.max(0,G.p.money-30000);return 'Przegrywasz turniej z ośmiolatką w kapciach. '+nyeFans(G,.13,1500);}]],
+ ['nyeTv','📺 Trzy, dwa, wizja','Telewizja zaprasza Cię na scenę. Prowadzący podaje mikrofon i mówi, że playback się zepsuł.',['Śpiewam na żywo',G=>nyeLuck()?'Fałszujesz tak szczerze, że śpiewa z Tobą cały rynek. '+nyeFans(G,.12,1200):'Realizator po dwóch wersach puszcza reklamy. '+nyeFans(G,.04,300)],['Podbijam piłkę zamiast śpiewać',G=>'Sto podbić w garniturze, ostatnie równo o północy. '+nyePts(G,4)]],
+ ['nyeSms','📱 Wiadomość o 00:01','Pierwszy trener pisze: „Wszystkiego dobrego. Dalej opuszczasz lewy bark”. Ma rację.',['Dzwonię od razu',G=>'Rozmawiacie godzinę, z czego pięćdziesiąt minut o barku. '+nyePts(G,5)],['Zapraszam go na pierwszy mecz roku',G=>'Siedzi w pierwszym rzędzie i pokazuje palcem na lewy bark. '+nyeForm(G)]],
+ ['nyeLift','🛗 Winda między piętrami','O 23:40 winda staje między trzecim a czwartym piętrem. W środku jesteś Ty, trener i taca pączków.',['Rozmawiamy o taktyce',G=>'Na serwetce powstaje nowy rzut rożny. W styczniu wchodzi za pierwszym razem. '+nyePts(G,5)],['Zaczynamy od pączków',G=>'Strażacy otwierają drzwi o 00:10. Taca jest pusta, a trener pierwszy raz mówi do Ciebie po imieniu. '+nyeForm(G)]],
+ ['nyeSuit','🤵 Dwa takie same garnitury','Na balu spotykasz największego rywala. Macie identyczne garnitury, a fotografowie już biegną.',['Pozujemy razem',G=>'Gazeta daje podpis „Bliźniacy”. Rywal wycina zdjęcie i wiesza je w szatni. '+nyeFans(G,.07,500)],['Zamieniam się na ubrania z kelnerem',G=>'Do północy roznosisz zupę i zbierasz same piątki. Kelner tańczy w Twoim garniturze. '+nyeFans(G,.08,600)]],
+ ['nyeTaxi','🚌 Ostatni nocny','Pada śnieg, taksówek nie ma, a do domu osiem kilometrów. Nocny autobus właśnie rusza z przystanku.',['Biegnę za autobusem',G=>'Doganiasz go na drugim przystanku. Kierowca mówi, że przez dwadzieścia lat nikomu się to nie udało. '+nyePts(G,4)],['Wracam pieszo z kibicami',G=>'Na czwartym kilometrze śpiewa z Wami już dwadzieścia osób i jeden policjant. '+nyeFans(G,.07,500)]],
+ ['nyeWax','🔮 Lanie wosku','Babcia kapitana leje wosk przez klucz i podnosi go do lampy. Cień wygląda jak puchar. Albo jak czajnik.',['To na pewno puchar',G=>'Cała szatnia robi sobie zdjęcie z woskiem. Nikt nie chce zapeszać, więc wszyscy trenują. '+nyeForm(G)],['To czajnik',G=>'Parzysz herbatę dla dwudziestu osób. Babcia mówi, że tacy zachodzą najdalej. '+nyePts(G,4)]],
+ ['nyeBroom','🧹 Konfetti do maja','Pierwszego stycznia cała szatnia jest w konfetti. Pani sprzątająca patrzy na Ciebie i podaje Ci miotłę.',['Biorę miotłę',G=>'Sprzątacie do południa. Ktoś nagrywa, jak tańczysz z miotłą. '+nyeFans(G,.06,400)],['Robię z tego trening',G=>'Kto zgubi piłkę, ten zamiata. Podłoga lśni, a nikt już nie gubi piłki. '+nyePts(G,5)]],
+ ['nyeCake','🎂 Tort z twarzą prezesa','Kuchnia wnosi tort z portretem prezesa. Prezes pyta, kto pokroi, i nikt nie rusza się z miejsca.',['Zaczynam od wąsów',G=>'Prezes śmieje się pierwszy. Wąsy były z czekolady. '+nyeForm(G)],['Oddaję nóż prezesowi',G=>'Kroi się sam, dokładnie na pół, i pozuje z obiema połowami. '+nyeFans(G,.06,400)]],
+ ['nyeSnow','⛄ Bałwan w bramce','Ktoś ulepił w bramce bałwana. Rozłożył mu ręce tak, że zasłania oba okienka.',['Strzelam, aż go pokonam',G=>nyeLuck()?'Za siódmym razem piłka wpada pod marchewką. '+nyePts(G,6):'Bałwan kończy z czystym kontem. Trener bramkarzy pyta o jego numer. '+nyePts(G,3)],['Zostawiam go dzieciakom z akademii',G=>'Następnego dnia bałwan ma już szalik, rękawice i kontrakt do wiosny. '+nyeFans(G,.07,500)]],
+ ['nyeCall','☎️ Pomyłka o północy','Równo o północy dzwoni obcy numer. Starsza pani składa życzenia wnukowi i nie słyszy, że to nie on.',['Słucham do końca',G=>'Życzy Ci zdrowia, dobrej żony i ciepłej czapki. Zasypiasz z uśmiechem. '+nyeForm(G)],['Zapraszam ją z wnukiem na mecz',G=>'Siedzą w loży. Wnuk nie może uwierzyć, do kogo dzwoniła babcia. '+nyeFans(G,.08,600)]]
+];
+for(const [id,t,x,...o] of NYE_STORIES)EV[id]={w:0,own:true,cond:()=>false,t,x,o};
+function nyeStory(G){
+ if(!nyeDay()||rand()>.65)return null;
+ const left=NYE_STORIES.map(s=>s[0]).filter(id=>!G.nyeSeen?.includes(id));if(!left.length)return null;
+ const id=pick(left);(G.nyeSeen??=[]).push(id);return id;
+}
 // The first choice leaves a trace that changes the second scene years later.
 for(const [id,title,question,first,second,final,continuation,options] of [
  ['clasicoBarca','Cisza w tunelu','Na pierwszej wspólnej okładce ktoś przeciął zdjęcie na pół. Reporter pyta, czy podacie sobie ręce.',

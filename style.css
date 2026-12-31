@@ -963,7 +963,7 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .near{margin:14px 0}.near h3{text-transform:none;letter-spacing:0;color:#fff;font-size:16px}
 .near button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;padding:7px 12px 7px 7px;margin-top:6px;border:0;border-radius:12px;background:#13212f;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .near img{width:46px;height:52px;object-fit:cover;border-radius:7px}.near b{display:block;margin-bottom:6px}.near strong{font-variant-numeric:tabular-nums;font-size:14px}
-.albumTabs{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:16px;padding:0 6px}
+.albumTabs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 3px;margin-top:16px;padding:0 6px}
 .albumTabs button{min-width:0;min-height:52px;padding:6px 0 4px;border:0;border-radius:10px 10px 0 0;background:#1c2c3b;color:#c5d2dc;font:inherit;cursor:pointer}
 .albumTabs i{display:block;font-style:normal;font-size:20px;line-height:1.2}.albumTabs small{font-size:11px;font-variant-numeric:tabular-nums}.albumTabs [aria-selected=true]{background:#efe5cc;color:#2a2417;font-weight:700}.albumTabs .full:not([aria-selected=true]){background:#6b4d12;color:#ffe6a3}
 .albumPage{padding:14px 10px 16px;border-radius:14px;color:#2a2417;background:radial-gradient(#d8c9a4 1px,transparent 1.4px) 0 0/9px 9px,#efe5cc;box-shadow:inset 0 0 40px #b79f6a55}
@@ -2163,3 +2163,30 @@ button.hubPick{cursor:pointer}
 .galaNight .voteStats{color:#fff}.galaNight .voteStats b{font-size:16px}.galaNight .voteStats i{color:#ffda8b}.galaNight .speech{animation-delay:4.4s}.galaBtns{display:grid;gap:8px}.galaBtns .btn{margin:0}
 @keyframes namePop{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.galaText h1{animation:none}}
+
+/* Sylwester: baner, okno z zadaniami i odsłanianie kart */
+.nyeBanner{position:relative;display:block;width:100%;min-height:150px;margin:12px 0;padding:0;border:1px solid #ffd76699;border-radius:18px;overflow:hidden;background:linear-gradient(110deg,#070a22,#1a1d52 60%,#4a2468);color:#fff;text-align:left;cursor:pointer}
+.nyeBanner.new{background:linear-gradient(110deg,#152544,#3d4c7c 60%,#c97a6a);border-color:#ffd9b0}
+.nyeBanner canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nyeBanner span{position:relative;display:grid;gap:5px;align-content:center;min-height:150px;max-width:66%;padding:14px 16px;text-shadow:0 1px 6px #000b}
+.nyeBanner small{color:#ffe08a;font-size:13px;font-weight:700}.nyeBanner b{font-size:25px;line-height:1.1;font-weight:900}.nyeBanner i{font-style:normal;font-size:14px;line-height:1.35}.nyeBanner em{font-style:normal;font-weight:800;font-size:14px;color:#ffe08a}
+.careerUI .shortcuts .nyeStrip,.careerUI .shortcuts .nyeStrip:nth-child(1){grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;border-color:#ffd76699;background:linear-gradient(110deg,#0b1030,#33205c)}
+.nyeStrip i{font-style:normal;font-size:22px}.nyeStrip span b,.nyeStrip span small{display:block}.nyeStrip small{color:#d8d3ee;font-size:13px;font-weight:500}.nyeStrip strong{color:#ffe08a}
+.nyeBox{display:grid;gap:12px;text-align:left}.nyeBox h2,.nyeBox>p{margin:0}
+.nyeTasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nyeTasks li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border-radius:14px;background:#101a33;border:1px solid #ffffff1f}
+.nyeTasks li.done{border-color:#4ce7b0aa;background:#0f3329}.nyeTasks img,.nyePrize img{display:block;width:100%}
+.nyeTasks small{color:#ffe08a;font-size:13px;font-weight:700}:is(.nyeTasks,.nyePrize) h3{margin:2px 0 4px;font-size:17px;line-height:1.2;color:#fff;letter-spacing:0;text-transform:none}:is(.nyeTasks,.nyePrize) p{margin:0;font-size:14px;line-height:1.4}
+:is(.nyeTasks,.nyePrize) .nyeState{margin-top:5px;font-weight:700;font-size:13px;color:#c9d3ea}.done .nyeState{color:#7ff0c4}
+.nyePrize{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:16px;border:1px solid #ffd766aa;background:linear-gradient(130deg,#241a5c,#0c0a26)}.nyePrize .meter{margin-top:8px}
+.nyeBox .nyeHead{color:#ffe08a}.eventPage .nyeTasks{grid-template-columns:1fr}.nyeHead{margin:18px 0 4px;font-size:19px;letter-spacing:0;text-transform:none}.nyeHead+p{margin:0 0 10px}.nyeExtras li{grid-template-columns:44px minmax(0,1fr)}.nyeExtras li>i{font-style:normal;font-size:32px;text-align:center}
+.nyePaid{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}.nyePaid li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#101a33;text-align:left;color:#fff}.nyePaid i{font-style:normal;font-size:24px}.nyePaid b{color:#7ff0c4;font-size:14px;max-width:130px;text-align:right}
+.albumPage.eventPage{color:#f3f6ff;background:linear-gradient(160deg,#1c1550,#0a0a22);box-shadow:inset 0 0 0 1px #ffd76666}.eventPage :is(header h3,.nyeHead){color:#ffe08a}.eventPage header{flex-wrap:wrap}.eventPage header span{color:#c9d3ea;font-size:14px}.eventPage>p{color:#d7def2}.eventPage .nyePrize{margin-top:10px}.eventPage .nyeSecret{margin-top:12px}.albumTabs .eventTab{background:#3a1f7a;color:#ffe08a}
+.nyeSecret{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:16px;border:1px dashed #ff8a4a;background:#2a0d12}.nyeSecret b{display:grid;place-items:center;height:68px;border-radius:8px;background:#ff5a1f;color:#ffe14d;font-size:34px}.nyeSecret p{margin:0;font-size:14px;line-height:1.4}
+.nyeWon{position:relative;overflow:hidden}.nyeWon>*{position:relative}.nyeWon .nyeSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nyeStage{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.nyeWon.many .revealStage{width:min(150px,27vw)}.nyeWon.many .cardTurn{animation-delay:calc(.3s + var(--i)*.35s)}
+.nyeWon.many .cardBack.plain b{font-size:48px}
+.limitTag{justify-self:center;align-self:center;margin-top:2px;padding:1px 7px;border-radius:5px;background:#7a1022;color:#ffe08a;font:800 11px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-decoration:none}
+@media(min-width:760px){.nyeTasks{grid-template-columns:1fr 1fr}.nyeBanner b{font-size:32px}}
+@media(min-width:760px){.nyeWindow .nyeBox{width:min(780px,94vw);max-width:none}}
+.nyeWon.many .revealStage{width:min(150px,31vw)}

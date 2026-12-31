@@ -9,6 +9,20 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 (function(){if(window.claude&&window.claude.use)return;if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase)return;
  const sb=accountClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{detectSessionInUrl:false}});
  let uid=null;try{uid=localStorage.getItem('kp-uid');if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('kp-uid',uid);}}catch(e){uid='u'+Math.random().toString(36).slice(2);}
+ // Every open tab pays for what it downloads, so whole lists are read rarely.
+ // Public lists refresh once in a while; a room gets each change by itself, already with its contents.
+ const PUBLIC_EVERY=600000,ROOM_EVERY=60000,LOST_EVERY=20000,hubs=new Map();
+ function roomHub(world,listener){
+  let hub=hubs.get(world);
+  if(!hub){
+   hub={on:false,all:new Set()};hubs.set(world,hub);
+   hub.ch=sb.channel('docs-'+world+'-'+Math.random().toString(36).slice(2))
+    .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'world=eq.'+world},p=>hub.all.forEach(l=>l.change(p)))
+    .subscribe(st=>{const on=st==='SUBSCRIBED';if(on===hub.on)return;hub.on=on;if(on)hub.all.forEach(l=>l.load());});
+  }
+  hub.all.add(listener);
+  return {live:()=>hub.on,leave(){hub.all.delete(listener);if(!hub.all.size&&hubs.get(world)===hub){hubs.delete(world);sb.removeChannel(hub.ch);}}};
+ }
  const snap=rows=>({docs:(rows||[]).map(r=>({id:r.id,data:()=>r.updated_at?{...r.data,at:Date.parse(r.updated_at)}:r.data}))});
  function query(coll,world){
   const fetchAll=async()=>{
@@ -23,13 +37,30 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
     }
     let q=sb.from('docs').select('id,data').eq('coll',coll);if(world!=null)q=q.eq('world',world);return q.limit(1000);};
   return {where:(f,op,v)=>query(coll,v),
-   onSnapshot(cb,err){let alive=true,t=null;
-    const load=()=>fetchAll().then(({data,error})=>{if(!alive)return;if(error){err&&err(error);return;}cb(snap(data));}).catch(error=>{if(alive&&err)err(error);});
-    const ch=sb.channel('docs-'+coll+'-'+(world||'all')+'-'+Math.random().toString(36).slice(2))
-     .on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'coll=eq.'+coll},p=>{const r=p.new||p.old||{};if(world!=null&&r.world!==world)return;clearTimeout(t);t=setTimeout(load,300);})
-     .subscribe();
-    load();const iv=setInterval(load,20000);
-    return ()=>{alive=false;clearInterval(iv);sb.removeChannel(ch);};}};}
+   onSnapshot(cb,err){
+    let alive=true,t=null,at=0,busy=false,again=false,rows=new Map(),fresh=new Map(),hub=null;
+    const show=()=>{if(alive)cb(snap([...rows.values()]));};
+    const load=()=>{
+     if(!alive)return;if(busy){again=true;return;}
+     busy=true;at=Date.now();fresh.clear();
+     return fetchAll().then(({data,error})=>{
+      if(!alive)return;if(error){at=0;err&&err(error);return;}
+      // Changes that came during the download are newer than the download.
+      rows=new Map((data||[]).map(r=>[r.id,world!=null?{id:r.id,data:r.data}:r]));fresh.forEach((r,id)=>r?rows.set(id,r):rows.delete(id));
+      clearTimeout(t);show();
+     }).catch(error=>{at=0;if(alive&&err)err(error);}).finally(()=>{busy=false;if(again){again=false;load();}});
+    };
+    const change=p=>{
+     const gone=p.eventType==='DELETE',r=gone?p.old:p.new;if(!alive||!r||r.coll!==coll)return;
+     if(!r.id||!gone&&(!r.data||typeof r.data!=='object')){load();return;}
+     const row=gone?null:{id:r.id,data:r.data};
+     fresh.set(r.id,row);if(row)rows.set(r.id,row);else rows.delete(r.id);
+     clearTimeout(t);t=setTimeout(show,300);
+    };
+    if(world!=null)hub=roomHub(world,{change,load});
+    const due=()=>{if(!document.hidden&&Date.now()-at>=(world==null?PUBLIC_EVERY:hub.live()?ROOM_EVERY:LOST_EVERY)-500)load();};
+    load();const iv=setInterval(due,LOST_EVERY);document.addEventListener('visibilitychange',due);
+    return ()=>{alive=false;clearTimeout(t);clearInterval(iv);document.removeEventListener('visibilitychange',due);hub?.leave();};}};}
  const db={collection:c=>query(c,null),
   async archiveCareers(records){
    const rows=records.map(({key,...data})=>({coll:'careers',id:key,data}));
@@ -196,13 +227,16 @@ function mpWorldSub(){try{if(MP.wsub)MP.wsub();MP.wsub=null;MP.wl=[];MP.finished
  });}catch(e){MP.roomStatus='offline';}}
 function mpGhosts(){if(!G)return;marketSync();G.ghosts=G.wcode?MP.wl.filter(x=>x.uid!==MP.uid&&!x.ret).map(x=>({uid:x.uid,name:x.name+' 👤',pos:x.pos,ovr:x.ovr,age:x.age,club:x.club,y:x.y,t:x.t,h:x.h||{},marks:x.marks,...(x.capAt!==undefined?{capAt:x.capAt}:{}),my:x.my,phase:x.phase,mg:x.mg||{},inj:x.inj||null,injY:x.injY||null})):[];}
 const ACT=70000,WMAX=120000,isAct=x=>Date.now()-(x.t||0)<ACT;
-setInterval(()=>{try{if(G&&G.p&&G.wcode&&MP.ok&&G.phase!=='retired')mpPublish();}catch(e){}},20000);
+setInterval(()=>{try{if(G&&G.p&&G.wcode&&MP.ok&&G.phase!=='retired')mpPublish(false,true);}catch(e){}},20000);
 function mpWait(){if(!G||!G.wcode||UI.nowait)return null;const now=Date.now();const l=(G.ghosts||[]).filter(x=>isAct(x)&&!(x.h&&x.h[G.year])&&x.y<=G.year);if(!l.length){UI.waitT=0;return null;}if(!UI.waitT)UI.waitT=now;if(now-UI.waitT>WMAX)return null;const w=l.sort((a,b)=>a.y-b.y)[0];return Object.assign({},w,{left:Math.max(0,Math.ceil((WMAX-(now-UI.waitT))/1000)),end:UI.waitT+WMAX});}
 
 setInterval(()=>{if(G?.wager)syncWager();},5000);
 function mpPresence(){try{if(MP.room&&G&&G.p)MP.room.presence(G.phase==='retired'?null:{uid:MP.uid,name:G.p.name,club:clubOf().name,ovr:G.p.ovr});}catch(e){}}
-function mpPublish(ret){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
+// In a quiet moment the room only needs a sign of life; it counts as playing for ACT after it.
+const QUIET=39000;
+function mpPublish(ret,quiet){if(!MP.ok||!G||!G.p)return;const P=G.p,C=clubOf();
  const d={v:3,wagerBusy:!!G.wager||G.wagerYear===G.year,wager:G.wager?.offer&&!G.wager.accepted&&!G.wager.cancel?{id:G.wager.id,to:G.wager.peer,stake:G.wager.stake,until:G.wager.until,...(G.wager.hair?{hair:true}:{})}:null,marks:seasonMarks(G),dec:decadeVotes(G),capAt:G.phase==='retired'?null:captainSince(G),fans:P.fans||0,fest:myFest(),fees:bigFees(),arenas:G.arenas||[],press:pressStats(G),careerId:G.career?.careerId,uid:MP.uid,num:shirtNumber(P),own:ownNumber(P),cut:cutAt(seasonNow())?.s||null,nick:P.nick||null,name:P.name,pos:P.pos,age:P.age,ovr:P.ovr,club:C.name,lg:LGBY[C.lg].n,y:G.year,clean:P.cs.cs,saves:P.cs.saves||0,g:P.cs.g,a:P.cs.a,m:P.cs.m,superBalls:P.superBalls||0,decadeXI:P.decadeXI||0,adj:P.adj||0,balls:P.balls,titles:P.titles,caps:P.caps,peak:P.peak,secret:ret||G.phase==='retired'?secretShare(G):null,org:G.origin?.id||null,h:(G.phase==='hub'&&!G.origin?.bids&&((G.hseq=G.hseq||{})[G.year]=G.wcode?clubEntry(G):{club:C.name,ovr:P.ovr}),Object.fromEntries(Object.entries(G.hseq||{}).slice(-14))),bscore:G.lastB||0,by:G.lastBy||null,bst:G.lastN||null,races:G.races||{},assists:G.assists||{},my:G.S?G.S.year:null,phase:G.phase,inj:G.S&&G.S.inj?{s:G.S.inj.s,d:G.S.inj.d}:null,injY:G.S?G.S.year:null,mg:G.S?Object.fromEntries(G.S.m.filter(m=>m.g>0).map(m=>[String(m.slot),m.g])):{},pv:(P.pv=Math.max(P.pv||0,valOf(P))),val:valOf(P),ret:!!ret||G.phase==='retired',t:Date.now()};
+ const {t:sentAt,...told}=d,text=JSON.stringify([G.wcode,told]);if(quiet&&MP.told===text&&sentAt-MP.toldAt<QUIET)return;MP.told=text;MP.toldAt=sentAt;
  try{if(G.wcode)MP.db.doc('wplayers/'+MP.uid).set(Object.assign({world:G.wcode},d)).catch(()=>{});MP.db.doc('players/'+MP.uid).set(d).catch(()=>{MP.err='Nie udało się zapisać stanu na serwerze.';});}catch(e){}}
 function mpEmit(t){try{if(MP.room&&G&&G.p)MP.room.emit('feed',{uid:MP.uid,n:G.p.name,t,ts:Date.now()});}catch(e){}}
 // The seasons of everybody in the room, also of those who have already ended their careers.
@@ -805,7 +839,7 @@ function celebrate(t,sub,icon,gold,extra){UI.celeb.push(Object.assign({t,sub,ico
 function overlay(){
  // The gala has the whole screen. Other celebrations wait, otherwise they would play unseen behind it.
  if(RV.on)return '';
- if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bids?talentWindow():secretTime()?secretWindow():danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():typeof giftTime!=='undefined'&&giftTime()?giftWindow():typeof heirTime!=='undefined'&&heirTime()?heirWindow():capsuleTime()?capsuleWindow():choiceTime()?choiceWindow():'';if(UI.celeb[0].reveal)return cardWindow(UI.celeb[0]);if(UI.celeb[0].pack)return packWindow(UI.celeb[0]);if(UI.celeb[0].night)return nightWindow(UI.celeb[0]);if(UI.celeb[0].race)return raceWindow(UI.celeb[0]);if(UI.celeb[0].scandal)return scandalWindow(UI.celeb[0]);if(UI.celeb[0].buzz)return buzzWindow(UI.celeb[0]);if(UI.celeb[0].buzzEnd)return buzzEndWindow(UI.celeb[0]);if(UI.celeb[0].curse)return curseWindow(UI.celeb[0]);if(UI.celeb[0].sig)return sigWindow(UI.celeb[0]);if(UI.celeb[0].stay)return stayWindow(UI.celeb[0]);if(UI.celeb[0].secret)return secretDoneWindow(UI.celeb[0]);if(UI.celeb[0].move)return moveWindow(UI.celeb[0]);if(UI.celeb[0].press)return pressWindow(UI.celeb[0]);if(UI.celeb[0].pressEnd)return pressEndWindow(UI.celeb[0]);if(UI.celeb[0].origin)return originWindow(UI.celeb[0]);if(UI.celeb[0].interview)return interviewWindow(UI.celeb[0]);if(UI.celeb[0].scene)return sceneWindow(UI.celeb[0]);if(UI.celeb[0].nick)return nickWindow(UI.celeb[0]);if(UI.celeb[0].fall)return fallWindow(UI.celeb[0]);const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
+ if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bids?talentWindow():secretTime()?secretWindow():danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():typeof giftTime!=='undefined'&&giftTime()?giftWindow():typeof heirTime!=='undefined'&&heirTime()?heirWindow():capsuleTime()?capsuleWindow():choiceTime()?choiceWindow():'';if(UI.celeb[0].reveal)return cardWindow(UI.celeb[0]);if(UI.celeb[0].pack)return packWindow(UI.celeb[0]);if(UI.celeb[0].night)return nightWindow(UI.celeb[0]);if(UI.celeb[0].race)return raceWindow(UI.celeb[0]);if(UI.celeb[0].scandal)return scandalWindow(UI.celeb[0]);if(UI.celeb[0].buzz)return buzzWindow(UI.celeb[0]);if(UI.celeb[0].buzzEnd)return buzzEndWindow(UI.celeb[0]);if(UI.celeb[0].curse)return curseWindow(UI.celeb[0]);if(UI.celeb[0].sig)return sigWindow(UI.celeb[0]);if(UI.celeb[0].stay)return stayWindow(UI.celeb[0]);if(UI.celeb[0].nyePaid)return `<div class=ov><div class=bx>${nyePaidWindow(UI.celeb[0].nyePaid)}<button class=btn data-a=cel>Super!</button></div></div>`;if(UI.celeb[0].secret)return secretDoneWindow(UI.celeb[0]);if(UI.celeb[0].move)return moveWindow(UI.celeb[0]);if(UI.celeb[0].press)return pressWindow(UI.celeb[0]);if(UI.celeb[0].pressEnd)return pressEndWindow(UI.celeb[0]);if(UI.celeb[0].origin)return originWindow(UI.celeb[0]);if(UI.celeb[0].interview)return interviewWindow(UI.celeb[0]);if(UI.celeb[0].scene)return sceneWindow(UI.celeb[0]);if(UI.celeb[0].nick)return nickWindow(UI.celeb[0]);if(UI.celeb[0].fall)return fallWindow(UI.celeb[0]);const c=UI.celeb[0];const still=c._s?' still':'';c._s=1;c._id??=Math.random().toString(36).slice(2);let cf='';for(let i=0;i<26;i++)cf+=`<span class=cf style="left:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s">${pick(['🎉','✨','⚽','🏆','⭐'])}</span>`;
  return `<div class="ov${still}">${cf}<div class=bx><div class=big>${c.icon}</div><h2>${c.t}</h2><p>${c.sub||''}</p><button class=btn data-a=cel>Super!</button></div></div>`;}
 // ===== EKRANY =====
 function home(){
@@ -836,6 +870,7 @@ function home(){
  <div class=saveTools>${live&&free?`<button data-a=new data-n=${free.n}>+ Nowa kariera</button>`:''}
  <details class=saveList><summary>Twoje zapisy <span>${used.length} / 3</span></summary>${saves}</details></div></section>
  ${invite?'':room}
+ ${typeof nyeBanner==='function'?nyeBanner():''}
  <div class=homeLinks>${playerAccount?.card()||''}${playerFriends?.card()||''}${playerFriends?.box()||''}</div>
  ${weekPrizeCard()}${santaCard()}${homeMuseum()}
  <div class=homeTasks>${dailyCard()}${albumRow()}</div>
@@ -1497,7 +1532,7 @@ function hub(){
  <div class="foldBody">${flag(L.c)} ${esc(C.name)}${stayLine()}${groundName(C.name)}${L.t>=8?'<p>Puchary europejskie możliwe</p>':''}</div></details>
  ${careerGoal()}</section>
  <div class="rivalSlot">${friendCards()}</div>
- <div class="shortcuts">${links.map(([k,t,a])=>`<button data-a=${a}>${ic(k)}${t}</button>`).join('')}</div>
+ <div class="shortcuts">${typeof nyeStrip==='function'?nyeStrip():''}${links.map(([k,t,a])=>`<button data-a=${a}>${ic(k)}${t}</button>`).join('')}</div>
  <div class="career pane">${careerFold('career','Moja kariera','Mecze · '+P.cs.m,traitBadges(P)+profileExtras()+stats()+albumRow())}</div>
  </div>${extra?`<div class=careerExtras>${extra}</div>`:''}
  ${UI.cmp?`<div class=careerCompare>${cmpCard()}</div>`:''}
@@ -2337,7 +2372,7 @@ function render(){let h='';const inGame=!!G&&G.phase;
  while(PHOTOS.size>90)PHOTOS.delete(PHOTOS.keys().next().value);
  if(h.includes('data-wait='))watchMemories();
  playerFriends?.peek();
- runScene();runSigStage();}
+ runScene();runSigStage();if(typeof runNye==='function')runNye();}
 function startPlay(){
  const season=G.S;
  LIVE.seen={};UI.play={i:season.cursor||0};UI.starts={};UI.fb={};clearInterval(UI.tm);
@@ -2461,6 +2496,8 @@ async function turbo(n,stop){const rows=[],log=[];let note='';
   if(sum.triple)log.push(sy(sum.y)+' · 👑 Potrójna korona: '+sum.triple.club);
   for(const f of sum.roomFinals||[])log.push(sy(sum.y)+' · ⚡ Finał między Wami: '+f.club+' '+finalScore(f)+' '+f.opp);
   if(sum.stickers?.length)log.push(sy(sum.y)+' · 📒 Do albumu: '+sum.stickers.join(', '));
+  if(sum.nye)log.push(sy(sum.y)+' · 🎆 Karta: '+sum.nye.join(', '));
+  if(sum.nyePrize)log.push(sy(sum.y)+' · 🎁 Zadania eventowe: '+sum.nyePrize.join(', '));
   if(sum.song)log.push(sy(sum.y)+' · 🎵 Kibice układają o Tobie piosenkę');
   if(sum.night)log.push(sy(sum.y)+' · 🌟 Mecz życia: '+sum.night.club+' '+sum.night.gf+':'+sum.night.ga+' '+sum.night.opp);
   if(sum.back)log.push(sy(sum.y)+(sum.back.kind==='ovation'?' · 👏 Szpaler: ':' · 📢 Gwizdy: ')+sum.back.club);
@@ -2503,11 +2540,12 @@ function act(a,d,el){
  case'account':playerAccount?.open();return;
  case'friends':playerFriends?.open();return;case'party':playerFriends?.openParty(d.c);return;case'box':playerFriends?.openBox();return;case'keep':playerFriends?.openKeep();return;
  case'settings':openSettings();return;
- case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
+ case'tasksopen':UI.tasksFrom=UI.screen;UI.screen='tasks';UI.page??=typeof nyeOpen==='function'&&nyeOpen()?'event':PAGES.find(p=>p.tasks.some(t=>!tGet()[t.id]))?.id;syncAlbum();break;
  case'albumlink':openAlbumLink();return;
  case'taskback':UI.screen=UI.tasksFrom==='game'&&G?.p?'game':'home';break;
  case'albumpage':UI.page=d.k;break;
  case'sticker':openSticker(d.k);return;
+ case'nye':openNye();return;
  case'barSide':UI.barTop=!UI.barTop;refreshInstall();return;
  case'installGame':installGame();return;
  case'cel':if(UI.celeb[0]?.scene?.type==='song')hushSong();UI.celeb.shift();if(UI.filmNext&&!UI.celeb.length){UI.filmNext=false;if(G?.phase==='retired')setTimeout(showCareerFilm,0);}break;
@@ -3439,15 +3477,10 @@ function watchCard(){if(!G.wcode)return'';const fr=MP.wl.filter(x=>x.uid!==MP.ui
 // ===== ZADANIA: legendarne momenty =====
 const isFinal=(m,re)=>re.test(m.label||'')&&/— Finał$/.test(m.label||'');
 function timedGoals(m){
- const times=m.goalMinutes||[];
- return m.g>=5&&times.length===m.g&&times.some((t,i)=>i>=4&&t-times[i-4]<=9);
+ const times=(m.goalMinutes||[]).slice().sort((a,b)=>a-b);
+ return m.g>=4&&times.length===m.g&&times.some((t,i)=>times[i+3]-t<=9);
 }
-function comebackFinal(m){
- if(m.comp!=='E'||!isFinal(m,/Liga Mistrzów/)||m.pen!=='k+'||m.gf!==3||m.ga!==3||!m.min)return false;
- const home=m.hn!=null?m.hn===m.me:m.home!==false;
- const ours=home?m.homeMinutes:m.awayMinutes,theirs=home?m.awayMinutes:m.homeMinutes;
- return ours?.length===3&&theirs?.length===3&&theirs.every(t=>t<=45)&&Math.min(...ours)>45&&Math.max(...ours)-Math.min(...ours)<=6;
-}
+const comebackFinal=m=>clFinal(m)&&m.pen==='k+'&&lead(m,45)<0;
 // Match timelines: every goal with its minute, so comebacks can be recognised.
 function goalTimes(m){
  const home=m.hn!=null?m.hn===m.me:m.home!==false;return home?[m.homeMinutes||[],m.awayMinutes||[]]:[m.awayMinutes||[],m.homeMinutes||[]];
@@ -3461,39 +3494,41 @@ function cleanRun(list){let best=0,run=0;for(const m of list){if(!(m.min>0))cont
 function winRun(list){let best=0,run=0;for(const m of list){run=m.gf>m.ga?run+1:0;best=Math.max(best,run);}return best;}
 const won=(c,title)=>c.cab.filter(x=>x.t===title).length;
 const trophyRun=(c,title,n)=>Array.from({length:n},(_,i)=>c.sum.y-i).every(y=>c.cab.some(x=>x.y===y&&x.t===title));
+const FINAL=/— Finał$/,clubLand=(G,name)=>LGBY[G.clubs.find(c=>c.name===name)?.lg]?.c;
+const lgRow=h=>LG.find(l=>l.n===h.lg),topLg=L=>L.c&&!LG.some(l=>l.c===L.c&&l.t>L.t);
 const TASKS=[
  {id:'first',i:'🌱',t:'Pierwsze trafienie',d:'Strzel pierwszego gola w karierze. Bramkarz: zagraj pierwszy mecz bez straty gola.',l:'Każda legenda kiedyś zaczynała.',lv:1,ok:c=>c.st.g>0||c.pos==='GK'&&cleanRun(c.ms)>0},
  {id:'promo',i:'⬆️',t:'Awans!',d:'Awansuj z drużyną do wyższej ligi.',l:'Fiesta w całym mieście.',lv:1,ok:c=>!!c.sum.promo},
- {id:'lewy9',i:'🎯',t:'Szalone 9 minut',d:'Strzel 5 goli w jednym meczu. Od pierwszego do piątego może minąć najwyżej 9 minut.',l:'Lewandowski, Bayern–Wolfsburg 2015: 5 goli w 9 minut.',lv:5,pl:true,h:{w:'22 września 2015 · Monachium, Allianz Arena',s:'Bayern przegrywał z Wolfsburgiem 0:1. Pep Guardiola wpuścił Roberta Lewandowskiego po przerwie, a ten w niecałe 9 minut strzelił 5 goli. Bayern wygrał 5:1, a Lewy pobił przy tym kilka rekordów Guinnessa, m.in. najszybszego hat-tricka w historii Bundesligi.'},ok:c=>c.ms.some(timedGoals)},
+ {id:'lewy9',i:'🎯',t:'Szalone 9 minut',d:'Strzel 4 gole w ciągu 9 minut jednego meczu.',l:'Lewandowski, Bayern–Wolfsburg 2015: 5 goli w 9 minut.',lv:5,pl:true,h:{w:'22 września 2015 · Monachium, Allianz Arena',s:'Bayern przegrywał z Wolfsburgiem 0:1. Pep Guardiola wpuścił Roberta Lewandowskiego po przerwie, a ten w niecałe 9 minut strzelił 5 goli. Bayern wygrał 5:1, a Lewy pobił przy tym kilka rekordów Guinnessa, m.in. najszybszego hat-tricka w historii Bundesligi.'},ok:c=>c.ms.some(timedGoals)},
  {id:'climb',i:'🏟️',t:'Z okręgówki na szczyt',d:'Zagraj w Klasie A lub B, a potem w jednej z 5 topowych lig.',l:'Lewandowski: ze Znicza Pruszków do Bayernu.',lv:2,pl:true,h:{w:'2006–2014 · Pruszków, Poznań, Dortmund, Monachium',s:'Lewandowski grał w III lidze w Zniczu Pruszków, gdzie był królem strzelców. Potem przeszedł do Lecha Poznań, Borussii Dortmund i Bayernu Monachium, a w 2020 r. został najlepszym piłkarzem świata według FIFA.'},ok:c=>c.hist.some(h=>/^Klasa [AB]$/.test(h.lg))&&c.hist.some(h=>BIG5.some(b=>LGBY[b].n===h.lg))},
  {id:'wunder',i:'👶',t:'Cudowne dziecko',d:'Zagraj w Ekstraklasie albo wyżej przed 18. urodzinami.',l:'Debiuty Messiego i Lamine Yamala.',lv:2,ok:c=>c.age<=17&&c.L.t>=8&&c.st.m>0},
  {id:'derby3',i:'🔥',t:'Hat-trick w derbach',d:'Strzel 3 gole w meczu derbowym.',l:'Mecz, o którym miasto mówi latami.',lv:2,ok:c=>c.ms.some(m=>m.derby&&m.g>=3)},
  {id:'g40',i:'💯',t:'Maszyna do goli',d:'Strzel 40 goli w jednym sezonie.',l:'Messi 2012: 91 goli w roku kalendarzowym.',lv:3,ok:c=>c.st.g>=40},
  {id:'leicester',i:'🦊',t:'Bajka Leicester',d:'Zdobądź mistrzostwo ligi z klubem z dolnej połowy siły ligi.',l:'Leicester City 2016, kurs 5000:1.',lv:3,ok:c=>c.sum.pos===1&&c.weak},
  {id:'oneclub',i:'🏴',t:'Legenda jednego klubu',d:'Zagraj 10 sezonów w jednym klubie.',l:'Totti w Romie, Maldini w Milanie.',lv:3,goal:10,p:c=>{const n={};c.hist.forEach(h=>n[h.club]=(n[h.club]||0)+1);return Math.max(0,...Object.values(n));}},
-{id:'lewyreal',i:'🐝',t:'Cztery gole Realowi',d:'Strzel 4 gole Realowi Madryt w jednym półfinale Ligi Mistrzów.',l:'Lewandowski, Borussia–Real 2013: 4 gole.',lv:4,pl:true,h:{w:'24 kwietnia 2013 · Dortmund, Signal Iduna Park',s:'W pierwszym meczu półfinału Ligi Mistrzów Borussia Dortmund rozbiła Real Madryt 4:1, a wszystkie 4 gole strzelił Robert Lewandowski. Real prowadził wtedy José Mourinho, a w składzie był Cristiano Ronaldo. Dortmund awansował do finału na Wembley.'},ok:c=>c.ms.some(m=>m.comp==='E'&&m.label==='Liga Mistrzów — Półfinał'&&m.opp==='Real Madrid'&&m.g>=4)},
+{id:'lewyreal',i:'🐝',t:'Cztery gole w półfinale',d:'Strzel 4 gole w jednym meczu półfinału Ligi Mistrzów.',l:'Lewandowski, Borussia–Real 4:1 w 2013: wszystkie 4 gole.',lv:4,pl:true,h:{w:'24 kwietnia 2013 · Dortmund, Signal Iduna Park',s:'W pierwszym meczu półfinału Ligi Mistrzów Borussia Dortmund rozbiła Real Madryt 4:1, a wszystkie 4 gole strzelił Robert Lewandowski. Real prowadził wtedy José Mourinho, a w składzie był Cristiano Ronaldo. Dortmund awansował do finału na Wembley.'},ok:c=>c.ms.some(m=>m.comp==='E'&&m.label==='Liga Mistrzów — Półfinał'&&m.g>=4)},
  {id:'lewy41',i:'💪',t:'Rekord Gerda Müllera',d:'Strzel 41 goli w jednym sezonie Bundesligi.',l:'Lewandowski 2020/21: 41 goli w Bundeslidze.',lv:4,pl:true,h:{w:'22 maja 2021 · Monachium, ostatnia kolejka',s:'Rekord Gerda Müllera z sezonu 1971/72 (40 goli) przetrwał 49 lat. W ostatniej kolejce przeciw Augsburgowi Lewandowski długo nie mógł trafić i dopiero w 90. minucie strzelił 41. gola w sezonie. Pobił rekord, który uważano za nie do pobicia.'},ok:c=>c.L.id==='bund'&&c.st.lgG>=41},
  {id:'wembley',i:'🧤',t:'Mecz na Wembley',d:'Zagraj w meczu Polski z Anglią zakończonym remisem 1:1.',l:'Polska–Anglia 1:1 w 1973: awans na mundial.',lv:3,pl:true,h:{w:'17 października 1973 · Londyn, Wembley',s:'Anglia musiała wygrać, żeby pojechać na mundial. Przez cały mecz atakowała, a Jan Tomaszewski, przez Anglików nazwany „klaunem”, bronił wszystko. Jan Domarski strzelił gola na 1:0, a mecz skończył się remisem 1:1. Polska awansowała na MŚ 1974, a Anglia odpadła.'},ok:c=>c.ms.some(m=>m.comp==='N'&&m.min>0&&m.opp==='Anglia'&&m.gf===1&&m.ga===1&&!m.pen)},
- {id:'boniek82',i:'🎩',t:'Hat-trick Bońka',d:'Strzel wszystkie 3 gole w wygranym 3:0 meczu z Belgią na mundialu.',l:'Boniek, Polska–Belgia 3:0 na MŚ 1982.',lv:4,pl:true,h:{w:'28 czerwca 1982 · Barcelona, Camp Nou',s:'W drugiej rundzie Mundialu w Hiszpanii Zbigniew Boniek strzelił Belgii wszystkie 3 gole i Polska wygrała 3:0. Drużyna Antoniego Piechniczka zajęła potem 3. miejsce na świecie, a Boniek trafił do Juventusu.'},ok:c=>c.ms.some(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label)&&m.opp==='Belgia'&&m.g===3&&m.gf===3&&m.ga===0)},
+ {id:'boniek82',i:'🎩',t:'Hat-trick Bońka',d:'Strzel 3 gole w wygranym meczu z Belgią na mundialu.',l:'Boniek, Polska–Belgia 3:0 na MŚ 1982.',lv:4,pl:true,h:{w:'28 czerwca 1982 · Barcelona, Camp Nou',s:'W drugiej rundzie Mundialu w Hiszpanii Zbigniew Boniek strzelił Belgii wszystkie 3 gole i Polska wygrała 3:0. Drużyna Antoniego Piechniczka zajęła potem 3. miejsce na świecie, a Boniek trafił do Juventusu.'},ok:c=>c.ms.some(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label)&&m.opp==='Belgia'&&m.g>=3&&m.gf>m.ga)},
  {id:'lato74',i:'🦅',t:'Orły Górskiego',d:'Dojdź z Polską przynajmniej do półfinału Mistrzostw Świata.',l:'MŚ 1974: Polska 3. na świecie, Lato królem strzelców.',lv:4,pl:true,h:{w:'czerwiec–lipiec 1974 · RFN',s:'Drużyna Kazimierza Górskiego pokonała Argentynę, Włochy i Jugosławię. Odpadła dopiero po meczu z RFN rozegranym na zalanym deszczem boisku we Frankfurcie („mecz na wodzie”). W meczu o 3. miejsce Grzegorz Lato strzelił gola Brazylii, a z 7 golami został królem strzelców turnieju.'},ok:c=>c.sum.nt&&/Mistrzostwa Świata/.test(c.sum.nt.name)&&(c.sum.nt.won||/^(Finał|Półfinał)$/.test(c.sum.nt.stage))},
  {id:'euro16',i:'🇵🇱',t:'Ćwierćfinał Euro',d:'Dojdź z Polską przynajmniej do ćwierćfinału Euro.',l:'Euro 2016: Polska odpada dopiero po karnych z Portugalią.',lv:3,pl:true,h:{w:'25 i 30 czerwca 2016 · Saint-Étienne i Marsylia',s:'W 1/8 finału Polska po karnych pokonała Szwajcarię, a decydującego karnego strzelił Grzegorz Krychowiak. W ćwierćfinale z Portugalią Cristiano Ronaldo było 1:1 po golu Lewandowskiego w 2. minucie. Polska odpadła po karnych, a Portugalia wygrała całe Euro.'},ok:c=>c.sum.nt&&/^Euro/.test(c.sum.nt.name)&&(c.sum.nt.won||/^(Finał|Półfinał|Ćwierćfinał)$/.test(c.sum.nt.stage))},
  {id:'kuba',i:'🔁',t:'Wierny kibicom',d:'Zagraj 5 sezonów w jednym klubie i strzel w nich razem 50 goli.',l:'Błaszczykowski: Wisła, Borussia i powrót do Krakowa.',lv:3,pl:true,h:{w:'2019 · Kraków',s:'Jakub Błaszczykowski przez lata był kapitanem Borussii Dortmund i reprezentacji. W 2019 r. wrócił do Wisły Kraków, gdy klubowi groził upadek. Grał za symboliczne pieniądze i jeszcze pożyczył klubowi pieniądze, żeby go uratować.'},ok:c=>{const n={},g={};c.hist.forEach(h=>{n[h.club]=(n[h.club]||0)+1;g[h.club]=(g[h.club]||0)+(h.g||0);});return Object.keys(n).some(k=>n[k]>=5&&g[k]>=50);}},
- {id:'istanbul',i:'🌙',t:'Cud w Stambule',d:'Zagraj w finale LM. Od 0:3 do przerwy doprowadź z drużyną do 3:3 w ciągu 6 minut i wygraj po karnych.',l:'Liverpool 2005: od 0:3 do pucharu po karnych.',lv:4,pl:true,h:{w:'25 maja 2005 · Stambuł, Stadion Olimpijski Atatürka',s:'Liverpool przegrywał z Milanem 0:3 do przerwy, ale w 6 minut doprowadził do 3:3. W serii rzutów karnych Jerzy Dudek tańczył na linii bramkowej, by rozproszyć rywali, i obronił decydujący strzał Andrija Szewczenki. Polski bramkarz wygrał Ligę Mistrzów.'},ok:c=>c.ms.some(comebackFinal)},
+ {id:'istanbul',i:'🌙',t:'Cud w Stambule',d:'Wygraj finał Ligi Mistrzów po karnych, choć do przerwy Twoja drużyna przegrywała.',l:'Liverpool 2005: od 0:3 do pucharu po karnych.',lv:4,pl:true,h:{w:'25 maja 2005 · Stambuł, Stadion Olimpijski Atatürka',s:'Liverpool przegrywał z Milanem 0:3 do przerwy, ale w 6 minut doprowadził do 3:3. W serii rzutów karnych Jerzy Dudek tańczył na linii bramkowej, by rozproszyć rywali, i obronił decydujący strzał Andrija Szewczenki. Polski bramkarz wygrał Ligę Mistrzów.'},ok:c=>c.ms.some(comebackFinal)},
  {id:'treble',i:'👑',t:'Potrójna korona',d:'W jednym sezonie: mistrzostwo, puchar kraju i Liga Mistrzów.',l:'Barcelona 2009, Bayern 2013 i 2020.',lv:4,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'},
  {id:'ballon23',i:'🥇',t:'Złota Piłka przed 23. urodzinami',d:'Wygraj Złotą Piłkę, mając najwyżej 22 lata.',l:'Ronaldo Nazário 1997, 21 lat.',lv:4,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age<=22},
  {id:'eurofinal',i:'🛡️',t:'Bohater Euro',d:'Strzel gola w finale Euro.',l:'Gole, które przechodzą do historii turnieju.',lv:4,ok:c=>c.ms.some(m=>isFinal(m,/^Euro \d/)&&m.g>0)},
- {id:'invinc',i:'🛡️',t:'Niezwyciężeni',d:'Cały sezon ligowy bez porażki w jednej z 5 topowych lig.',l:'Arsenal 2003/04: 38 meczów bez porażki.',lv:5,ok:c=>{const L=c.ms.filter(m=>m.comp==='L');return BIG5.includes(c.L.id)&&L.length===c.S.rr&&L.every(m=>m.gf>=m.ga);}},
- {id:'g60',i:'💥',t:'73 gole w sezonie',d:'Strzel 73 gole dla klubu w jednym sezonie.',l:'Messi 2011/12: 73 gole dla Barcelony.',lv:5,ok:c=>c.st.g-(c.st.ntG||0)>=73},
+ {id:'invinc',i:'🛡️',t:'Prawie niezwyciężeni',d:'Cały sezon ligowy w jednej z 5 topowych lig z najwyżej 1 porażką.',l:'Arsenal 2003/04: 38 meczów bez porażki.',lv:5,ok:c=>{const L=c.ms.filter(m=>m.comp==='L');return BIG5.includes(c.L.id)&&L.length===c.S.rr&&L.filter(m=>m.gf<m.ga).length<=1;}},
+ {id:'g60',i:'💥',t:'60 goli w sezonie',d:'Strzel 60 goli dla klubu w jednym sezonie.',l:'Messi 2011/12: 73 gole dla Barcelony.',lv:5,ok:c=>c.st.g-(c.st.ntG||0)>=60},
  {id:'balls5',i:'🌟',t:'Pięć Złotych Piłek',d:'Wygraj Złotą Piłkę 5 razy w jednej karierze.',l:'Cristiano Ronaldo 5, Messi aż 8.',lv:5,goal:5,p:c=>won(c,'ZŁOTA PIŁKA')},
  {id:'g800',i:'🐐',t:'Klub 800',d:'Strzel 800 goli w karierze.',l:'Pełnoprawnie dokonali tego tylko Messi i Ronaldo.',lv:5,goal:800,p:c=>c.hist.reduce((s,h)=>s+(h.g||0),0)},
  {id:'wchat',i:'🎆',t:'Hat-trick w finale mundialu',d:'Strzel 3 gole w finale Mistrzostw Świata.',l:'Mbappé 2022 i Geoff Hurst 1966.',lv:5,ok:c=>c.ms.some(m=>m.comp==='N'&&isFinal(m,/Mistrzostwa Świata/)&&m.g>=3)},
- {id:'grand',i:'💎',t:'Wielki szlem',d:'W jednym sezonie: mistrzostwo, puchar kraju, Liga Mistrzów, turniej z Polską i Złota Piłka.',l:'Takiego sezonu nie miał nikt w historii.',lv:5,ok:c=>c.sum.pos===1&&c.sum.cup&&c.sum.cup.won&&c.sum.eu&&c.sum.eu.won&&c.sum.eu.code==='CL'&&c.sum.nt&&c.sum.nt.won&&c.sum.ballon&&c.sum.ballon.won},
+ {id:'grand',i:'💎',t:'Wielki szlem',d:'W jednym sezonie zdobądź 4 z 5: mistrzostwo, puchar kraju, Liga Mistrzów, turniej z Polską, Złota Piłka.',l:'Wszystkich pięciu naraz nie zdobył nikt w historii.',lv:5,ok:({sum:s})=>[s.pos===1,s.cup?.won,s.eu?.won&&s.eu.code==='CL',s.nt?.won,s.ballon?.won].filter(Boolean).length>=4},
  {id:'bToBall',i:'🪜',t:'Od Klasy B do Złotej Piłki',d:'Zacznij karierę w Klasie B i wygraj Złotą Piłkę.',l:'Podtytuł tej gry. Spróbuj go spełnić.',lv:5,ok:c=>c.G.hist.length&&c.G.hist[0].lg==='Klasa B'&&c.sum.ballon&&c.sum.ballon.won},
  {id:'oldball',i:'👴',t:'Wieczny geniusz',d:'Wygraj Złotą Piłkę, mając co najmniej 35 lat.',l:'Stanley Matthews: pierwsza Złota Piłka w 1956 r., w wieku 41 lat.',lv:5,ok:c=>c.sum.ballon&&c.sum.ballon.won&&c.age>=35},
- {id:'pele1000',i:'👑',t:'Gol numer 1000',d:'Strzel 1000 goli w karierze.',l:'Pelé, Maracanã 1969.',lv:6,goal:1000,p:c=>c.hist.reduce((s,h)=>s+(h.g||0),0)},
- {id:'messi91',i:'🐐',t:'91 goli w roku',d:'Strzel 91 goli w roku kalendarzowym (wiosna i jesień, klub i kadra).',l:'Messi 2012: pobity rekord Gerda Müllera (85).',lv:6,ok:c=>c.calendarGoals>=91},
+ {id:'pele1000',i:'👑',t:'Klub 900',d:'Miej w karierze razem 900 goli i asyst.',l:'Cristiano Ronaldo: gol numer 900, wrzesień 2024.',lv:6,goal:900,p:c=>c.hist.reduce((s,h)=>s+(h.g||0)+(h.a||0),0)},
+ {id:'messi91',i:'🐐',t:'Rok jak Messi',d:'Strzel 60 goli w roku kalendarzowym (wiosna i jesień, klub i kadra).',l:'Messi 2012: 91 goli, rekord wszech czasów.',lv:6,ok:c=>c.calendarGoals>=60},
  {id:'fontaine13',i:'🇫🇷',t:'13 goli na jednym mundialu',d:'Strzel 13 goli na jednych Mistrzostwach Świata.',l:'Just Fontaine, Szwecja 1958.',lv:6,ok:c=>c.ms.filter(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label||'')).reduce((s,m)=>s+(m.g||0),0)>=13,h:{w:'czerwiec 1958 · Szwecja',s:'Francuz Just Fontaine pojechał na mundial jako rezerwowy i grał w pożyczonych butach, bo jego własne się rozpadły. Strzelił 13 goli w 6 meczach, w tym 4 w meczu o 3. miejsce z RFN. Najbliżej był potem Gerd Müller, który w 1970 r. strzelił 10 goli.'}},
- {id:'giggs13',i:'🏴',t:'13 mistrzostw Anglii',d:'Wygraj Premier League 13 razy w jednej karierze.',l:'Ryan Giggs: 13 tytułów Premier League z Manchesterem United.',lv:6,goal:13,p:c=>won(c,'Mistrzostwo — Premier League')},
+ {id:'giggs13',i:'🏴',t:'10 mistrzostw Anglii',d:'Wygraj Premier League 10 razy w jednej karierze.',l:'Ryan Giggs: 13 tytułów Premier League z Manchesterem United.',lv:6,goal:10,p:c=>won(c,'Mistrzostwo — Premier League')},
  {id:'real3',i:'🤍',t:'Trzy Ligi Mistrzów z rzędu',d:'Wygraj Ligę Mistrzów 3 sezony z rzędu.',l:'Real Madryt Zidane’a 2016, 2017, 2018.',lv:6,ok:c=>trophyRun(c,'Liga Mistrzów',3)},
  {id:'messi4',i:'✨',t:'Cztery Złote Piłki z rzędu',d:'Wygraj Złotą Piłkę 4 sezony z rzędu.',l:'Leo Messi 2009–2012.',lv:6,ok:c=>trophyRun(c,'ZŁOTA PIŁKA',4)},
  {id:'wcpl',i:'🌍',t:'Mistrzostwo świata z Polską',d:'Wygraj Mistrzostwa Świata z reprezentacją Polski.',l:'Marzenie, którego nie spełniło żadne pokolenie.',lv:5,ok:c=>c.sum.nt&&c.sum.nt.won&&/Mistrzostwa Świata/.test(c.sum.nt.name)},
@@ -3512,8 +3547,8 @@ const TASKS=[
  {id:'euro04',i:'🏛️',t:'Mistrzostwo Europy',d:'Wygraj Euro z reprezentacją Polski.',l:'Grecja 2004: nikt na nią nie stawiał, a zdobyła złoto.',lv:5,ok:c=>c.sum.nt&&c.sum.nt.won&&/^Euro/.test(c.sum.nt.name)},
  {id:'nthat',i:'🦅',t:'Hat-trick z orzełkiem',d:'Strzel 3 gole w jednym meczu reprezentacji.',l:'Trzy razy ten sam ryk Narodowego.',lv:3,ok:c=>c.ms.some(m=>m.comp==='N'&&m.g>=3)},
  // Wielkie mecze
- {id:'camp99',i:'⏱️',t:'Camp Nou 1999',d:'Wygraj finał Ligi Mistrzów bez karnych, choć w 80. minucie Twoja drużyna przegrywała.',l:'Manchester United–Bayern 2:1, dwa gole w doliczonym czasie.',lv:5,ok:c=>c.ms.some(m=>clFinal(m)&&m.gf>m.ga&&lead(m,80)<0),h:{w:'26 maja 1999 · Barcelona, Camp Nou',s:'Bayern prowadził 1:0 od 6. minuty do końca regulaminowego czasu. W doliczonym czasie Teddy Sheringham wyrównał, a chwilę później Ole Gunnar Solskjær dał Manchesterowi United wygraną 2:1 i potrójną koronę.'}},
- {id:'aguero',i:'🌋',t:'Gol na mistrzostwo',d:'W ostatniej kolejce strzel gola w 85. minucie lub później, wygraj jednym golem i zdobądź mistrzostwo.',l:'Sergio Agüero, Manchester City–QPR 3:2, 93:20.',lv:5,ok:c=>{const m=c.ms.filter(m=>m.comp==='L').at(-1);return c.sum.pos===1&&m&&m.gf-m.ga===1&&(m.goalMinutes||[]).some(t=>t>=85);},h:{w:'13 maja 2012 · Manchester, Etihad Stadium',s:'City potrzebowało wygranej z QPR, a po 90 minutach przegrywało 1:2. Edin Džeko wyrównał w doliczonym czasie, a o 93:20 Sergio Agüero strzelił na 3:2. City zdobyło mistrzostwo po 44 latach, wyprzedzając Manchester United tylko różnicą bramek.'}},
+ {id:'camp99',i:'⏱️',t:'Camp Nou 1999',d:'Wygraj finał Ligi Mistrzów bez karnych, choć po godzinie gry Twoja drużyna przegrywała.',l:'Manchester United–Bayern 2:1, dwa gole w doliczonym czasie.',lv:5,ok:c=>c.ms.some(m=>clFinal(m)&&m.gf>m.ga&&lead(m,60)<0),h:{w:'26 maja 1999 · Barcelona, Camp Nou',s:'Bayern prowadził 1:0 od 6. minuty do końca regulaminowego czasu. W doliczonym czasie Teddy Sheringham wyrównał, a chwilę później Ole Gunnar Solskjær dał Manchesterowi United wygraną 2:1 i potrójną koronę.'}},
+ {id:'aguero',i:'🌋',t:'Gol na mistrzostwo',d:'W ostatniej kolejce strzel gola w 80. minucie lub później, wygraj jednym golem i zdobądź mistrzostwo.',l:'Sergio Agüero, Manchester City–QPR 3:2, 93:20.',lv:5,ok:c=>{const m=c.ms.filter(m=>m.comp==='L').at(-1);return c.sum.pos===1&&m&&m.gf-m.ga===1&&(m.goalMinutes||[]).some(t=>t>=80);},h:{w:'13 maja 2012 · Manchester, Etihad Stadium',s:'City potrzebowało wygranej z QPR, a po 90 minutach przegrywało 1:2. Edin Džeko wyrównał w doliczonym czasie, a o 93:20 Sergio Agüero strzelił na 3:2. City zdobyło mistrzostwo po 44 latach, wyprzedzając Manchester United tylko różnicą bramek.'}},
  {id:'brazil71',i:'😱',t:'Siedem do jednego',d:'Wygraj mecz dokładnie 7:1.',l:'Brazylia–Niemcy 1:7, półfinał mundialu 2014.',lv:4,ok:c=>c.ms.some(m=>m.min>0&&m.gf===7&&m.ga===1),h:{w:'8 lipca 2014 · Belo Horizonte, Mineirão',s:'Gospodarze grali bez kontuzjowanego Neymara i zawieszonego Thiago Silvy. Niemcy prowadzili 5:0 już po 29 minutach, a skończyło się 7:1. Miroslav Klose strzelił wtedy swojego 16. gola na mundialach i pobił rekord Ronaldo.'}},
  {id:'messi5',i:'🖐️',t:'Pięć goli w Lidze Mistrzów',d:'Strzel 5 goli w jednym meczu Ligi Mistrzów.',l:'Messi z Leverkusen 2012, Haaland z Lipskiem 2023.',lv:5,ok:c=>c.ms.some(m=>m.comp==='E'&&/^Liga Mistrzów/.test(m.label)&&m.g>=5)},
  {id:'drogba12',i:'🐘',t:'Bohater finału',d:'Strzel gola w finale Ligi Mistrzów i zdobądź puchar.',l:'Didier Drogba, Chelsea 2012.',lv:4,ok:c=>c.ms.some(m=>clFinal(m)&&m.g>0&&wonMatch(m)),h:{w:'19 maja 2012 · Monachium, Allianz Arena',s:'Chelsea grała finał na stadionie rywala. Bayern strzelił w 83. minucie, ale pięć minut później Didier Drogba wyrównał głową. Potem to on wykorzystał ostatniego karnego i Chelsea pierwszy raz wygrała Ligę Mistrzów.'}},
@@ -3548,7 +3583,47 @@ const TASKS=[
  {id:'roomfinal',i:'⚡',t:'Finał między Wami',d:'Pokonaj w finale gracza z pokoju.',l:'Będzie o czym przypominać latami.',lv:4,ok:c=>(c.G.roomFinals||[]).some(f=>f.won)},
  {id:'telepatia',i:'🧠',t:'Telepatia',d:'W jednym meczu Ty i gracz z pokoju z Twojej drużyny macie po golu i asyście.',l:'Podania z zamkniętymi oczami.',lv:3,ok:c=>c.ms.some(m=>m.g>0&&m.a>0&&Object.values(m.mg||{}).some(v=>v.g>0&&v.a>0))},
  {id:'hairwon',i:'💈',t:'Mistrzostwo nożyczek',d:'Wygraj zakład o fryzurę.',l:'Wybór należy do Ciebie. Bez litości.',lv:2,ok:c=>!!c.G.hairWon},
- {id:'hairlost',i:'🤡',t:'Zakład to zakład',d:'Przegraj zakład o fryzurę i noś ją przez cały sezon.',l:'Włosy odrosną, zdjęcia zostaną.',lv:2,ok:c=>(c.G.cuts||[]).some(x=>x.y===c.sum.y)}];
+ {id:'hairlost',i:'🤡',t:'Zakład to zakład',d:'Przegraj zakład o fryzurę i noś ją przez cały sezon.',l:'Włosy odrosną, zdjęcia zostaną.',lv:2,ok:c=>(c.G.cuts||[]).some(x=>x.y===c.sum.y)},
+ // Sezon do zapamiętania
+ {id:'win10',i:'🔟',t:'Dziesięć z rzędu',d:'Wygraj z drużyną 10 meczów z rzędu. Liczą się wszystkie rozgrywki.',l:'Od szóstego meczu nikt nie zmienia skarpetek.',lv:3,ok:c=>winRun(c.ms.filter(m=>m.comp!=='N'))>=10},
+ {id:'fort',i:'🏰',t:'Twierdza',d:'Przejdź cały sezon ligowy bez porażki u siebie.',l:'Autokary gości zawracają już na rondzie.',lv:3,ok:c=>{const h=c.ms.filter(m=>m.comp==='L'&&m.home);return h.length>=10&&h.every(m=>m.gf>=m.ga);}},
+ {id:'full',i:'⏱️',t:'Od deski do deski',d:'Zagraj we wszystkich meczach ligowych sezonu.',l:'Rezerwowy na Twojej pozycji nauczył się robić na drutach.',lv:3,ok:c=>{const l=c.ms.filter(m=>m.comp==='L');return l.length>=c.S.rr&&l.every(m=>m.min>0);}},
+ {id:'double10',i:'⚖️',t:'Dwucyfrówka',d:'Napastnik lub pomocnik: zalicz w sezonie co najmniej 10 goli i 10 asyst.',l:'Jedni strzelają, drudzy podają. A Ty nie umiesz się zdecydować.',lv:3,pos:['ATT','MID'],ok:c=>!wall(c)&&c.st.g>=10&&c.st.a>=10},
+ {id:'one0',i:'🪙',t:'Złote 1:0',d:'Zagraj w sezonie w 8 meczach wygranych 1:0.',l:'Trzy punkty ważą tyle samo, co przy 5:0.',lv:3,ok:c=>c.ms.filter(m=>m.min>0&&m.gf===1&&m.ga===0).length>=8},
+ {id:'six0',i:'🎾',t:'Wynik jak w tenisie',d:'Zagraj w meczu wygranym co najmniej sześcioma golami.',l:'Od czwartego gola tablica świetlna prosi o litość.',lv:3,ok:c=>c.ms.some(m=>m.min>0&&m.gf-m.ga>=6)},
+ {id:'city',i:'🎨',t:'Kolor miasta',d:'Zagraj w sezonie co najmniej 2 mecze derbowe i wygraj wszystkie.',l:'Do lata cała ulica nosi jeden kolor.',lv:2,ok:c=>{const d=c.ms.filter(m=>m.derby&&m.min>0);return d.length>=2&&d.every(m=>m.gf>m.ga);}},
+ {id:'dbl',i:'🏆',t:'Dublet',d:'Wygraj w jednym sezonie ligę i krajowy puchar.',l:'Feta trwa dwa dni, bo na jeden autokar to za dużo srebra.',lv:3,ok:c=>c.sum.pos===1&&!!c.sum.cup?.won},
+ {id:'nine5',i:'📈',t:'Prawie dycha',d:'Zagraj mecz na ocenę co najmniej 9,5.',l:'Dziennikarz szukał w regulaminie, czy wolno dać więcej.',lv:3,ok:c=>c.ms.some(m=>m.min>0&&m.r>=9.5)},
+ // Długa droga
+ {id:'m500',i:'🥾',t:'Pięćset meczów',d:'Rozegraj 500 meczów w karierze.',l:'Trzydzieści par korków i jedno kolano, które czuje deszcz.',lv:3,goal:500,p:c=>c.hist.reduce((s,h)=>s+(h.m||0),0)},
+ {id:'t10',i:'🗄️',t:'Druga gablota',d:'Zdobądź z klubami 10 trofeów.',l:'Pierwsza się zapełniła. Stolarz zna już Twój numer.',lv:3,goal:10,p:c=>c.hist.reduce((s,h)=>s+(h.titles||0),0)},
+ {id:'clubs6',i:'🧳',t:'Walizka przy drzwiach',d:'Zagraj w 6 różnych klubach.',l:'W szafie wisi sześć szalików i żaden nie pasuje do kurtki.',lv:3,goal:6,p:c=>new Set(c.hist.map(h=>h.club)).size},
+ {id:'lands4',i:'🛂',t:'Pieczątki w paszporcie',d:'Zagraj w ligach 4 różnych krajów.',l:'„Dzień dobry” umiesz już powiedzieć wszędzie.',lv:3,goal:4,p:c=>new Set(c.hist.map(h=>LG.find(l=>l.n===h.lg)?.c).filter(Boolean)).size},
+ {id:'old38',i:'🧦',t:'Jeszcze jeden sezon',d:'Zagraj co najmniej 15 meczów w sezonie, mając 38 lat lub więcej.',l:'Mówisz to od czterech lat i nikt już nie protestuje.',lv:2,ok:c=>c.age>=38&&c.st.m>=15},
+ {id:'ovr90',i:'🚀',t:'Klub 90',d:'Osiągnij ocenę zawodnika 90.',l:'Od tej liczby obrońcy zaczynają się żegnać z rodziną.',lv:3,goal:90,p:c=>c.P.ovr||0},
+ {id:'cups5',i:'🏺',t:'Kolekcjoner pucharów',d:'Wygraj 5 krajowych pucharów.',l:'Kwiaty w domu stoją wyłącznie w srebrze.',lv:4,goal:5,p:c=>c.cab.filter(x=>x.i==='🏅').length},
+ {id:'ga300',i:'🧮',t:'Trzysta podpisów',d:'Napastnik lub pomocnik: miej w karierze razem 300 goli i asyst.',l:'Statystyk klubu poprosił o nowy zeszyt.',lv:3,pos:['ATT','MID'],goal:300,p:c=>wall(c)?0:c.hist.reduce((s,h)=>s+(h.g||0)+(h.a||0),0)},
+ {id:'clean100',i:'🧊',t:'Sto razy zero',d:'Bramkarz lub obrońca: zachowaj 100 czystych kont w karierze.',l:'Siatka w Twojej bramce jest jak nowa.',lv:3,pos:['GK','DEF'],goal:100,p:c=>wall(c)?c.hist.reduce((s,h)=>s+(h.clean||0),0):0},
+ // Kronika futbolu
+ {id:'reyman27',i:'🎩',t:'Rekord z 1927 roku',d:'Strzel 25 goli w jednym sezonie Ekstraklasy.',l:'Henryk Reyman strzelił dla Wisły 37. Do dziś nikt go nie dogonił.',lv:3,pl:true,ok:c=>c.L.id==='ekl'&&c.ms.filter(m=>m.comp==='L').reduce((s,m)=>s+(m.g||0),0)>=25,h:{w:'1927 · Kraków, pierwszy sezon polskiej ligi',s:'Liga dopiero ruszała, a Henryk Reyman od razu ustawił poprzeczkę na lata. Strzelił 37 goli, został królem strzelców, a Wisła zdobyła mistrzostwo. Tego rekordu nie pobił w polskiej lidze jeszcze nikt.'}},
+ {id:'bern54',i:'🌧️',t:'Cud w Bernie',d:'Wygraj finał dowolnych rozgrywek, choć Twoja drużyna w nim przegrywała.',l:'RFN–Węgry 3:2, finał mundialu 1954.',lv:3,ok:c=>c.ms.some(m=>m.min>0&&FINAL.test(m.label||'')&&wonMatch(m)&&worst(m)<0),h:{w:'4 lipca 1954 · Berno, Wankdorfstadion',s:'Węgrzy nie przegrali od czterech lat i po ośmiu minutach finału prowadzili 2:0. Lało jak z cebra. Niemcy wyrównali jeszcze przed 20. minutą, a sześć minut przed końcem Helmut Rahn strzelił na 3:2.'}},
+ {id:'puskas60',i:'🎞️',t:'Finał wszech czasów',d:'Wygraj finał europejskiego pucharu co najmniej trzema golami.',l:'Real Madryt–Eintracht 7:3, finał Pucharu Europy 1960.',lv:4,ok:c=>c.ms.some(m=>m.min>0&&m.comp==='E'&&FINAL.test(m.label||'')&&m.gf-m.ga>=3),h:{w:'18 maja 1960 · Glasgow, Hampden Park',s:'Na trybunach siedziało ponad 120 tysięcy ludzi. Ferenc Puskás strzelił 4 gole, a Alfredo Di Stéfano 3. Real wygrał 7:3 i wziął piąty Puchar Europy z rzędu.'}},
+ {id:'celtic67',i:'🍀',t:'Lwy z Lizbony',d:'Wygraj europejski puchar z klubem spoza 5 topowych lig.',l:'Celtic–Inter 2:1, finał Pucharu Europy 1967.',lv:4,ok:c=>!BIG5.includes(c.L.id)&&!!c.sum.eu?.won,h:{w:'25 maja 1967 · Lizbona, Estádio Nacional',s:'Wszyscy piłkarze Celticu urodzili się najwyżej 30 mil od swojego stadionu w Glasgow. Przegrywali z Interem po karnym, ale atakowali bez przerwy i wygrali 2:1. To był pierwszy Puchar Europy dla brytyjskiego klubu.'}},
+ {id:'azteca70',i:'🌞',t:'Mecz stulecia',d:'Zagraj w meczu wygranym 4:3.',l:'Włochy–RFN 4:3, półfinał mundialu 1970.',lv:2,ok:c=>c.ms.some(m=>m.min>0&&m.gf===4&&m.ga===3),h:{w:'17 czerwca 1970 · Meksyk, Estadio Azteca',s:'Po 90 minutach było 1:1. W dogrywce padło jeszcze pięć goli, a Franz Beckenbauer grał z ręką na temblaku. Pod stadionem wisi dziś tablica upamiętniająca „mecz stulecia”.'}},
+ {id:'forest79',i:'🌳',t:'Z zaplecza na tron',d:'Awansuj z klubem do najwyższej ligi, a potem zdobądź z nim mistrzostwo kraju.',l:'Nottingham Forest: awans 1977, mistrzostwo 1978.',lv:4,ok:c=>c.sum.pos===1&&topLg(c.L)&&c.hist.some(h=>h.club===c.club&&h.y<c.sum.y&&lgRow(h)?.c===c.L.c&&lgRow(h).t<c.L.t),h:{w:'1977–1980 · Nottingham',s:'Brian Clough wprowadził Nottingham Forest do najwyższej ligi z trzeciego miejsca. Rok później klub był mistrzem Anglii, a potem wygrał Puchar Europy dwa razy z rzędu, w 1979 i 1980 roku.'}},
+ {id:'widzew83',i:'🧣',t:'Wielki Widzew',d:'Wygraj z polskim klubem mecz w fazie pucharowej europejskiego pucharu.',l:'Widzew–Liverpool 2:0, ćwierćfinał Pucharu Europy 1983.',lv:3,pl:true,ok:c=>c.L.c==='PL'&&c.ms.some(m=>m.min>0&&m.comp==='E'&&wonMatch(m)),h:{w:'2 marca 1983 · Łódź',s:'Liverpool był wtedy najlepszą drużyną Anglii. Mirosław Tłokiński i Wiesław Wraga strzelili po golu i Widzew wygrał 2:0. W rewanżu przegrał tylko 2:3 i wszedł do półfinału Pucharu Europy.'}},
+ {id:'maradona86',i:'🕺',t:'Dwa gole Diego',d:'Strzel 2 gole w jednym meczu fazy pucharowej Mistrzostw Świata.',l:'Argentyna–Anglia 2:1, ćwierćfinał mundialu 1986.',lv:4,ok:c=>c.ms.some(m=>m.comp==='N'&&/Mistrzostwa Świata/.test(m.label||'')&&!/grupa/.test(m.label)&&m.g>=2),h:{w:'22 czerwca 1986 · Meksyk, Estadio Azteca',s:'Pierwszego gola Diego Maradona wbił ręką, czego sędzia nie zauważył. Cztery minuty później minął pół angielskiej drużyny i strzelił bramkę, którą kibice wybrali golem stulecia.'}},
+ {id:'dania92',i:'🏖️',t:'Prosto z wakacji',d:'Pokonaj Niemcy na Euro lub Mistrzostwach Świata.',l:'Dania–Niemcy 2:0, finał Euro 1992.',lv:3,ok:c=>c.ms.some(m=>m.comp==='N'&&m.min>0&&m.opp==='Niemcy'&&/^(Euro|Mistrzostwa Świata) /.test(m.label||'')&&wonMatch(m)),h:{w:'26 czerwca 1992 · Göteborg, Ullevi',s:'Duńczycy nie zakwalifikowali się na Euro. Zaproszono ich na chwilę przed turniejem, w miejsce wykluczonej Jugosławii. Wyrzucili Holandię po karnych, a w finale pokonali mistrzów świata Niemców 2:0.'}},
+ // Noce, które pamiętamy
+ {id:'baggio94',i:'☀️',t:'Najdłuższe jedenaście metrów',d:'Zagraj w finale przegranym po rzutach karnych.',l:'Brazylia–Włochy, finał mundialu 1994. Po porażce też się wstaje.',lv:3,ok:c=>c.ms.some(m=>m.min>0&&FINAL.test(m.label||'')&&m.pen==='k-'),h:{w:'17 lipca 1994 · Pasadena, Rose Bowl',s:'Roberto Baggio wciągnął Włochów do finału prawie sam. Po 120 minutach było 0:0, a jego karny poleciał nad poprzeczką i Brazylia została mistrzem. Baggio grał potem jeszcze dziesięć lat i strzelił ponad sto goli.'}},
+ {id:'milla94',i:'💃',t:'Taniec przy chorągiewce',d:'Strzel gola w reprezentacji, mając co najmniej 36 lat.',l:'Roger Milla, gol na mundialu w wieku 42 lat.',lv:3,ok:c=>c.age>=36&&c.ms.some(m=>m.comp==='N'&&m.g>0),h:{w:'28 czerwca 1994 · Stanford, Kalifornia',s:'Roger Milla z Kamerunu miał 42 lata i 39 dni, gdy strzelił gola Rosji. Nikt starszy nie trafił na mundialu. Cztery lata wcześniej cały świat uczył się jego tańca przy chorągiewce.'}},
+ {id:'alaves01',i:'🎢',t:'Dziewięć goli',d:'Zagraj w meczu, w którym padło co najmniej 9 goli.',l:'Liverpool–Alavés 5:4, finał Pucharu UEFA 2001.',lv:2,ok:c=>c.ms.some(m=>m.min>0&&m.gf+m.ga>=9),h:{w:'16 maja 2001 · Dortmund, Westfalenstadion',s:'Alavés grało w europejskich pucharach pierwszy raz i trzy razy goniło Liverpool. Wyrównało w 88. minucie na 4:4. Rozstrzygnął dopiero samobójczy gol w dogrywce, trzy minuty przed karnymi.'}},
+ {id:'rooney02',i:'🎒',t:'Zapamiętajcie to nazwisko',d:'Strzel gola w Ekstraklasie albo wyżej przed 18. urodzinami.',l:'Wayne Rooney, 16 lat, Everton–Arsenal 2:1.',lv:2,ok:c=>c.age<=17&&c.L.t>=8&&c.ms.some(m=>m.comp==='L'&&m.g>0),h:{w:'19 października 2002 · Liverpool, Goodison Park',s:'Do 17. urodzin brakowało mu pięciu dni. Wayne Rooney wszedł z ławki w 80. minucie i w ostatniej strzelił z dystansu na 2:1. Arsenal przegrał wtedy w lidze pierwszy raz od 30 meczów.'}},
+ {id:'ronaldo09',i:'📸',t:'Najdroższy na świecie',d:'Pobij rekord transferowy świata.',l:'Cristiano Ronaldo, 94 miliony euro, lato 2009.',lv:4,ok:c=>won(c,'Najdroższy piłkarz świata')>0,h:{w:'6 lipca 2009 · Madryt, Santiago Bernabéu',s:'Real zapłacił za Cristiano Ronaldo 94 miliony euro. Na samo powitanie przyszło około 80 tysięcy ludzi, choć nie grano żadnego meczu. W Madrycie strzelił potem 450 goli.'}},
+ {id:'poznan10',i:'🕺',t:'Zróbmy Poznań',d:'Pokonaj angielski klub, grając w polskim klubie.',l:'Lech–Manchester City 3:1, Liga Europy 2010.',lv:4,pl:true,ok:c=>c.L.c==='PL'&&c.ms.some(m=>m.min>0&&m.comp==='E'&&wonMatch(m)&&clubLand(c.G,m.opp)==='EN'),h:{w:'4 listopada 2010 · Poznań',s:'Lech pokonał bogaty Manchester City 3:1. Kibicom gości tak spodobało się skakanie tyłem do boiska, że zabrali je do Anglii. Do dziś nazywają je tam „The Poznań”.'}},
+ {id:'remontada17',i:'🌋',t:'Sześć w Europie',d:'Wygraj mecz europejskiego pucharu, w którym Twoja drużyna strzeli co najmniej 6 goli.',l:'Barcelona–PSG 6:1, Liga Mistrzów 2017.',lv:4,ok:c=>c.ms.some(m=>m.min>0&&m.comp==='E'&&m.gf>=6&&m.gf>m.ga),h:{w:'8 marca 2017 · Barcelona, Camp Nou',s:'Barcelona przegrała pierwszy mecz 0:4. W rewanżu do 88. minuty prowadziła 3:1 i potrzebowała jeszcze trzech goli. Strzeliła je, ostatniego w 95. minucie. Nikt wcześniej nie odrobił w Lidze Mistrzów czterech bramek.'}},
+ {id:'piast19',i:'🏭',t:'Mistrz, na którego nikt nie stawiał',d:'Zdobądź mistrzostwo Ekstraklasy z klubem z dolnej połowy siły ligi.',l:'Piast Gliwice, mistrz Polski 2019.',lv:4,pl:true,ok:c=>c.L.id==='ekl'&&c.sum.pos===1&&c.weak,h:{w:'19 maja 2019 · Gliwice',s:'Rok wcześniej Piast ledwo utrzymał się w lidze. W ostatniej kolejce pokonał Lecha 1:0 po golu Piotra Parzyszka i pierwszy raz w historii został mistrzem Polski.'}},
+ {id:'haaland23',i:'🧊',t:'Maszyna z Północy',d:'Strzel 30 goli w jednym sezonie Premier League.',l:'Erling Haaland, 36 goli w pierwszym sezonie w Anglii.',lv:4,ok:c=>c.L.id==='epl'&&c.ms.filter(m=>m.comp==='L').reduce((s,m)=>s+(m.g||0),0)>=30,h:{w:'sezon 2022/23 · Manchester',s:'Erling Haaland przyszedł do Manchesteru City i od razu strzelił w lidze 36 goli. Pobił rekord Andy’ego Cole’a i Alana Shearera, którzy mieli po 34. City zdobyło wtedy potrójną koronę.'}}];
 const LVL=['','Łatwe','Średnie','Trudne','Legendarne','Prawie niemożliwe','Rekord wszech czasów'];
 const TASK=Object.fromEntries(TASKS.map(t=>[t.id,t]));
 // The album: every page is one theme, three stickers in a row.
@@ -3561,7 +3636,11 @@ const PAGES=[
  ['klub','🏴','Klubowe legendy','lech oneclub leicester rescue ibra3 treble invinc real3 giggs13'],
  ['gole','⚽','Gole i asysty','asyst3 g40 a200 kdb20 g60 g800 messi91 fontaine13 pele1000'],
  ['zlote','🌟','Złote Piłki','ballon23 modric18 oldball bToBall balls5 decade grand messi4 superball'],
- ['ekipa','👥','Z ekipą','hairwon hairlost duo telepatia trio roomfinal']].map(([id,icon,name,ids])=>({id,icon,name,tasks:ids.split(' ').map(x=>TASK[x])}));
+ ['ekipa','👥','Z ekipą','hairwon hairlost duo telepatia trio roomfinal'],
+ ['sezon','🔥','Sezon do zapamiętania','win10 city fort full double10 one0 six0 nine5 dbl'],
+ ['droga','🧳','Długa droga','m500 clubs6 lands4 t10 cups5 ovr90 ga300 clean100 old38'],
+ ['kronika','📜','Kronika futbolu','reyman27 bern54 puskas60 celtic67 azteca70 forest79 widzew83 maradona86 dania92'],
+ ['noce','🌙','Noce, które pamiętamy','baggio94 milla94 alaves01 rooney02 ronaldo09 poznan10 remontada17 piast19 haaland23']].map(([id,icon,name,ids])=>({id,icon,name,tasks:ids.split(' ').map(x=>TASK[x])}));
 PAGES.flatMap(p=>p.tasks).forEach((t,i)=>t.no=i+1);
 // One small challenge a day, the same for everybody and possible in a single good season.
 const DAILY=[
@@ -3575,7 +3654,14 @@ const DAILY=[
  {id:'d-rywal',t:'Rywal na łopatkach',d:'Zagraj lepszy sezon niż Twój rywal.',ok:c=>c.sum.rival?.beat===true,art:['rays','#d7263d','#ffffff','plain',10,'cheer','foe','VS']},
  {id:'d-powrot',t:'Od porażki do wygranej',d:'Wygraj w sezonie 3 mecze, w których Twoja drużyna przegrywała.',ok:c=>c.ms.filter(m=>m.min>0&&m.gf>m.ga&&worst(m)<0).length>=3,art:['rain','#17a673','#ffffff','hoops',11,'run','ball','0:1']},
  {id:'d-koncowka',t:'Ostatnia minuta',d:'Strzel gola w 85. minucie lub później. Obrońca lub bramkarz: wygraj w sezonie 3 mecze wynikiem 1:0.',ok:c=>c.ms.some(m=>(m.goalMinutes||[]).some(t=>t>=85))||wall(c)&&c.ms.filter(m=>m.min>0&&m.gf===1&&m.ga===0).length>=3,art:['net','#0fa3b1','#ffffff','plain',9,'cheer','ball',"90'"]},
- {id:'d-gwiazda',t:'Gwiazda sezonu',d:'Zagraj w sezonie 5 meczów na ocenę co najmniej 8,5.',ok:c=>c.ms.filter(m=>m.r>=8.5).length>=5,art:['gold','#1646b8','#ffffff','plain',10,'cheer','ball','8,5']}];
+ {id:'d-gwiazda',t:'Gwiazda sezonu',d:'Zagraj w sezonie 5 meczów na ocenę co najmniej 8,5.',ok:c=>c.ms.filter(m=>m.r>=8.5).length>=5,art:['gold','#1646b8','#ffffff','plain',10,'cheer','ball','8,5']},
+ {id:'d-dom',t:'U siebie najlepiej',d:'Wygraj z drużyną 5 meczów ligowych z rzędu na własnym stadionie.',ok:c=>winRun(c.ms.filter(m=>m.comp==='L'&&m.home))>=5,art:['night','#1f9d55','#ffffff','hoops',6,'cheer','flare','5×']},
+ {id:'d-wyjazd',t:'Goście przejmują stadion',d:'Wygraj z drużyną 3 wyjazdowe mecze ligowe z rzędu.',ok:c=>winRun(c.ms.filter(m=>m.comp==='L'&&!m.home))>=3,art:['plane','#d7263d','#ffffff','plain',8,'run','ball','3×']},
+ {id:'d-zero',t:'Zamknięte na klucz',d:'Zagraj 3 mecze z rzędu bez straty gola.',ok:c=>cleanRun(c.ms)>=3,art:['net','#e9e04a','#2b2a16','sleeves',1,'dive','ball','3×0']},
+ {id:'d-pogrom',t:'Pięć bramek różnicy',d:'Zagraj w meczu wygranym co najmniej pięcioma golami.',ok:c=>c.ms.some(m=>m.min>0&&m.gf-m.ga>=5),art:['rays','#e8552f','#ffffff','plain',9,'cheer','balls5','5:0']},
+ {id:'d-forma',t:'Krok do przodu',d:'Skończ sezon z wyższą oceną zawodnika niż na początku.',ok:c=>c.sum.ovr1>c.sum.ovr0,art:['stairs','#2456b8','#ffffff','plain',10,'run','ball','+1']},
+ {id:'d-gablota',t:'Coś do gabloty',d:'Zdobądź w sezonie dowolne trofeum z drużyną.',ok:c=>c.sum.tro.length>0,art:['podium','#5b36b5','#ffffff','plain',10,'lift','cup']},
+ {id:'d-dyszka',t:'Mecz na dziewiątkę',d:'Zagraj mecz na ocenę co najmniej 9.',ok:c=>c.ms.some(m=>m.min>0&&m.r>=9),art:['gold','#d7263d','#ffffff','plain',9,'cheer','ball','9,0']}];
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 function dailyTask(){let h=0;for(const ch of dayKey())h=(h*31+ch.charCodeAt(0))>>>0;return DAILY[h%DAILY.length];}
 // Days in a row, counted back from today (or from yesterday while today is still open).
@@ -3620,7 +3706,8 @@ function checkTasks(sum,silent=false){try{
  for(const t of TASKS){if(G.tasks[t.id]||!met(t))continue;G.tasks[t.id]=sum.y;if(all[t.id])continue;
   all[t.id]={n:G.p.name,num:shirtNumber(G.p),y:sum.y,club:C.name,age:G.p.age};got.push(t);}
  const daily=dailyTask(),key='daily:'+dayKey(),day=!all[key]&&met(daily);if(day)all[key]=1;
- if(!got.length&&!day)return;
+ const party=typeof nyeSeason==='function'&&nyeSeason(ctx,all,silent);
+ if(!got.length&&!day){if(party)tSet(all);return;}
  tSet(all);sum.stickers=got.map(t=>t.t);
  if(got.length)mpEmit('wkleja do albumu: '+got.slice(0,3).map(t=>t.i+' '+t.t).join(', ')+(got.length>3?` i jeszcze ${got.length-3}`:''));
  if(!silent)UI.celeb.push({pack:got.map(t=>t.id),day:day?daily.t:null,streak:day?dailyStreak(all):0,full:PAGES.filter(p=>p.tasks.some(t=>got.includes(t))&&p.tasks.every(t=>all[t.id])).map(p=>p.name)});
@@ -3642,12 +3729,16 @@ const STICKER_ART={
  nthat:['flag','#d7263d','#ffffff','plain',9,'cheer','balls3','×3'],wembley:['rain','#1fae7a','#0d2f28','sleeves',1,'dive','ball','1:1'],euro16:['flag','#ffffff','#d7263d','plain',10,'run','ball','1/4'],lato74:['rain','#ffffff','#d7263d','plain',16,'run','ball','1974'],caps100:['flag','#d7263d','#ffffff','plain',9,'back','ball','100'],eurofinal:['net','#ffffff','#d7263d','plain',9,'cheer','ball'],euro04:['sun','#ffffff','#d7263d','plain',10,'lift','cup','EURO'],wchat:['gold','#d7263d','#ffffff','plain',10,'cheer','balls3'],wcpl:['gold','#ffffff','#d7263d','plain',9,'lift','world'],
  remont:['rain','#17a673','#ffffff','hoops',8,'run','ball','0:2'],derby3:['night','#e8552f','#15161c','halves',9,'cheer','flare','×3'],penfinal:['net','#5b36b5','#ffffff','plain',11,'run','ball','11 m'],clasico:['rays','#a50044','#1d3f8f','stripes',19,'cheer','foe','3:3'],drogba12:['night','#1646b8','#ffffff','plain',11,'lift','cup',"88'"],brazil71:['rays','#ffffff','#15161c','sash',11,'cheer','balls3','7:1'],aguero:['night','#7cc4ef','#ffffff','plain',16,'cheer','ball','93:20'],messi5:['net','#a50044','#1d3f8f','stripes',10,'cheer','balls5','×5'],camp99:['night','#d7263d','#ffffff','plain',20,'lift','cup','90+3'],
  howard:['net','#f08a24','#2b1a10','sleeves',1,'dive','ball','7×'],glik7:['rays','#7b1e2b','#ffffff','plain',25,'cheer','ball'],cech24:['net','#2fb7a8','#10312d','sleeves',1,'cheer','lock','0'],sar:['gold','#3fae5a','#0d2f18','sleeves',1,'dive','ball','6×0'],finalclean:['night','#e9e04a','#2b2a16','sleeves',1,'lift','cup','0'],maldini5:['rays','#c8102e','#15161c','stripes',3,'lift','cup','×5'],zoff82:['sun','#8a919c','#2b3038','plain',1,'lift','world','40'],cannavaro:['gold','#1f56b0','#ffffff','plain',5,'lift','gold'],jaszyn63:['web','#15161c','#3a3f4c','plain',1,'lift','gold','1963'],
- lech:['flag','#1646b8','#ffffff','plain',9,'lift','cup'],oneclub:['rays','#8e1f2f','#f0b429','plain',10,'back','heart','10'],leicester:['rays','#1646b8','#ffffff','plain',9,'cheer','fox','5000:1'],rescue:['rain','#d7263d','#ffffff','stripes',10,'cheer','ring'],ibra3:['plane','#15161c','#1f56b0','stripes',9,'cheer','cups2'],treble:['gold','#a50044','#1d3f8f','stripes',10,'lift','cups2'],invinc:['rays','#c8102e','#ffffff','sleeves',14,'cheer','ball','38:0'],real3:['night','#ffffff','#f0c75e','plain',7,'lift','cups2','×3'],giggs13:['rays','#d7263d','#ffffff','plain',11,'run','ball','13'],
- asyst3:['net','#0fa3b1','#ffffff','plain',8,'run','ball','AAA'],g40:['net','#e8552f','#ffffff','plain',9,'cheer','ball','40'],a200:['rays','#5b36b5','#ffffff','plain',10,'run','ball','200'],kdb20:['rays','#7cc4ef','#ffffff','plain',17,'run','ball','20 A'],g60:['net','#a50044','#1d3f8f','stripes',10,'cheer','ball','73'],g800:['gold','#d7263d','#15161c','plain',7,'back','ball','800'],messi91:['gold','#a50044','#1d3f8f','stripes',10,'back','ball','91'],fontaine13:['sun','#1f3f9f','#ffffff','plain',17,'cheer','ball','13'],pele1000:['rays','#ffffff','#15161c','plain',10,'back','ball','1000'],
+ lech:['flag','#1646b8','#ffffff','plain',9,'lift','cup'],oneclub:['rays','#8e1f2f','#f0b429','plain',10,'back','heart','10'],leicester:['rays','#1646b8','#ffffff','plain',9,'cheer','fox','5000:1'],rescue:['rain','#d7263d','#ffffff','stripes',10,'cheer','ring'],ibra3:['plane','#15161c','#1f56b0','stripes',9,'cheer','cups2'],treble:['gold','#a50044','#1d3f8f','stripes',10,'lift','cups2'],invinc:['rays','#c8102e','#ffffff','sleeves',14,'cheer','ball','38:1'],real3:['night','#ffffff','#f0c75e','plain',7,'lift','cups2','×3'],giggs13:['rays','#d7263d','#ffffff','plain',11,'run','ball','×10'],
+ asyst3:['net','#0fa3b1','#ffffff','plain',8,'run','ball','AAA'],g40:['net','#e8552f','#ffffff','plain',9,'cheer','ball','40'],a200:['rays','#5b36b5','#ffffff','plain',10,'run','ball','200'],kdb20:['rays','#7cc4ef','#ffffff','plain',17,'run','ball','20 A'],g60:['net','#a50044','#1d3f8f','stripes',10,'cheer','ball','60'],g800:['gold','#d7263d','#15161c','plain',7,'back','ball','800'],messi91:['gold','#a50044','#1d3f8f','stripes',10,'back','ball','60'],fontaine13:['sun','#1f3f9f','#ffffff','plain',17,'cheer','ball','13'],pele1000:['rays','#ffffff','#15161c','plain',10,'back','ball','900'],
  ballon23:['gold','#1646b8','#15161c','stripes',10,'lift','gold','22'],modric18:['gold','#ffffff','#f0c75e','plain',10,'lift','gold'],oldball:['podium','#f08a24','#ffffff','plain',7,'lift','gold','35+'],bToBall:['stairs','#1f9d55','#ffffff','plain',10,'lift','gold'],balls5:['gold','#ffffff','#f0c75e','plain',7,'cheer','golds5','×5'],decade:['podium','#14204a','#f0c75e','sash',11,'cheer','ball','XI'],grand:['gold','#d7263d','#ffffff','plain',10,'lift','cups2'],messi4:['gold','#a50044','#1d3f8f','stripes',10,'cheer','golds4','×4'],superball:['royal','#2c1a66','#f0c75e','sash',9,'lift','gold'],
- hairwon:['barber','#0fa3b1','#ffffff','plain',10,'cheer','loser'],hairlost:['barber','#e23b3b','#ffffff','plain',8,'clown','ball'],duo:['night','#1f9d55','#ffffff','plain',10,'lift','mate1'],telepatia:['rays','#0f8a5f','#c8ff3d','plain',10,'cheer','mate1','G+A'],trio:['gold','#2456b8','#ffffff','plain',10,'lift','mate2'],roomfinal:['tunnel','#d7263d','#ffffff','plain',10,'cheer','foe','VS']};
+ hairwon:['barber','#0fa3b1','#ffffff','plain',10,'cheer','loser'],hairlost:['barber','#e23b3b','#ffffff','plain',8,'clown','ball'],duo:['night','#1f9d55','#ffffff','plain',10,'lift','mate1'],telepatia:['rays','#0f8a5f','#c8ff3d','plain',10,'cheer','mate1','G+A'],trio:['gold','#2456b8','#ffffff','plain',10,'lift','mate2'],roomfinal:['tunnel','#d7263d','#ffffff','plain',10,'cheer','foe','VS'],
+ win10:['rays','#7a3fd1','#ffffff','stripes',10,'run','ball','10×'],fort:['night','#1f9d55','#ffffff','hoops',4,'cheer','flare'],full:['day','#2456b8','#ffffff','plain',6,'run','ball',"90'"],double10:['net','#0fa3b1','#ffffff','halves',10,'cheer','ball','10+10'],one0:['rain','#ffb020','#15161c','plain',5,'cheer','coin','1:0'],six0:['sun','#e23b3b','#ffffff','plain',9,'cheer','balls5','6:0'],city:['night','#1646b8','#ffffff','stripes',8,'cheer','foe','2×'],dbl:['gold','#c8102e','#ffffff','plain',10,'cheer',''],nine5:['royal','#0f8a5f','#ffffff','plain',10,'stand','ball','9,5'],
+ m500:['tunnel','#14204a','#f0c75e','sash',8,'back','ball','500'],t10:['podium','#1f9d55','#ffffff','plain',10,'cheer','','×10'],clubs6:['plane','#e8552f','#ffffff','plain',7,'run','ball','6'],lands4:['plane','#5b36b5','#ffffff','sash',11,'stand','ball','4'],old38:['day','#8a919c','#ffffff','plain',10,'run','ball','38'],ovr90:['stairs','#d7263d','#ffffff','plain',10,'cheer','ball','90'],cups5:['rays','#2fb7a8','#ffffff','plain',9,'lift','cup','×5'],ga300:['net','#f4c430','#15161c','stripes',10,'cheer','ball','300'],clean100:['net','#7a3fd1','#1d0f36','sleeves',1,'dive','lock','100×0'],
+ reyman27:['day','#ba2523','#fff6db','plain',9,'stand','','37'],bern54:['rain','#f4e7ca','#29211b','plain',12,'run','','3:2'],puskas60:['night','#ffffff','#485161','plain',10,'cheer','','7:3'],celtic67:['day','#128249','#ffffff','hoops',9,'cheer','ball','2:1'],azteca70:['sun','#1760cb','#ffffff','plain',14,'run','ball','4:3'],forest79:['night','#d92137','#ffffff','plain',11,'back','','×2'],widzew83:['night','#ce1737','#ffffff','plain',9,'stand','ball','2:0'],maradona86:['sun','#24408e','#ffffff','plain',10,'run','ball','×2'],dania92:['sun','#d61636','#ffffff','sleeves',18,'cheer','','2:0'],
+ baggio94:['sun','#1751c9','#ffffff','plain',10,'sad','','11 m'],milla94:['day','#07844d','#e6262e','plain',9,'cheer','ball','42'],alaves01:['night','#1646b8','#ffd54a','plain',10,'cheer','','5:4'],rooney02:['net','#1746bc','#ffffff','plain',18,'run','','16'],ronaldo09:['night','#ffffff','#153569','plain',9,'back','','94 M'],poznan10:['night','#1459d4','#ffffff','plain',9,'back','','3:1'],remontada17:['night','#9a1846','#1b3892','stripes',20,'cheer','',"95'"],piast19:['day','#1254ca','#d92846','halves',10,'cheer','','2019'],haaland23:['net','#87d5ff','#183367','plain',9,'stand','','36']};
 const HELD_CUPS={};
-const heldCup=k=>HELD_CUPS[k]??=(Object.hasOwn(PHOTO_CUPS,k)?()=>photoCup(k):k==='super'?superBallArt:k==='gold'?goldBall:k==='world'?worldCup:silverCup)();
+const heldCup=k=>HELD_CUPS[k]??=(Object.hasOwn(PHOTO_CUPS,k)?()=>photoCup(k):k==='super'?(typeof eaSuperBall==='function'?eaSuperBall:superBallArt):k==='gold'?goldBall:k==='world'?worldCup:silverCup)();
 function worldCup(){
  const c=document.createElement('canvas');c.width=188;c.height=200;const x=c.getContext('2d'),g=x.createLinearGradient(50,0,140,0);g.addColorStop(0,'#a56a0c');g.addColorStop(.35,'#fff0a8');g.addColorStop(1,'#b77d10');
  x.strokeStyle='#5b3a0a';x.lineWidth=4;x.lineJoin='round';x.fillStyle=g;const body=new Path2D('M62 172Q78 128 66 92L52 60Q58 42 94 42T136 60L122 92Q110 128 126 172Z');x.fill(body);x.stroke(body);
@@ -3708,7 +3799,8 @@ function stickerArt(t,by){
  const key=['naklejka',t.id,by?.n||'',by?.num||''].join('|');if(PHOTOS.has(key))return PHOTOS.get(key);
  const cv=document.createElement?.('canvas'),x=cv?.getContext?.('2d');if(!x)return '';
  const W=240,H=270,[bg,a,b,pattern,num,pose,prop,text]=t.art||STICKER_ART[t.id],rnd=seeded('naklejka|'+t.id);cv.width=W;cv.height=H;
- stickerScene(x,bg,a,b,rnd,W,H);
+ const own=typeof HS_ART!=='undefined'&&Object.hasOwn(HS_ART,t.id)?HS_ART[t.id]:null;
+ if(own){x.save();own.back(x,W,H,rnd);x.restore();}else stickerScene(x,bg,a,b,rnd,W,H);
  const gk=pattern==='sleeves'&&num===1||['jaszyn63','zoff82'].includes(t.id),s=.79,foot=H-(bg==='podium'?34:13);
  const make=(name,o={})=>{const who=person(name,{you:false,pos:gk?'GK':'ATT',club:'',cut:null,kit:{colors:o.colors||[a,b],pattern:o.colors?'plain':pattern}});return {...who,gk,number:o.num??by?.num??num,surname:o.num==null&&by?who.surname:'',look:{...who.look,captain:prop==='band'||who.look.captain}};};
  const put=(who,u,o,k=1)=>{x.save();x.fillStyle='#0004';x.beginPath();x.ellipse(u,foot+1,38*k*s,7*k,0,0,7);x.fill();x.translate(u,foot-140*s*k);x.scale(s*k,s*k);drawFigure(x,who,o);x.restore();};
@@ -3722,6 +3814,7 @@ function stickerArt(t,by){
  if(pose==='dive'){x.save();x.translate(W*.4,H*.68);x.rotate(1.02);x.scale(.74,.74);drawFigure(x,me,{turn:1,cheer:1});x.restore();drawBall(x,W*.87,H*.43,17);}
  else if(pose==='run')put(me,u,{turn:.8,walk:1,step:.22});
  else if(pose==='back')put(me,u,{turn:0,cheer:.75});
+ else if(pose==='sad')put(me,u,{turn:1,sad:1,nod:.75});
  else if(pose==='clown')put(clown(me),u,{turn:1,sad:1});
  else if(pose==='lift')put(me,u,{turn:1,lift:1,cup},.87);
  else put(me,u,{turn:1,cheer:pose==='cheer'?.95:0});
@@ -3731,6 +3824,7 @@ function stickerArt(t,by){
  if(prop==='fox')emoji('🦊',W*.84,H-38,48,.1);if(prop==='heart')emoji('❤️',W*.83,H*.8,40,.15);if(prop==='ring')emoji('🛟',W*.82,H*.8,50,.1);if(prop==='lock')emoji('🔒',W*.83,H*.83,40);if(prop==='coin')drawBall(x,W*.82,H*.86,17);if(prop==='loser')emoji('✂️',W*.2,H*.18,46,-.3);
  if(prop==='notes')['♪','♫','♪','♫'].forEach((n,i)=>emoji(n,W*[.14,.86,.2,.8][i],H*[.2,.16,.46,.44][i],36,i%2?.2:-.2));
  if(prop==='cups2')for(const d of [-1,1])x.drawImage(heldCup('cup'),W/2+d*W*.34-29,H-76,58,62);
+ if(own?.front){x.save();own.front(x,W,H,rnd);x.restore();}
  // The lettering sits in the corner, in front of everything, like a stamp
  if(text){const size=text.length>5?34:text.length>3?42:52,left=!/^mate|^foe/.test(prop);x.save();x.translate(left?10:W/2,34);x.transform(1,-.09,-.14,1,0,0);x.textAlign=left?'left':'center';x.textBaseline='middle';x.lineJoin='round';x.font=`900 ${size}px "Arial Black",system-ui,sans-serif`;x.lineWidth=11;x.strokeStyle='#0a1022';x.strokeText(text,0,6,W*.8);x.fillStyle='#ffe14d';x.fillText(text,0,6,W*.8);x.restore();}
  const url=cv.toDataURL('image/jpeg',.9);PHOTOS.set(key,url);return url;
@@ -3750,13 +3844,13 @@ function albumRow(){
  return `<button class=albumRow data-a=tasksopen><span class=albumIcon aria-hidden=true>📒</span><span><b>Album zadań</b><small>${near?`Najbliżej: ${esc(near.t.t)}, ${near.now} z ${near.t.goal}`:'Naklejki za wielkie chwile'}</small>${meter(n,TASKS.length)}</span><strong>${n}/${TASKS.length}</strong></button>`;
 }
 function tasksScr(){
- const all=tGet(),n=albumCount(all),near=nearTasks(),page=PAGES.find(p=>p.id===UI.page)||PAGES[0],have=page.tasks.filter(t=>all[t.id]).length,full=have===page.tasks.length;
+ const all=tGet(),n=albumCount(all),near=nearTasks(),event=typeof nyePage==='function',live=event&&nyeOpen(),wants=UI.page==='event'||!UI.page&&live,page=event&&wants?{id:'event',name:'Eventowe',tasks:[]}:PAGES.find(p=>p.id===UI.page)||PAGES[0],have=page.tasks.filter(t=>all[t.id]).length,full=page.id!=='event'&&have===page.tasks.length,eventTab=event?`<button role=tab aria-selected=${page.id==='event'} aria-label="Eventowe" data-a=albumpage data-k=event class=eventTab><i>🎆</i><small>${live?nyeCount(all).join('/'):'Event'}</small></button>`:'';
  return `<div class=albumTop><button class="btn s sm" data-a=taskback>‹ Wróć</button><h2>Album zadań</h2><strong>${n}/${TASKS.length}</strong></div>${meter(n,TASKS.length)}
  ${dailyCard()}
  ${albumLinkRow()}
  ${near.length?`<section class=near><h3>Najbliżej Ciebie</h3>${near.map(({t,now})=>`<button data-a=sticker data-k=${t.id}><img src="${stickerArt(t,null)}" alt=""><span><b>${esc(t.t)}</b>${meter(now,t.goal)}</span><strong>${now}/${t.goal}</strong></button>`).join('')}</section>`:''}
- <div class=albumTabs role=tablist aria-label="Strony albumu">${PAGES.map(p=>{const k=p.tasks.filter(t=>all[t.id]).length;return `<button role=tab aria-selected=${p===page} aria-label="${p.name}: ${k} z ${p.tasks.length}" data-a=albumpage data-k=${p.id} class="${k===p.tasks.length?'full':''}"><i>${p.icon}</i><small>${k}/${p.tasks.length}</small></button>`;}).join('')}</div>
- <section class="albumPage ${full?'full':''}"><header><h3>${page.name}</h3><span>${full?'Komplet!':`${have} z ${page.tasks.length}`}</span></header>${page.id==='ekipa'?'<p>Te naklejki zdobędziesz tylko w pokoju ze znajomymi.</p>':''}<div class=stkGrid>${page.tasks.map(t=>stickerHtml(t,all)).join('')}</div></section>`;
+ <div class=albumTabs role=tablist aria-label="Strony albumu">${eventTab}${PAGES.map(p=>{const k=p.tasks.filter(t=>all[t.id]).length;return `<button role=tab aria-selected=${p===page} aria-label="${p.name}: ${k} z ${p.tasks.length}" data-a=albumpage data-k=${p.id} class="${k===p.tasks.length?'full':''}"><i>${p.icon}</i><small>${k}/${p.tasks.length}</small></button>`;}).join('')}</div>
+ ${page.id==='event'?nyePage(all):`<section class="albumPage ${full?'full':''}"><header><h3>${page.name}</h3><span>${full?'Komplet!':`${have} z ${page.tasks.length}`}</span></header>${page.id==='ekipa'?'<p>Te naklejki zdobędziesz tylko w pokoju ze znajomymi.</p>':''}<div class=stkGrid>${page.tasks.map(t=>stickerHtml(t,all)).join('')}</div></section>`}`;
 }
 // One sticker up close, in its own layer above the game.
 function openSticker(id){
@@ -3796,6 +3890,7 @@ function cleanStickers(raw){
  for(const [k,v] of Object.entries(raw&&typeof raw==='object'?raw:{})){
   if(!v)continue;
   if(/^daily:\d{4}-\d\d?-\d\d?$/.test(k)){out[k]=1;continue;}
+  if(/^nye:(nye|piccolo|dance|sparkler|sleigh|sunrise|ice|king|x[1-8])$/.test(k)){out[k]=1;continue;}
   if(!Object.hasOwn(TASK,k))continue;
   out[k]=whole(v.y,9999)&&whole(v.age,99)?{n:String(v.n||'Gracz').slice(0,40),num:whole(v.num,99)?v.num:10,y:v.y,club:String(v.club||'').slice(0,100),age:v.age}:1;
  }
@@ -4820,6 +4915,8 @@ function santaHat(x){
  for(const [u,v,w,h] of [[24,-15,13,13],[-21,-18,42,11]]){x.fillStyle='#fffdf6';x.beginPath();x.roundRect(u,v,w,h,6);x.fill();x.stroke();}
  x.fillStyle='#c9d6e2';for(const [u,v] of [[-14,-11],[-5,-10],[5,-11],[14,-10],[31,-6]]){x.beginPath();x.arc(u,v,1.4,0,7);x.fill();}
 }
+// 1 is the hat of Christmas 2026, the others come from New Year's Eve.
+const partyHat=(x,n)=>n>1&&typeof EA_HATS!=='undefined'&&EA_HATS[n]?EA_HATS[n](x):santaHat(x);
 // turn: 0 shows the back, 1 the face. The body is a simple 3D skeleton, so it really rotates.
 function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,cupAt=null,cupSize=0,sad=0,arms=null,kneel=0,face='',fingers=null,over=null,hat=0,cap=0,nod=0,legs=null}={}){
  const {look,kit:{colors:[a,b],pattern},number,surname,gk}=who,[skin,skinShade]=SKINS[look.skin],edge='#070b16';
@@ -4955,7 +5052,7 @@ function drawFigure(x,who,{turn=0,step=0,walk=0,hold=0,lift=0,cheer=0,cup=null,c
  if(style==='long'&&cos>0){x.globalAlpha=cos;x.fillStyle=hair;x.beginPath();x.roundRect(-16,-12,32,34,11);x.fill();x.globalAlpha=1;}
  if(style==='bun'&&bun[2]>=0){oval(bun[0],-8,8.5,8.5,edge);oval(bun[0],-8,7,7,hair);}
  if(look.band&&!bald&&!hat)line([[-15,-8],[0,-10.5],[15,-8]],4,b);
- if(hat)santaHat(x);
+ if(hat)partyHat(x,hat);
  x.restore();
  over?.(x);
  parts.filter(p=>p.z>=0).forEach(p=>p.draw());
@@ -5624,22 +5721,36 @@ const CARD_KINDS={
  sig:['Popisowe zagranie',['#ff6a2b','#2a0616'],'#ffe27a','#fff8ec','lines',1],curse:['Koniec klątwy',['#6a35a8','#0a0414'],'#a8ffb8','#f6efff','cracks',1],loyal:['Wierność barwom',['#c21f3a','#23040b'],'#ffd9c2','#fff6f2','rays',1],
  week:['Gwiazda tygodnia',['#19c2ff','#0b1f6b'],'#fff27a','#ffffff','burst',1],
  tree:['Choinka',['#0f5a3c','#021410'],'#ffd766','#fffbe8','snow',1],
+ nye:['Sylwestrowa noc',['#1b2a6b','#050716'],'#ffd766','#fff8e0','stars',1],piccolo:['Piccolo',['#c8385f','#2a0716'],'#ffe2b0','#fff6ee','burst',1],dance:['Król parkietu',['#8a2fd0','#14041f'],'#7df3ff','#fdf2ff','facets',1],
+ sparkler:['Zimne ognie',['#23405f','#04080f'],'#ffe28a','#fffaf0','burst',1],sleigh:['Kulig',['#4f9ad0','#0a2036'],'#ffe0b0','#f6fcff','snow',1],sunrise:['Pierwszy trening',['#ff9a6a','#3a1440'],'#ffe9b8','#fff8f0','rays',1],ice:['Noworoczny mors',['#9fe4ff','#12507a'],'#eafcff','#f6feff','snow',1],
+ king:['Król Sylwestra',['#2b1a70','#070414'],'#ffcf4a','#fff6d8','elite',1],rocket:['Jedna na miliard',['#ff5a1f','#1a0308'],'#ffe14d','#fff6e0','burst',1],
  debut:['Debiut',['#f1faf3','#8fbfa2'],'#1c6b47','#0f2b1e','net',0],diamond:['Klasa światowa',['#1a5566','#050f16'],'#7be3ff','#f0fcff','facets',0],
- goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0]
+ goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0],
+ trick:['Król hat-tricków',['#ff5a2a','#3a0a05'],'#ffe14d','#fff6e8','burst',0],derbyking:['Król derbów',['#a3122c','#17040a'],'#ffcf6a','#fff4ee','cracks',0],late:['Ostatnia minuta',['#20489a','#050a1e'],'#ffd24a','#f4f8ff','lines',0],skipper:['Kapitan',['#7a5a24','#1c1206'],'#ffe2a0','#fff8e8','rays',0]
 };
 // ----- Edycje: rzadsze wydania zwykłych kart -----
 // name, background, accent, text, pattern, weight
 const EDITIONS={
  fire:['Ogień',['#ff8a1f','#4a0a02'],'#ffe14d','#fff6e0','burst',20],ice:['Lód',['#d8f6ff','#2f7fb0'],'#0d4a75','#062a45','facets',18],neon:['Neon',['#3a0f6e','#07021a'],'#2fe0ff','#ffe6ff','grid',16],
  shade:['Sigma',['#3c4048','#050607'],'#f4f6fa','#ffffff','lines',14],retro:['Retro',['#ffb35c','#7a1f5c'],'#fff0c9','#fff7e6','sunset',11],toxic:['Toksyczna',['#b6ff3d','#123a06'],'#0f3a04','#0a2603','cracks',9],
+ storm:['Burza',['#37508f','#060a1c'],'#ffe95a','#f4f8ff','cracks',9],chrome:['Chrom',['#f2f6fa','#5c6b7c'],'#1b2430','#0e151e','facets',5],graffiti:['Graffiti',['#ff4f8b','#26104a'],'#8dff5a','#fff7ff','burst',8],
  bloom:['Kwiat wiśni',['#ffe3ee','#d0648f'],'#8a1f4c','#4a0d28','stars',7],galaxy:['Galaktyka',['#5a2fb8','#050214'],'#ffd9ff','#ffffff','galaxy',3.5],holo:['Hologram',['#dff9ff','#9a8cff'],'#2a1f7a','#140d45','holo',1.5]
 };
-const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low)$/,NO_EDITION=/^(gold|legend|tree|elite|super|world|triple|xi|immortal|week)$/;
+const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low|trick|derbyking|late|skipper)$/,NO_EDITION=/^(gold|legend|tree|elite|super|world|triple|xi|immortal|week|nye|piccolo|dance|sparkler|sleigh|sunrise|ice|king|rocket)$/;
+// Cards that can be won only for some time, and what is already gone for good.
+const LIMITED_POSE={nye:'eaNight',piccolo:'eaPiccolo',dance:'eaDance',sparkler:'eaSparkler',sleigh:'eaSleigh',sunrise:'eaSunrise',ice:'eaIce',king:'eaKing',rocket:'eaRocket'};
+// Ordinary cards for seasons with a story of their own.
+const MARK_POSE={trick:'eaTrick',derbyking:'eaDerby',late:'eaLate',skipper:'eaSkipper'};
+const isLimited=c=>Object.hasOwn(LIMITED_POSE,c.kind)||c.kind==='tree'||c.ed==='retro';
+// The painted themes of the event live next to its scenes.
+if(typeof EA_THEMES!=='undefined')for(const [k,row] of Object.entries(EA_THEMES)){const all=/^(storm|chrome|graffiti)$/.test(k)?EDITIONS:CARD_KINDS;all[k]=[...row.slice(0,5),all[k][5]];}
+// Seasons before the New Year had other editions: Retro is no longer printed, three new ones took its place.
+const EDITION_SETS={old:Object.keys(EDITIONS).filter(id=>!/^(storm|chrome|graffiti)$/.test(id)),now:Object.keys(EDITIONS).filter(id=>id!=='retro')};
 // The season itself decides, so opening the game again never changes the card.
 function cardEdition(kind,name,h){
  if(NO_EDITION.test(kind))return '';
  const r=seeded(['edycja',name,h.y,h.club,h.m,h.g,h.a,h.rt].join('|'));if(r()>(PLAIN_KINDS.test(kind)?.42:.16))return '';
- let n=r()*Object.values(EDITIONS).reduce((s,e)=>s+e[5],0);return Object.keys(EDITIONS).find(id=>(n-=EDITIONS[id][5])<0)||'fire';
+ const set=EDITION_SETS[h.v>=3?'now':'old'];let n=r()*set.reduce((s,id)=>s+EDITIONS[id][5],0);return set.find(id=>(n-=EDITIONS[id][5])<0)||'fire';
 }
 const cardTheme=c=>{const e=EDITIONS[c.ed],k=CARD_KINDS[c.kind];return e?[k[0],e[1],e[2],e[3],e[4]]:k;};
 const cabOf=y=>(G.cab||[]).filter(c=>c.y===y);
@@ -5662,6 +5773,7 @@ function seasonKind(h,i){
  if(old<=19&&h.ovr>=66&&i>0)return 'wonder';
  if(has(/^(Król|Obrońca sezonu|Złota Rękawica)/))return 'king';if(has(/^Piłkarz sezonu/))return 'best';if(cabOf(h.y).some(c=>c.i==='🏅'))return 'cup';
  if(i===0)return 'debut';
+ if(h.mk&&Object.hasOwn(MARK_POSE,h.mk))return h.mk;
  if(names.some(t=>t.startsWith('Mistrzostwo — ')))return 'low';
  if(old>=35&&h.m>=15)return 'veteran';if(h.m>=39)return 'iron';if(h.rt&&h.rt<6.3&&busy)return 'rough';if(!G.hist.slice(0,i).some(o=>o.club===h.club)&&(h.ovr||0)<88)return 'transfer';
  return ovrKind(h.ovr||0);
@@ -5673,7 +5785,7 @@ function seasonCard(i){
  const h=G.hist[i],kind=seasonKind(h,i),pos=G.p.pos,won=cabOf(h.y);
  // Which one of its kind: the fifth Golden Ball is shown with five fingers.
  const nth=BIG_WIN[kind]?(G.cab||[]).filter(c=>c.y<=h.y&&BIG_WIN[kind].test(c.t)).length:0;
- return {id:'s'+h.y,nth,ed:h.v?cardEdition(kind,G.p.name,h):'',hat:!!h.hat,pose:cardPose(kind,pos,G.p.name,i,nth,!h.v),y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
+ return {id:'s'+h.y,nth,ed:h.v?cardEdition(kind,G.p.name,h):'',hat:h.hat||false,pose:cardPose(kind,pos,G.p.name,i,nth,!h.v),y:h.y,kind,name:G.p.name,pos,club:h.club,ovr:h.ovr||0,who:lookIn(h.y,h.club,pos),foot:sy(h.y),
   stats:[[h.m,'mecze'],...ownNumbers(pos,h).slice(0,2),[comma(h.rt),'ocena'],[h.pos+'.','w lidze'],[won.length,'nagrody']],
   back:{title:h.club,line:h.lg+' · '+h.pos+'. miejsce',won:cardWins(won),text:seasonCover(i).lede}};
 }
@@ -5693,7 +5805,7 @@ function cardClubs(){
 function legendCard(){
  const c=G.career;if(!c)return null;
  const club=clubLegacies(G)[0]?.club||clubOf().name;
- return {id:'legenda',y:9999,kind:'legend',nth:c.balls||0,hat:!!G.hist.at(-1)?.hat,pose:cardPose('legend',c.pos,c.name,0,c.balls),name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
+ return {id:'legenda',y:9999,kind:'legend',nth:c.balls||0,hat:G.hist.at(-1)?.hat||false,pose:cardPose('legend',c.pos,c.name,0,c.balls),name:c.name,pos:c.pos,club,ovr:c.peak,who:person(c.name,{you:true,pos:c.pos,club}),foot:G.hist.length?G.hist[0].y+' – '+(G.hist.at(-1).y+1):'',
   stats:[[c.m,'mecze'],...ownNumbers(c.pos,c).slice(0,2),[c.titles,'trofea'],[c.caps,'w kadrze'],[c.balls,'Złote Piłki']],
   back:{title:'Cała kariera',line:c.seasons+' sezonów · '+careerScore(c)+' pkt',won:cardWins(G.cab||[]),clubs:cardClubs(),text:''}};
 }
@@ -6203,6 +6315,9 @@ const POSE_LISTS={world:['cupThrone','cupKiss','cupFire'],cl:['cupFire','cupThro
 // Everybody has an own order, and no pose comes back before its whole deck has been used.
 function cardPose(kind,pos,name,at,nth=0,old=false){
  if(Object.hasOwn(PHOTO_POSES,kind))return photoPose(kind,name,nth);
+ if(Object.hasOwn(LIMITED_POSE,kind))return Object.hasOwn(POSES,LIMITED_POSE[kind])?LIMITED_POSE[kind]:'open';
+ if(Object.hasOwn(MARK_POSE,kind)&&POSES[MARK_POSE[kind]])return MARK_POSE[kind];
+ if(kind==='super'&&POSES.eaSuper)return 'eaSuper';
  if(kind==='legend')return nth?'count':'crown';
  if(kind==='tree'||kind==='triple'||kind==='elite')return kind;
  if(kind==='gold'||nth>1)return nth?'count':'lift';
@@ -6213,10 +6328,12 @@ function cardPose(kind,pos,name,at,nth=0,old=false){
  const first=seeded('kolej|'+name)()<.5?0:1;
  return pick((at+first)%2?POSE_LISTS[kind]||SIGMA_DECK:FORMER[kind]||deck,at>>1);
 }
-const CARD_CUP={gold:'gold',world:'world',triple:'cup',cl:'cup',euro:'cup',champion:'cup',legend:'gold',super:'gold',elite:'super',el:'cup',ecl:'cup',cup:'cup',low:'cup',flow:'pSmall',fworld:'pWorld',lworld:'pWorld',feuro:'pEuro',leuro:'pEuro',fcl:'pEars',lcl:'pEars',ftitle:'pLeague',fcup:'pCup',feuropa:'pVase',curse:'pCup'};
+const CARD_CUP={gold:'gold',world:'world',triple:'cup',cl:'cup',euro:'cup',champion:'cup',legend:'gold',super:'super',elite:'super',el:'cup',ecl:'cup',cup:'cup',low:'cup',flow:'pSmall',fworld:'pWorld',lworld:'pWorld',feuro:'pEuro',leuro:'pEuro',fcl:'pEars',lcl:'pEars',ftitle:'pLeague',fcup:'pCup',feuropa:'pVase',curse:'pCup'};
 // What the line under the name of the card says about the picture.
 const poseLine=c=>c.pose==='count'?c.kind==='legend'?c.nth+(c.nth===1?' Złota Piłka':counted(c.nth,'Złote Piłki').replace(/^/,' ')):c.nth>1?c.nth+'. raz':'Pierwszy raz':POSES[c.pose]?.[0]||'';
 // The former poses are painted exactly as before: no studio light, no glow.
+// The scenes of the event join at the end, so nobody's old cards change.
+if(typeof EA_POSES!=='undefined'){Object.assign(POSES,EA_POSES);Object.assign(SCENES,EA_SCENES);Object.assign(EFFECTS,EA_EFFECTS);Object.assign(POSE_ARMS,EA_ARMS);Object.assign(GEAR,EA_GEAR);Object.assign(PROPS,EA_PROPS);POSES.elite=EA_POSES.eaDecade;}
 const NEW_POSES=new Set(Object.keys(POSES).slice(Object.keys(POSES).indexOf('sigma')).filter(id=>id!=='tree'));
 // Studio light on the player: bright from the left, dark on the right and at the bottom.
 function lightUp(x,c,tone){
@@ -6239,7 +6356,7 @@ function paintPose(x,c){
  const fingers=o.count?(both?[5,Math.min(5,c.nth-5)]:[Math.max(1,c.nth),null]):o.fingers;
  const r=seeded('scena|'+c.pose+c.name),bigHat=(o.gear||[]).some(g=>/^(tophat|cowboy|chef|pirate|viking|hood|halo|laurel)$/.test(g));
  // Hats and crowns sit on whatever is on top of the head
- const onHead=(kind,lift=0)=>{x.save();x.translate(0,top+lift);if(kind==='hat'){x.translate(0,20);santaHat(x);}else if(kind==='crown')drawCrown(x);x.restore();};
+ const onHead=(kind,lift=0)=>{x.save();x.translate(0,top+lift);if(kind==='hat'){x.translate(0,20);partyHat(x,hat);}else if(kind==='crown')drawCrown(x);x.restore();};
  const over=q=>{
   if(o.medal==='silver'){q.save();q.translate(-13*Math.sin((o.turn??1)*Math.PI),0);q.scale(.8,1);q.lineCap='butt';for(const [w,color] of [[8,'#070b16'],[5,'#2f5fae']]){q.lineWidth=w;q.strokeStyle=color;q.stroke(new Path2D('M-15-50 0-14 15-50'));}const p=new Path2D();p.arc(0,-9,8.5,0,7);inkOf(q,p,'#dfe7f0',2);q.restore();}
   else if(o.medal){q.lineCap='butt';for(const [w,color] of [[8,'#070b16'],[5,'#d7263d']]){q.lineWidth=w;q.strokeStyle=color;q.stroke(new Path2D('M-15-50 0-18 15-50'));}drawBall(q,0,-13,8.5,true);}
@@ -6273,7 +6390,9 @@ function paintPose(x,c){
  if(o.capeBack)inkOf(x,new Path2D('M-20-50H20L62 96Q30 82 0 98-30 82-62 96Z'),o.capeBack===true?'#d9192f':o.capeBack);
  if(o.aura)for(const [z,col] of [[1.16,'#ffb02e66'],[1.02,'#ffe15a88'],[.9,'#fffbe0bb']]){x.fillStyle=col;x.beginPath();for(let i=0;i<=36;i++){const w=i/36*TAU,j=(i%2?.86:1.08)*z;x.lineTo(Math.cos(w)*64*j,-18+Math.sin(w)*104*j);}x.fill();}
  if(o.heart){x.save();x.translate(0,-134);x.scale(1.25,1.25);x.fillStyle='#ff3b5c';x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(0,14);x.bezierCurveTo(-30,-6,-14,-26,0,-10);x.bezierCurveTo(14,-26,30,-6,0,14);x.fill();x.stroke();x.restore();}
- drawFigure(x,who,{turn:o.turn??1,walk:o.walk===1?.6:o.walk||0,step:o.step||.2,arms,fingers,face:o.face||'',cheer:o.cheer||0,lift:o.lift||0,kneel:o.kneel||0,sad:o.sad||0,nod:o.nod||0,over,hat:hat&&!both&&!o.cap&&!(o.gear||[]).includes('hood'),cap:o.cap||both||bigHat,
+ // A figure drawn from scratch works on the plain card, without the usual move and scale.
+ if(o.custom){x.restore();x.save();o.custom(x,r,c);}
+ else drawFigure(x,who,{turn:o.turn??1,walk:o.walk===1?.6:o.walk||0,step:o.step||.2,arms,fingers,face:o.face||'',cheer:o.cheer||0,lift:o.lift||0,kneel:o.kneel||0,sad:o.sad||0,nod:o.nod||0,over,hat:!both&&!o.cap&&!(o.gear||[]).includes('hood')?hat:0,cap:o.cap||both||bigHat,
   cup:o.cup||o.count&&!both?cup:null,cupAt:o.count?[13,0,-19]:o.cupAt,cupSize:o.count?58:o.cupSize||0});
  if(o.dive)drawBall(x,-14,-130,17,false);
  if(c.kind==='tree')paintTree(x,c);
@@ -6305,7 +6424,7 @@ function paintTree(x,c){
  drawBall(x,-30,8,10,true);drawBall(x,30,-4,10,false);drawBall(x,6,34,11,true);
  x.save();x.translate(0,-150);x.shadowColor='#ffe98a';x.shadowBlur=26;x.fillStyle='#ffe15a';x.strokeStyle='#8a5a06';x.lineWidth=2.5;x.beginPath();for(let i=0;i<10;i++){const w=i/10*TAU-TAU/4,q=i%2?9:21;x.lineTo(Math.cos(w)*q,Math.sin(w)*q);}x.closePath();x.fill();x.shadowBlur=0;x.stroke();x.restore();
 }
-const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...superYears().reverse().map(eliteCard),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().flatMap(i=>[...photoCards(i),seasonCard(i)])].filter(Boolean);
+const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...(typeof nyeCards==='function'?nyeCards():[]),...superYears().reverse().map(eliteCard),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().flatMap(i=>[...photoCards(i),seasonCard(i)])].filter(Boolean);
 // ----- Zdjęcia z finałów: osobne karty za puchary i za przegrane finały -----
 // Every trophy gets its picture, and pictures do not repeat before the whole set has been used.
 const FINAL_CUPS={
@@ -6446,7 +6565,9 @@ function paintCard(x,c){
   for(let i=0;i<90;i++){x.globalAlpha=.25+rnd()*.7;x.fillStyle=['#ffe9a0','#ffffff','#c9a2ff'][i%3];x.beginPath();x.arc(rnd()*360,rnd()*318,.6+rnd()*1.9,0,TAU);x.fill();}
   for(let i=0;i<9;i++){x.globalAlpha=.95;x.fillStyle='#fff6d0';x.fill(starPath(rnd()*360,rnd()*290,4+rnd()*6));}
  }
- if(pattern==='snow'||c.hat){x.fillStyle=isLight(top)?'#ffffff':'#eaf6ff';for(let i=0;i<46;i++){x.globalAlpha=.25+rnd()*.55;x.beginPath();x.arc(rnd()*360,rnd()*318,1.2+rnd()*3,0,TAU);x.fill();}}
+ if(typeof eaPattern==='function')eaPattern(x,pattern,c,rnd);
+ if(c.hat>1&&typeof eaParty==='function')eaParty(x,c,rnd);
+ if(pattern==='snow'||c.hat===true||c.hat===1){x.fillStyle=isLight(top)?'#ffffff':'#eaf6ff';for(let i=0;i<46;i++){x.globalAlpha=.25+rnd()*.55;x.beginPath();x.arc(rnd()*360,rnd()*318,1.2+rnd()*3,0,TAU);x.fill();}}
  x.globalAlpha=1;const glow=x.createRadialGradient(212,170,10,212,170,190);glow.addColorStop(0,'#ffffff70');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,360,360);
  // The player, cut off by the name plate
  x.save();x.beginPath();x.rect(0,0,360,318);x.clip();paintPose(x,c);x.restore();
@@ -6462,9 +6583,11 @@ function paintCard(x,c){
  x.fillStyle=plate;fitText(x,c.name.toUpperCase(),180,350,31,300,'900 $px system-ui,sans-serif');x.fillStyle=isLight(low)?accent:isLight(accent)?accent:'#ffe2a8';x.fillRect(70,361,220,2);
  c.stats.slice(0,6).forEach(([v,name],i)=>{const u=76+i%3*104,row=390+(i/3|0)*32;x.fillStyle=plate;x.textAlign='right';fitText(x,String(v),u-5,row,23,46,'900 $px system-ui,sans-serif');x.textAlign='left';x.globalAlpha=.85;fitText(x,SHORT_LABEL[name]||counted(v,name),u+1,row-1,15,54,'600 $px system-ui,sans-serif');x.globalAlpha=1;});
  x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';fitText(x,label+' · '+c.foot,180,452,16,244,'800 $px system-ui,sans-serif');x.fillStyle=plate;fitText(x,poseLine(c),180,471,13,146,'600 $px system-ui,sans-serif');
- if(c.kind==='elite'){x.save();x.beginPath();x.rect(0,0,360,322);x.clip();x.translate(180,252);x.scale(.945,.96);x.translate(-180,-252);x.strokeStyle='#ffd766';x.globalAlpha=.85;x.lineWidth=1.8;x.stroke(shape);x.restore();}
+ if(c.kind==='elite'&&typeof eaSuperFrame!=='function'){x.save();x.beginPath();x.rect(0,0,360,322);x.clip();x.translate(180,252);x.scale(.945,.96);x.translate(-180,-252);x.strokeStyle='#ffd766';x.globalAlpha=.85;x.lineWidth=1.8;x.stroke(shape);x.restore();}
  if(c.ed==='holo')for(const [p,k] of [[0,'#ff7ac8'],[.2,'#ffe26a'],[.4,'#7affb4'],[.6,'#6accff'],[.8,'#b98aff'],[1,'#ff7ac8']])rim.addColorStop(p,k);
  x.lineJoin='round';x.strokeStyle='#0a0d14';x.lineWidth=9;x.stroke(shape);if(c.ed==='neon'||c.ed==='fire'||c.kind==='elite'){x.save();x.shadowColor=accent;x.shadowBlur=16;x.strokeStyle=accent;x.lineWidth=5.5;x.stroke(shape);x.restore();}else{x.strokeStyle=rim;x.lineWidth=5.5;x.stroke(shape);}
+ if(typeof eaFrame==='function'&&Object.hasOwn(LIMITED_POSE,c.kind))eaFrame(x,c,shape);
+ if(typeof eaSuperFrame==='function'&&(c.kind==='super'||c.kind==='elite'))eaSuperFrame(x,c,shape);
 }
 // One finished picture, kept in memory. Small for the shelf, large for the viewer.
 const SMALL=new Map(),shelfOf=k=>k<1?SMALL:PHOTOS;
@@ -6474,7 +6597,7 @@ function memoryImage(key,W,H,k,paint,type){
  cv.width=W*k;cv.height=H*k;x.scale(k,k);paint(x);const url=cv.toDataURL(type,.88);PHOTOS.set(id,url);return url;
 }
 const lookKey=w=>[w.number,w.look.hair,w.look.color,w.club].join();
-const cardKey=c=>['karta',c.pose,c.ed||'',c.nth,c.hat?'czapka':'',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
+const cardKey=c=>['karta',c.pose,c.ed||'',c.nth,c.hat?'czapka'+(c.hat>1?c.hat:''):'',c.id,c.kind,c.name,c.ovr,c.stats.join(),lookKey(c.who)].join('|');
 const cardImage=(c,k=.5)=>memoryImage(cardKey(c),360,504,k,x=>paintCard(x,c),'image/webp');
 // ---- Okładki ----
 const COVER_WORDS={
@@ -6595,11 +6718,13 @@ function openMemory(kind,id,only=null){
 }
 // A special card turns round by itself right after the season.
 function cardWindow(c){
+ if(c.party)return nyeWonWindow(c);
  const card=c.reveal;
  return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':card.kind==='elite'?'Super Złota Piłka!':isLost(card)?CARD_KINDS[card.kind][0]:CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='elite'?'Najlepszy piłkarz dekady. Na koniec kariery możesz wybrać tę kartę do ekwipunku.':card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Na koniec kariery możesz wybrać ją do ekwipunku.':isPhoto(card)?esc(card.back.text)+' '+(c.more?'W kolekcji '+(c.more===1?'czeka jeszcze jedno zdjęcie':'czekają jeszcze '+c.more+' zdjęcia')+' z tego sezonu.':'Na koniec kariery możesz wybrać to zdjęcie do ekwipunku.'):`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
+ if(typeof nyeReveal==='function')nyeReveal();
  const card=seasonCard(i);G.cardSeen=card.y;const flag=CARD_KINDS[card.kind][5],first=flag===2&&!G.hist.slice(0,i).some((h,j)=>h.m&&seasonKind(h,j)===card.kind),photos=photoCards(i);if((flag===1||first||RARE_EDITIONS.includes(card.ed))&&!photos.some(p=>p.of===card.kind))UI.celeb.push({reveal:card});
  // Only the greatest photo turns round by itself. The others wait in the collection.
  if(photos.length)UI.celeb.push({reveal:photos[0],more:photos.length-1});

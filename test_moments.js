@@ -34,8 +34,8 @@ G.S=runSeason(G);
 assert.ok(G.S.m.some(m=>m.opp===old.name&&m.whistles));
 G.pend={pts:0};
 for(const [id] of STORIES)for(const [,choice] of EV[id].o)assert.ok(choice(G));
-assert.equal(STORIES.length,84);
-assert.equal(new Set(STORIES.map(row=>row[0])).size,84);
+assert.equal(STORIES.length,92);
+assert.equal(new Set(STORIES.map(row=>row[0])).size,92);
 for(let age=16;age<=45;age++){
  const ids=AGE_STORIES.filter(([,,id])=>EV[id].cond({p:{age}}));
  assert.equal(ids.length,10);

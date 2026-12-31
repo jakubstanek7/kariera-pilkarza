@@ -106,12 +106,15 @@ assert.ok(Object.keys(POSES).length>=105);for(const [kind,list] of [...Object.en
  assert.deepEqual([one({ovr:95},['ZŁOTA PIŁKA']),one({ovr:95},['SUPER ZŁOTA PIŁKA']),one({},[DECADE_XI]),one({},['Liga Europy']),one({},['Liga Konferencji']),one({ovr:60},['Puchar Polski']),one({ovr:60},['Piłkarz sezonu — Serie A']),one({ovr:60},['Ratunek dla klubu — X'])],['gold','super','xi','el','ecl','cup','best','saviour']);
  // An edition belongs to the season for ever, and the great trophies never have one.
  const seen={};for(let i=0;i<4000;i++){const h=at(2030,{g:i%60,a:i/60|0}),e=cardEdition('goldish','Jan',h);assert.equal(cardEdition('goldish','Jan',h),e);seen[e]=(seen[e]||0)+1;assert.equal(cardEdition('gold','Jan',h),'');}
- assert.equal(Object.keys(seen).length,Object.keys(EDITIONS).length+1);assert.ok(seen['']>2000&&seen['']<2700&&seen.holo<60&&seen.fire>seen.neon&&seen.neon>seen.galaxy);
+ assert.equal(Object.keys(seen).length,EDITION_SETS.old.length+1);assert.ok(seen.retro&&!seen.storm);
+ // From the New Year on Retro is no longer printed, and older seasons keep theirs.
+ {const now={};for(let i=0;i<4000;i++){const e=cardEdition('goldish','Jan',at(2030,{g:i%60,a:i/60|0,v:3}));now[e]=(now[e]||0)+1;}assert.equal(Object.keys(now).length,EDITION_SETS.now.length+1);assert.ok(!now.retro&&now.storm&&now.chrome&&now.graffiti&&now.chrome<now.fire);}
+ assert.ok(seen['']>2000&&seen['']<2700&&seen.holo<60&&seen.fire>seen.neon&&seen.neon>seen.galaxy);
  // Seasons from before the great deck keep their old card: old kind, old pose, no edition, no hat.
  for(const [over,kind] of [[{ovr:95},'diamond'],[{g:45,ovr:80},'goldish'],[{rt:6,ovr:62},'silver'],[{m:57,ovr:40},'bronze']]){assert.equal(one({...over,v:undefined}),kind);const c=seasonCard(1);assert.ok(c.ed===''&&c.hat===false&&POSE_DECK.ATT.concat(POSE_DECK.MID,POSE_DECK.DEF,POSE_DECK.GK).includes(c.pose));assert.equal(c.pose,cardPose(kind,G.p.pos,G.p.name,1,0,true));}
  // A hat belongs to the season played during the holiday, not to the day of looking.
- one({ovr:60,hat:1});const real=santaDay;for(const day of [true,false]){santaDay=()=>day;assert.deepEqual([seasonCard(0).hat,seasonCard(1).hat],[false,true]);assert.ok(cardKey(seasonCard(1)).includes('czapka')&&!cardKey(seasonCard(0)).includes('czapka'));}
- for(const day of [true,false]){G=fresh();santaDay=()=>day;G.S=runSeason(G);finishFlow(G);assert.deepEqual([G.hist[0].v,G.hist[0].hat],[2,day?1:undefined]);}santaDay=real;G=keep;}
+ one({ovr:60,hat:1});const real=santaDay;for(const day of [true,false]){santaDay=()=>day;assert.deepEqual([seasonCard(0).hat,seasonCard(1).hat],[false,1]);assert.ok(cardKey(seasonCard(1)).includes('czapka')&&!cardKey(seasonCard(0)).includes('czapka'));}
+ for(const day of [true,false]){G=fresh();santaDay=()=>day;nyeDay=()=>false;G.S=runSeason(G);finishFlow(G);assert.deepEqual([G.hist[0].v,G.hist[0].hat],[3,day?1:undefined]);}santaDay=real;G=keep;}
 santaDay=()=>false;
 // ===== PHOTOS FROM THE FINALS =====
 {const keep=[G.cab,G.hist,UI.celeb,G.cardSeen];G.hist=Array.from({length:20},(_,i)=>at(2026+i));const top='Mistrzostwo — '+LG.find(l=>l.t>=7).n,win=(y,t,i='🏆')=>({y,t,i});

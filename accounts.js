@@ -129,7 +129,8 @@ function createPlayerAccount(sb){
    if(a===current&&playing()&&UI.slot===m.claim&&!busy())stepAside(m.claim);
    return;
   }
-  if(m.revision>a.revision)sync(true,!!m.last||Date.now()-claimed<6000);
+  // A tab in the background waits: it downloads the newest save once, on return.
+  if(m.revision>a.revision&&!document.hidden)sync(true,!!m.last||Date.now()-claimed<6000);
  }
  function status(a){
   if(a.full&&a.dirty)return 'Brak miejsca na urządzeniu · zapisz online';

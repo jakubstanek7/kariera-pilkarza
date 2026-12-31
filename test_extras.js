@@ -9,6 +9,7 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
   setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
 const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 vm.runInContext(source+`
+nyeDay=()=>false; // an ordinary day, whatever the calendar says
 G=newCareer('Kamil','ATT',{},{town:'Trzcianka',sharedStart:true});
 const first=G.cid;
 assert.ok(G.clubs[first].rks);

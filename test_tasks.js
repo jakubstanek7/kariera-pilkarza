@@ -11,18 +11,18 @@ const source=['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8'
 vm.runInContext(source+`
 const qualifies=(id,m)=>TASKS.find(t=>t.id===id).ok({ms:[m]});
 for(const [goalMinutes,expected] of [
- [[51,52,55,57],false],[[51,52,55,57,61],false],
- [[51,52,55,57,60],true],[[1,51,52,55,57,59],true]
+ [[51,52,55],false],[[51,52,55,61],false],
+ [[51,52,55,60],true],[[1,51,52,55,59],true]
 ])assert.equal(qualifies('lewy9',{g:goalMinutes.length,goalMinutes}),expected);
-assert.equal(qualifies('lewy9',{g:4,gf:5,goalMinutes:[1,2,3,4,5]}),false);
+assert.equal(qualifies('lewy9',{g:3,gf:5,goalMinutes:[1,2,3,4,5]}),false);
 const semi={label:'Liga Mistrzów — Półfinał',comp:'E',opp:'Real Madrid',g:4};
-assert.ok(qualifies('lewyreal',semi));
-for(const change of [{opp:'FC Barcelona'},{g:3},{label:'Liga Mistrzów — Finał'}])
+assert.ok(qualifies('lewyreal',semi));assert.ok(qualifies('lewyreal',{...semi,opp:'FC Barcelona'}));
+for(const change of [{g:3},{label:'Liga Mistrzów — Finał'}])
  assert.ok(!qualifies('lewyreal',{...semi,...change}));
 const final={comp:'E',label:'Liga Mistrzów — Finał',home:false,min:90,gf:3,ga:3,pen:'k+',homeMinutes:[1,39,44],awayMinutes:[60,54,56]};
 assert.ok(qualifies('istanbul',final));
-assert.ok(!qualifies('istanbul',{...final,homeMinutes:[1,39,46]}));
-assert.ok(!qualifies('istanbul',{...final,awayMinutes:[61,54,56]}));
+assert.ok(!qualifies('istanbul',{...final,homeMinutes:[1,60,70],awayMinutes:[20,54,56]}));
+assert.ok(!qualifies('istanbul',{...final,pen:'k-'}));assert.ok(!qualifies('istanbul',{...final,label:'Liga Europy — Finał'}));
 G=newCareer('Jan','ATT',{},{code:'tasks'});
 G.tasks={lewy9:2025};G.goal='lewy9';G.p.money=123;G.hist=[{y:2025,g:999,m:30}];
 G.cab=Array.from({length:5},(_,i)=>({y:2025-i,t:'ZŁOTA PIŁKA'}));
@@ -57,7 +57,7 @@ for(const t of TASKS){assert.ok(STICKER_ART[t.id],t.id);assert.ok(t.t&&t.d&&t.l&
 assert.equal(Object.keys(STICKER_ART).length,TASKS.length);
 // Match timelines
 const cl=(ours,theirs,more)=>({comp:'E',label:'Liga Mistrzów — Finał',home:true,min:90,gf:ours.length,ga:theirs.length,homeMinutes:ours,awayMinutes:theirs,...more});
-assert.ok(qualifies('camp99',cl([90,90],[6])));assert.ok(!qualifies('camp99',cl([70,90],[6])));assert.ok(!qualifies('camp99',cl([90],[6],{pen:'k+'})));
+assert.ok(qualifies('camp99',cl([90,90],[6])));assert.ok(!qualifies('camp99',cl([50,90],[6])));assert.ok(!qualifies('camp99',cl([90],[6],{pen:'k+'})));
 assert.ok(qualifies('camp99',cl([6],[90,90],{home:false,gf:2,ga:1})));
 assert.ok(qualifies('remont',cl([50,60,70],[10,20])));assert.ok(!qualifies('remont',cl([15,60,70],[10,20])));
 assert.ok(qualifies('drogba12',cl([88],[83],{g:1,pen:'k+'})));assert.ok(!qualifies('drogba12',cl([88],[83],{g:1,pen:'k-'})));
@@ -74,7 +74,7 @@ assert.ok(DAILY.includes(dailyTask()));assert.equal(new Set(DAILY.map(t=>t.id)).
 const ago=n=>'daily:'+dayKey(new Date(new Date().setHours(12)-n*864e5));
 assert.equal(dailyStreak({}),0);assert.equal(dailyStreak({[ago(1)]:1,[ago(2)]:1}),2);assert.equal(dailyStreak({[ago(0)]:1,[ago(1)]:1,[ago(3)]:1}),2);
 // Progress, screens and the way in and out
-G.hist=Array.from({length:6},(_,i)=>({y:2028+i,club:'Lech',g:70,a:2,m:30,lg:'x'}));assert.equal(nearTasks()[0].t.id,'oneclub');
+G.hist=Array.from({length:6},(_,i)=>({y:2028+i,club:'Lech',g:70,a:2,m:30,lg:'x'}));assert.ok(nearTasks().length===3&&nearTasks(20).some(x=>x.t.id==='oneclub'));
 const all=tGet();all.wembley=1;all.lewy9={n:'<b>x',num:9,y:2030,club:'<i>',age:20};tSet(all);
 UI.screen='game';render=()=>{};act('tasksopen',{});assert.equal(UI.screen,'tasks');act('albumpage',{k:'pl'});const html=tasksScr();
 assert.ok(html.includes('Polskie legendy')&&html.includes('data-k=lewy9')&&!html.includes('<b>x'));act('taskback',{});assert.equal(UI.screen,'game');

@@ -5,7 +5,7 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
  document:{querySelector:q=>q==='#app'?app:null,addEventListener:noop},window:{scrollTo:noop,addEventListener:noop},
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},setTimeout:noop,setInterval:()=>1,clearInterval:noop,clearTimeout:noop});
 const run=code=>vm.runInContext(code,ctx);
-run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`;recordActivity=()=>{};
+run(['engine.js','ui.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`;recordActivity=()=>{};nyeDay=()=>false;
  const start=(pos='ATT',id)=>{G=newCareer('Jan Nowak',pos,{},{region:'wlkp_n',code:''});UI.slot=1;UI.celeb=[];if(id)assert.ok(startOrigin(G,id));};
  const season=()=>{G.S=runSeason(G);const s=finishFlow(G);return s;},next=()=>{G.ev=[];autoAlloc(G.p,Math.max(0,G.pend.pts));G.offers=genOffers(G);applyOffer(G,autoPick(G));};`);
 (async()=>{
