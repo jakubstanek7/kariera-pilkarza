@@ -20,12 +20,14 @@ const ERA_MOVES={
  pen:[['W lewo','↖'],['Środek','↑'],['W prawo','↗']]
 };
 const ERA_TEXT={
- line:{t:'Wybij z linii!',ask:'Piłka toczy się do pustej bramki.',note:'Dotknij, gdy piłka będzie na zielonym polu.',ok:['Z samej linii!','Piłka była już prawie w bramce. Cały zespół biegnie Cię uściskać.'],top:['Wybicie idealne!','Piłka ląduje w trzecim rzędzie, a trybuny wstają jak po golu.'],bad:['Uratował Was słupek','O ułamek sekundy za późno. Tym razem się upiekło.']},
- duel:{t:'Jeden na jednego',ask:'',note:'Jak go zatrzymasz?',ok:['Nie przeszedł!','Czysto, mocno i bez faulu. Napastnik rozkłada ręce.'],bad:['Minął Cię','Na szczęście strzelił obok. Bramkarz patrzy na Ciebie bardzo długo.']},
- solo:{t:'Sam na sam!',ask:'',note:'Co robisz?',ok:['Co za obrona!','Napastnik łapie się za głowę, a Ty już wznawiasz grę.'],bad:['Uratował Was słupek','Minął Cię, ale piłka odbiła się od słupka. Odetchnij.']}
+ line:{t:'Wybij z linii!',ask:'Piłka toczy się do pustej bramki.',note:'Dotknij, gdy piłka będzie na zielonym polu.',ok:['Z samej linii!','Piłka była już prawie w bramce. Cały zespół biegnie Cię uściskać.'],top:['Wybicie idealne!','Piłka ląduje w trzecim rzędzie, a trybuny wstają jak po golu.'],bad:['Gol…','O ułamek sekundy za późno. Piłka przekroczyła linię.']},
+ duel:{t:'Jeden na jednego',ask:'',note:'Jak go zatrzymasz?',ok:['Nie przeszedł!','Czysto, mocno i bez faulu. Napastnik rozkłada ręce.'],bad:['Minął Cię i strzelił','Bramkarz nie miał szans. Patrzy teraz na Ciebie bardzo długo.']},
+ solo:{t:'Sam na sam!',ask:'',note:'Co robisz?',ok:['Co za obrona!','Napastnik łapie się za głowę, a Ty już wznawiasz grę.'],bad:['Gol…','Zły wybór. Piłka minęła Cię i wpadła do siatki.']}
 };
 const eraSeed=m=>[G.wcode||'',G.p.name,G.S.year,m.label,m.opp,'chwila'].join('|');
-const eraWaits=m=>!!m?.era&&!m.era.done;
+const eraWaits=m=>!!m?.era&&!m.era.done&&eraFits(G,m);
+// What the goal has changed.
+const eraCost=(m,x)=>!x||x.now===x.was?'':m.pen?' O pucharze zdecydują karne.':x.now<0?' Z remisu zrobiła się porażka.':' Zwycięstwo uciekło w ostatniej chwili.';
 const eraClue=m=>{const list=ERA_CLUES[m.era.k];return list[Math.floor(seeded(eraSeed(m)+'|sytuacja')()*list.length)];};
 function eraChance(m,pick){
  const [,best,bad]=eraClue(m);return clamp((pick===best?.88:pick===bad?.16:.5)+(G.p.ovr-75)*.003,.08,.94);
@@ -41,16 +43,17 @@ function eraFoe(m){
  try{const c=G.clubs.find(x=>x.name===m.opp),man=c&&squad(G,c).find(x=>x.pos==='ATT'&&!x.ghost);if(man)return man.name;}catch(e){}
  return m.opp+' napastnik';
 }
+const eraHome=m=>m.home!==false&&m.hn!==m.opp,eraScore=m=>eraHome(m)?[m.gf,m.ga]:[m.ga,m.gf];
 // One full-screen layer: the score, the scene and the decision below. Returns how to drive it.
 function eraOpen(m,title,minute,kind){
  document.getElementById('era')?.remove();
- const el=document.createElement('section'),home=m.home!==false&&m.hn!==m.opp,[a,b]=home?[m.gf,m.ga]:[m.ga,m.gf],[x,y]=home?[m.me,m.opp]:[m.opp,m.me];
+ const el=document.createElement('section'),[a,b]=eraScore(m),[x,y]=eraHome(m)?[m.me,m.opp]:[m.opp,m.me];
  el.id='era';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',title);
  el.innerHTML=`<div class=eraStage><header class=eraScore><b>${minute}</b><span>${careerCrest(x,26)}<strong>${a} : ${b}</strong>${careerCrest(y,26)}</span><small>${esc((m.label||'').split(' — ').at(-1).replace(' 🔥 DERBY',''))}</small></header><canvas aria-hidden=true></canvas><h2>${title}</h2><div class=eraAsk aria-live=polite></div></div>`;
  document.body.appendChild(el);ERA.on=true;
  let scene=null;
  const open=()=>{scene?.stop?.();scene=typeof DEF_ART!=='undefined'?DEF_ART.moment(el.querySelector('canvas'),kind,eraPeople(m)):null;};open();
- return {el,ask:el.querySelector('.eraAsk'),again(){const old=el.querySelector('canvas'),cv=old.cloneNode();old.replaceWith(cv);open();},show:r=>scene?.show?scene.show(r):new Promise(done=>setTimeout(done,500)),close(){scene?.stop?.();el.remove();ERA.on=false;}};
+ return {el,ask:el.querySelector('.eraAsk'),score(){const box=el.querySelector('.eraScore strong');box.textContent=eraScore(m).join(' : ');box.className='changed';},again(){const old=el.querySelector('canvas'),cv=old.cloneNode();old.replaceWith(cv);open();},show:r=>scene?.show?scene.show(r):new Promise(done=>setTimeout(done,500)),close(){scene?.stop?.();el.remove();ERA.on=false;}};
 }
 // Waits for one of the buttons, a key or the end of the time.
 function eraChoice(ask,html,ms,auto){
@@ -80,7 +83,7 @@ function eraTiming(ask,m){
 async function eraPlay(m){
  const k=m.era.k,T=ERA_TEXT[k];
  // Reloading the page does not give a second try.
- m.era.done=-1;save();
+ m.era.done=-1;m.era.open=1;save();
  const view=eraOpen(m,T.t,'89′',k);
  try{
   let res;
@@ -91,10 +94,11 @@ async function eraPlay(m){
   }
   view.ask.innerHTML='<strong class=eraHold>…</strong>';
   await view.show(res);
-  m.era.done=0;settleEra(G,m,res.ok,res.perfect);save();
-  const chips=res.ok?['Ocena +'+(res.perfect?'0,9':'0,6'),...(m.era.fans>0?['Kibice +'+m.era.fans.toLocaleString('pl-PL')]:[])]:[];
+  settleEra(G,m,res.ok,res.perfect);save();const goal=m.era.goal;
+  if(goal)view.score();
+  const chips=res.ok?['Ocena +'+(res.perfect?'0,9':'0,6'),...(m.era.fans>0?['Kibice +'+m.era.fans.toLocaleString('pl-PL')]:[])]:goal?['Gol na '+eraScore(m).join(':'),'Ocena −'+goal.loss.toFixed(1).replace('.',',')]:[];
   view.el.dataset.end=res.ok?'good':'bad';
-  await eraChoice(view.ask,eraDone(res.ok?res.perfect&&T.top||T.ok:T.bad,chips));
+  await eraChoice(view.ask,eraDone(res.ok?res.perfect&&T.top||T.ok:[T.bad[0],T.bad[1]+eraCost(m,goal)],chips));
  }finally{view.close();}
 }
 // An ordinary match stops for a moment. Returns true while the season has to wait.
@@ -103,13 +107,18 @@ function eraStop(i){
  const m=G.S.m[i];if(!eraWaits(m)||bigKind(m)||typeof document==='undefined'||!document.body)return false;
  G.S.cursor=i;eraPlay(m).catch(()=>{}).then(()=>render());return true;
 }
+// The goal joins the match that is being shown.
+function eraGoal(L,m){
+ const side=L.meHome?'a':'h';if(side==='h')L.hs++;else L.as++;
+ L.ev.push({min:89,side,who:eraFoe(m),as:''});L.ev.sort((a,b)=>a.min-b.min);
+}
 // A match shown live stops its clock in the 88th minute.
 function eraLive(L,skip){
  if(!eraWaits(L.match)||!document.body)return false;
  clearInterval(L.tm);if(ERA.on)return true;
  L.intro=0;while(L.shown<L.ev.length&&L.ev[L.shown].min<=88)liveShow(L,L.ev[L.shown]);L.flash=0;L.review=null;L.ev.forEach(e=>{if(e.review&&e.min<=88&&!e.checked)settleReview(L,e);});
  L.min=88;liveRender();
- const m=L.match;eraPlay(m).catch(()=>{}).then(()=>{if(LIVE.match!==m||!L.on||L.done)return;if(skip)liveEnd();else{liveRender();liveClock();}});
+ const m=L.match;eraPlay(m).catch(()=>{}).then(()=>{if(LIVE.match!==m||!L.on||L.done)return;if(m.era.goal&&!m.era.shown){m.era.shown=1;eraGoal(L,m);}if(skip)liveEnd();else{liveRender();liveClock();}});
  return true;
 }
 // ----- Karny w finale z drugiej strony -----
@@ -118,6 +127,13 @@ async function guardFinal(L){
  const m=L.match,key=shootoutKey(m),until=L.kickUntil||0,kicks=[];
  if(L.busy||ERA.on)return;
  L.busy=true;clearInterval(L.kickTimer);
+ // The keeper has just stopped the last attack of the final: that save decides, nobody asks for a second one.
+ const stop=L.moment?.save;
+ if(stop&&stop.team===m.me&&stop.name===(G.S.myClubName||G.p.name)){
+  try{const f=L.moment.flight,r=await settleKick(m,null,null,{won:true,kicks:[[f?.keeper??1,f?.side??1]]});L.pens=r.winner===L.home?[5,4]:[4,5];L.shooting=false;L.busy=false;save();liveEnd();}
+  catch(e){L.busy=false;L.error=true;L.guardOff=true;liveRender();}
+  return;
+ }
  const view=eraOpen(m,'Karny w finale','Karne','pen');let won=false;
  try{
   for(let n=0;n<GUARD_KICKS&&!won;n++){

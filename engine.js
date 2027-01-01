@@ -1231,7 +1231,8 @@ function runSeason(G,roster,europe,room){expandLeagues(G.clubs);lockStyle(G.p);c
    const i=Math.floor(seeded([G.wcode,S.year,m.label,m.hn,m.an,'90'].join('|'))()*eligible.length);
    m.startTeam=eligible[i].team;
   }
-  if(m.startTeam||(!m.kicker&&m.min&&inPeak(P))){
+  // A goalkeeper alone in the final has the penalties to stop. One more save in the 90th minute would be the same thing twice.
+  if(m.startTeam||(!m.kicker&&m.min&&inPeak(P)&&P.pos!=='GK')){
    m.lastMinute=true;
    m.finalLineup??=[{name:S.myClubName||P.name,team:m.me,pos:P.pos,ovr:P.ovr}];
   }
@@ -1444,7 +1445,7 @@ function settleRaces(G,sum,list,uid){
 }
 // Finals that hurt most. They are remembered, because a lost final leaves nothing in the cabinet.
 const lostFinals=S=>[...(S.nt&&!S.nt.won&&S.nt.stage==='Finał'?[/^Mistrzostwa Świata/.test(S.nt.name)?'world':'euro']:[]),...(S.eu?.code==='CL'&&!S.eu.won&&S.eu.out==='Finał'?['cl']:[])];
-function finishSeason(G,S,deferBallon=false){WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY[S.lg],st=S.st,avg=st.rn?Math.round(st.rs/st.rn*100)/100:0,plain=avg&&avg-(st.lift||0);
+function finishSeason(G,S,deferBallon=false){eraOwed(G);WS=G.wcode||null;const P=G.p,C=G.clubs[S.club],L=LGBY[S.lg],st=S.st,avg=st.rn?Math.round(st.rs/st.rn*100)/100:0,plain=avg&&avg-(st.lift||0);
  const row=S.table.find(r=>r.id===S.club);
  const sum={y:S.year,club:C.name,lg:L.n,lgId:L.id,pos:S.pos,sz:S.table.length,row,avg,st,tro:[],aw:[],hl:S.hl.slice(0,7),inj:S.inj,nt:S.nt,ntt:S.ntt||null,called:S.called,caps:S.caps,cup:S.cup,eu:S.eu,role:S.role,goalTxt:S.goalTxt,goalOk:S.pos<=S.goalPos,ovr0:P.ovr};
  let tp=0;const add=(t,i,big,pt)=>{sum.tro.push({t,i,big:!!big});G.cab.push({y:S.year,t,i});tp+=pt;P.titles++;};
@@ -3213,10 +3214,42 @@ function settleWall(G,S,sum){
 const matchWord=n=>n===1?'mecz':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'mecze':'meczów';
 // Once or twice a season a close match comes down to one moment of the player.
 const ERA_KINDS={DEF:['line','duel'],GK:['solo']};
+// Only a match that can take one more goal without breaking the rest of the season.
+// League points are counted after the season, so there the goal may cost them. A cup tie has to stay won,
+// and a final won by one goal goes to penalties. The table of a room is common: there only the score changes.
+function eraFits(G,m){
+ const d=m.gf-m.ga;if(m.pen||m.lastMinute||m.shootout||!/^[LCEN]$/.test(m.comp))return false;
+ if(G.wcode)return m.comp==='L'&&(d===2||d===-1)&&!G.S?.hum?.[m.opp]?.length;
+ if(m.comp==='L')return Math.abs(d)<=1;
+ return !m.label.includes(' — grupa ')&&(d===2||d===1&&/— Finał$/.test(m.label));
+}
+// The rivals score in the 89th minute because of the player's mistake.
+function concede(G,m,min=89){
+ const S=G.S,st=S.st,home=m.hn!=null?m.hn===m.me:m.home!==false,was=Math.sign(m.gf-m.ga),before=m.r;
+ m.ga++;if(m.gh!=null){if(home)m.ga2++;else m.gh++;}
+ (home?m.awayMinutes:m.homeMinutes)?.push(min);
+ let loss=.4;if(m.cs){m.cs=false;st.cs--;loss+=.45;}
+ const now=Math.sign(m.gf-m.ga);if(now<was)loss+=.3;
+ m.r=Math.max(1,Math.round((m.r-loss)*10)/10);st.rs+=m.r-before;
+ if(m.comp==='L'&&!G.wcode)leagueGoal(G,S,m);
+ if(m.comp!=='L'&&now===0){m.pen=seeded([G.p.name,S.year,m.label,'karne po golu'].join('|'))()<.5?'k+':'k-';m.baseRating=m.r;}
+ return {was,now,loss:Math.round((before-m.r)*10)/10};
+}
+// The table after that goal: points, goals and places.
+function leagueGoal(G,S,m){
+ const tab=G.tables[S.lg],rival=G.clubs.find(c=>c.lg===S.lg&&c.name===m.opp),mine=tab?.find(r=>r.id===S.club),other=tab?.find(r=>r.id===rival?.id);if(!mine||!other)return;
+ const d=m.gf-m.ga;mine.ga++;other.gf++;
+ if(d===0){mine.w--;mine.d++;mine.pts-=2;other.l--;other.d++;other.pts++;}
+ else if(d===-1){mine.d--;mine.l++;mine.pts--;other.d--;other.w++;other.pts+=2;}
+ tab.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+ tab.forEach((r,i)=>G.clubs[r.id].newPos=i+1);S.table=tab;S.pos=tab.indexOf(mine)+1;
+}
+// Closing the page in the middle of the moment does not save the player from the goal.
+function eraOwed(G){for(const m of G.S?.m||[])if(m.era?.open)settleEra(G,m,false);}
 function markEra(G,S){
  if(!backLine(G.p))return;
  const r=seeded(['wielka chwila',G.wcode||'',G.p.name,S.year].join('|')),late=m=>[...(m.homeMinutes||[]),...(m.awayMinutes||[])].some(t=>t>=87);
- const list=S.m.filter(m=>m.min>=88&&!m.pen&&!m.lastMinute&&m.comp!=='F'&&Math.abs(m.gf-m.ga)<=1&&!late(m)).map(m=>[(/— Finał$/.test(m.label)?6:m.derby?3:m.comp==='E'||m.comp==='N'?1.5:1)*(.3+r()),m]).sort((a,b)=>b[0]-a[0]);
+ const list=S.m.filter(m=>m.min>=88&&eraFits({...G,S},m)&&!late(m)).map(m=>[(/— Finał$/.test(m.label)?6:m.derby?3:m.comp==='E'||m.comp==='N'?1.5:1)*(.3+r()),m]).sort((a,b)=>b[0]-a[0]);
  const count=r()<.55?2:1,taken=[];
  for(const [,m] of list){
   if(taken.length>=count)break;
@@ -3224,10 +3257,10 @@ function markEra(G,S){
   const kinds=ERA_KINDS[G.p.pos];m.era={k:kinds[Math.floor(r()*kinds.length)]};taken.push(m);
  }
 }
-// The result of the match is already known, so a mistake ends on the post. A success counts for the player.
+// A success counts for the player, a mistake ends in the net.
 function settleEra(G,m,ok,perfect=false){
- const e=m.era;if(!e||e.done)return;
- e.done=ok?perfect?2:1:-1;if(!ok)return;
+ const e=m.era;if(!e||e.done&&!e.open)return;
+ delete e.open;e.done=ok?perfect?2:1:-1;if(!ok){if(eraFits(G,m))e.goal=concede(G,m);return;}
  const st=G.S.st,before=m.r;m.r=Math.min(10,Math.round((m.r+(perfect?.9:.6))*10)/10);st.rs+=m.r-before;
  if(e.k==='solo'){m.saves=(m.saves||0)+1;st.saves=(st.saves||0)+1;}
  eraCount(G,e.k);e.fans=fanChange(G.p,Math.max(60,(G.p.fans||0)*(perfect?.02:.012)));

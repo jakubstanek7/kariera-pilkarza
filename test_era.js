@@ -25,12 +25,12 @@ for(const pos of ['DEF','GK','ATT'])for(let n=0;n<6;n++){fresh(pos,'Gracz '+pos+
  for(let y=0;y<9;y++){G.S=runSeason(G);G.phase='playing';const list=G.S.m.filter(m=>m.era);
   if(pos==='ATT')assert.equal(list.length,0);else{seasons++;moments+=list.length;}
   assert.ok(list.length<=2);
-  for(const m of list){kinds[m.era.k]=(kinds[m.era.k]||0)+1;assert.ok(m.min>=88&&Math.abs(m.gf-m.ga)<=1&&!m.pen&&!m.lastMinute);assert.ok(eraWaits(m)&&nextBig(G.S.m.indexOf(m))===G.S.m.indexOf(m));
+  for(const m of list){kinds[m.era.k]=(kinds[m.era.k]||0)+1;assert.ok(m.min>=88&&eraFits(G,m)&&!m.pen&&!m.lastMinute);assert.ok(eraWaits(m)&&nextBig(G.S.m.indexOf(m))===G.S.m.indexOf(m));
    if(m.era.k!=='line'){const c=eraClue(m);assert.ok([0,1,2].map(p=>eraChance(m,p)).every((v,p,all)=>v<=all[c[1]]&&v>=all[c[2]]));}
    else{const [a,w]=eraZone(m);assert.ok(a>.1&&a+w<.9&&w>.1);}
    const before=[m.r,G.S.st.rs,m.saves||0,m.gf,m.ga,G.S.st.cs];settleEra(G,m,y%2===0,y%4===0);
-   if(y%2===0){assert.ok(m.r>=before[0]&&Math.abs(G.S.st.rs-before[1]-(m.r-before[0]))<1e-9);assert.equal(m.saves||0,before[2]+(m.era.k==='solo'?1:0));}else assert.equal(m.r,before[0]);
-   assert.deepEqual([m.gf,m.ga,G.S.st.cs],before.slice(3),'the score never changes');const r=m.r;settleEra(G,m,true);assert.equal(m.r,r,'only once');assert.ok(!eraWaits(m));}
+   if(y%2===0){assert.ok(m.r>=before[0]&&Math.abs(G.S.st.rs-before[1]-(m.r-before[0]))<1e-9);assert.equal(m.saves||0,before[2]+(m.era.k==='solo'?1:0));assert.deepEqual([m.gf,m.ga,G.S.st.cs],before.slice(3),'a success keeps the score');}else{assert.ok(m.r<before[0]);assert.deepEqual([m.gf,m.ga],[before[3],before[4]+1],'a mistake is a goal');}
+   if(finalPenalty(m)&&!m.shootout)resolvePenalty(G,m,{winner:m.opp});const r=m.r;settleEra(G,m,true);assert.equal(m.r,r,'only once');assert.ok(!eraWaits(m));}
   finishFlow(G);G.ev=[];G.offers=genOffers(G);if(crisisOpen(G))answerCrisis(G,'leave');applyOffer(G,autoPick(G));}}
 console.log('chwile',moments,'sezony',seasons,kinds);assert.ok(moments/seasons>.8&&kinds.line&&kinds.duel&&kinds.solo);
 for(const k in ERA_CLUES)for(const [t,a,b] of ERA_CLUES[k])assert.ok(t.length<90&&a!==b&&a<3&&b<3);
@@ -66,6 +66,34 @@ for(const k in ERA_CLUES)for(const [t,a,b] of ERA_CLUES[k])assert.ok(t.length<90
  assert.ok(done('wall5',{wallTop:5})&&!done('wall5',{wallTop:4})&&done('wall7',{wallTop:7})&&done('line1',{era:{line:1}})&&!done('line1',{})&&done('duel5',{era:{duel:5}})&&done('solo5',{pos:'GK',era:{solo:5}})&&done('penhero',{era:{pen:1}})&&done('saves150',{pos:'GK',st:{saves:150}})&&done('goalzero',{ms:[{g:1,ga:0}]}));
  assert.ok(done('rocksolid',{ms:Array.from({length:30},(_,i)=>mt(i<24?1:0))})&&!done('rocksolid',{ms:Array.from({length:30},(_,i)=>mt(i<25?1:0))}));assert.ok(!done('wall5',{pos:'ATT',wallTop:9}));
  assert.equal(PAGES.find(p=>p.id==='linia').tasks.filter(Boolean).length,9);assert.ok(TASKS.every(t=>PAGES.some(p=>p.tasks.includes(t))));
+ // ----- Błąd kończy się golem -----
+ {let goals=0,pens=0;for(const pos of ['DEF','GK'])for(let y=0;y<14;y++){if(!y)fresh(pos,'Gol '+pos);G.S=runSeason(G);
+  if(pos==='GK')assert.ok(!G.S.m.some(m=>m.lastMinute),'the keeper only has the penalties');
+  for(const m of G.S.m.filter(m=>m.era)){
+   const t=()=>{const r=G.S.table.find(r=>r.id===G.S.club);return [r.w,r.d,r.l,r.gf,r.ga,r.pts];},a=t(),d=m.gf-m.ga,cs=G.S.st.cs,had=m.cs,rs=G.S.st.rs,r=m.r;
+   // The page closed in the middle of the moment: the goal still counts.
+   m.era.done=-1;m.era.open=1;eraOwed(G);const b=t(),win=/^L$/.test(m.comp);goals++;
+   assert.equal(m.gf-m.ga,d-1);assert.ok(m.era.goal&&!m.era.open);if(m.gh!=null)assert.equal(m.gh+m.ga2,m.gf+m.ga);assert.equal(m.homeMinutes.length+m.awayMinutes.length,m.gf+m.ga);
+   assert.equal(G.S.st.cs,cs-(had?1:0));assert.ok(m.r<r&&Math.abs(G.S.st.rs-rs-(m.r-r))<1e-9);
+   if(win){assert.deepEqual(b,[a[0]-(d===1),a[1]+(d===1)-(d===0),a[2]+(d===0),a[3],a[4]+1,a[5]-(d===1?2:d===0?1:0)]);assert.ok(b[5]===b[0]*3+b[1]||G.S.table.some(r=>r.minus));assert.equal(G.S.table[G.S.pos-1].id,G.S.club);assert.equal(clubOf().newPos,G.S.pos);assert.equal(G.S.table.reduce((n,r)=>n+r.w-r.l,0),0);assert.equal(G.S.table.reduce((n,r)=>n+r.gf-r.ga,0),0);}
+   else{assert.ok(d===2||d===1&&/— Finał$/.test(m.label));if(d===1){assert.ok(finalPenalty(m));pens++;}}
+   const again=m.ga;eraOwed(G);settleEra(G,m,false);assert.equal(m.ga,again,'one goal only');
+  }
+  G.S.m.forEach(m=>{if(finalPenalty(m)&&!m.shootout)resolvePenalty(G,m,{winner:m.me,team:m.me,shooter:null});});toSummary();if(RV.on){RV.on=false;publishBallon(G.sum);}UI.celeb=[];G.ev=[];autoAlloc(G.p,Math.max(0,G.pend?.pts||0));G.offers=genOffers(G);G.phase='offers';if(crisisOpen(G))answerCrisis(G,'leave');applyOffer(G,autoPick(G));}
+ console.log('gole po błędzie',goals,'finały do karnych',pens);assert.ok(goals>20);}
+ // A room has one table for everybody, so a goal there never changes points.
+ fresh('DEF');G.wcode='POKOJ';G.S={hum:{}};assert.ok(!eraFits(G,{comp:'L',gf:1,ga:0,label:'Kolejka 1'})&&eraFits(G,{comp:'L',gf:2,ga:0,label:'Kolejka 1'})&&!eraFits(G,{comp:'C',gf:2,ga:0,label:'Puchar — Finał'}));G.wcode=null;
+ // ----- Jeden karny w finale, nie dwa -----
+ fresh('GK');{const m={...mt(1),saves:3,r:7,me:clubOf().name,opp:'Rywal',comp:'C',label:'Puchar — Finał',pen:'k-'};G.S={year:2030,club:G.cid,st:{rs:70,saves:3},m:[m],cup:{name:'Puchar',won:false,out:null},myClubName:null};
+  let opened=0;const o=eraOpen,e=liveEnd;eraOpen=()=>{opened++;throw Error('second penalty');};liveEnd=()=>{};
+  const L={match:m,home:m.me,shooting:true,moment:{save:{team:m.me,name:G.p.name},flight:{side:2,keeper:2}}};await guardFinal(L);assert.equal(opened,0);assert.equal(m.pen,'k+');assert.ok(!L.shooting&&!L.error);eraOpen=o;liveEnd=e;}
+ // ----- Przycisk filmiku i wydarzenia -----
+ {let film=0;const f=showReel;showReel=()=>film++;act('reel',{});assert.equal(film,1,'the film button');showReel=f;}
+ fresh('DEF');G.year=2030;G.pend={pts:3};G.ev=['gym','orgHouse','coachIdea'];toEvents();assert.ok(!eventShown());
+ globalThis.SCENE_ART={kinds:[],stage(){}};
+ if(eventShown()){assert.equal(G.evN,3);for(let i=0;i<3;i++){clean(eventShow(),'wydarzenie '+i);assert.ok(overlay().includes('data-a=evo'));act('evo',{i:1});clean(eventShow(),'odpowiedź '+i);assert.ok(eventShow().includes('data-a=evn'));act('evn',{});}assert.equal(G.phase,'alloc');}
+ for(const id of Object.keys(EV)){if(id==='coachIdea'||/^org|^nye/.test(id))continue;G.phase='events';G.ev=[id];G.evN=1;clean(eventShow(),id);assert.ok(!/<h2[^>]*>[^<]*\\p{Extended_Pictographic}/u.test(eventShow()),id);}
+ assert.ok(Object.keys(EVENT_PLACE).every(id=>EV[id]));
  console.log('test_era OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 `.replace('load_friends',()=>JSON.stringify(load('friends.js'))),ctx);

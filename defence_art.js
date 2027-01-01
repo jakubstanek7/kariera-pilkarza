@@ -916,6 +916,26 @@ const DEF_ART = (() => {
       }
     q.restore();
   }
+  // The ball stretches the net where it lands.
+  function bulge(x, y, p, dir = 1) {
+    if (p <= 0) return;
+    const pull = 17 * s(pi * clamp(p * 1.6) * 0.5) + 5 * s(20 * p) * (1 - clamp(p));
+    q.save();
+    q.globalAlpha = clamp(p * 6) * 0.9;
+    for (const flat of [0, 1])
+      for (let i = -3; i <= 3; i++) {
+        q.beginPath();
+        for (let j = -12; j <= 12; j++) {
+          const u = (flat ? j * 4 : i * 15),
+            v = (flat ? i * 15 : j * 4),
+            w = Math.exp(-(u * u + v * v) / 620);
+          q.lineTo(x + u + dir * pull * w, y + v + pull * 0.3 * w);
+        }
+        edge('#f2fbffc8', 1.8);
+      }
+    q.restore();
+    sparks(x, y, Math.max(0, 1 - p * 2.4) * 0.8, white);
+  }
   function penalty(who, foe, t, p, { pick = 1, side = 1, ok }) {
     const shoot = clamp(p / 0.29),
       flight = clamp((p - 0.27) / 0.32),
@@ -1005,15 +1025,20 @@ const DEF_ART = (() => {
         bx = mix(endX, 331, after);
         by = mix(endY, 287, after) - 99 * s(pi * after);
       } else {
-        const hit = clamp(after / 0.72),
-          rebound = clamp((after - 0.72) / 0.28);
-        bx = mix(endX, 70, hit) + 59 * rebound;
-        by = mix(endY, 280, hit) - 42 * s(hit * pi) + 22 * rebound;
-        sparks(62, 280, Math.max(0, 1 - Math.abs(after - 0.72) * 9) * 0.58, white);
+        const hit = clamp(after / 0.5),
+          drop = ease((after - 0.62) / 0.38);
+        bx = mix(endX, 15, hit);
+        by = mix(endY, 214, hit) - 26 * s(hit * pi) + 86 * drop;
+        bulge(13, 214, (after - 0.5) / 0.5, -1);
       }
     }
     if (ok) sparks(endX, endY, Math.max(0, 1 - Math.abs(p - 0.53) * 11), mint);
     football(bx, by, 14 + 5 * fly, 8 * p + t * 0.13, 310 + 14 * after);
+    // The near post stays in front of a ball that is already in the goal.
+    if (!ok && after > 0.3) {
+      line(ink, 17, 56, 342, 36, 117);
+      line(white, 11, 56, 342, 36, 117);
+    }
   }
   function clearance(who, t, p, { ok, perfect }) {
     const slide = ease((p - (ok ? 0 : 0.22)) / 0.52),
@@ -1034,8 +1059,10 @@ const DEF_ART = (() => {
         y = mix(282, perfect ? 129 : 214, out) - (perfect ? 74 : 61) * s(pi * out);
         z *= 1 - (perfect ? 0.84 : 0.43) * out;
       } else {
-        x = mix(287, 151, ease(out));
-        y = mix(263, 328, out) - 34 * s(pi * out);
+        x = mix(287, 338, ease(out * 2));
+        y = mix(263, 246, ease(out * 2)) + 34 * ease((out - 0.55) / 0.45);
+        z *= 1 - 0.28 * ease(out * 2);
+        bulge(340, 244, (out - 0.3) / 0.7);
       }
     }
     if (p < 0.48) streaks(x, y, 0.47);
@@ -1129,8 +1156,11 @@ const DEF_ART = (() => {
       by = mix(319, 339, pass) - 92 * s(pi * pass);
       sparks(target, 315, Math.max(0, 1 - Math.abs(p - 0.47) * 12), mint);
     } else {
-      bx = mix(target, 271, clamp(pass / 0.42)) + 71 * shot;
-      by = 319 - 40 * shot - 25 * s(pi * shot) + 9 * s(pi * clamp(pass / 0.42));
+      const fly = clamp(shot / 0.5),
+        drop = ease((shot - 0.6) / 0.4);
+      bx = mix(target, 271, clamp(pass / 0.42)) + 76 * fly;
+      by = 319 - 108 * fly - 12 * s(pi * fly) + 9 * s(pi * clamp(pass / 0.42)) + 52 * drop;
+      bulge(347, 211, (shot - 0.5) / 0.5);
     }
     football(bx, by, 16 - 8 * shot, p * 13 + t * 0.4, by > 290 ? by + 16 : 0);
   }

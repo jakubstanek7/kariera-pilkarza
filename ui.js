@@ -839,7 +839,7 @@ function celebrate(t,sub,icon,gold,extra){UI.celeb.push(Object.assign({t,sub,ico
 function overlay(){
  // The gala has the whole screen. Other celebrations wait, otherwise they would play unseen behind it.
  if(RV.on)return '';
- if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bids?talentWindow():secretTime()?secretWindow():danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():typeof giftTime!=='undefined'&&giftTime()?giftWindow():typeof heirTime!=='undefined'&&heirTime()?heirWindow():capsuleTime()?capsuleWindow():choiceTime()?choiceWindow():'';return celebWindow(UI.celeb[0]);
+ if(!UI.celeb.length)return UI.screen==='game'&&G?.origin?.bids?talentWindow():secretTime()?secretWindow():danceTime()?danceWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&numberClash()?clashWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&crisisOpen(G)&&!offWait()?crisisWindow():UI.screen==='game'&&UI.tab==='game'&&!UI.sub&&G&&probeOpen(G)&&!offWait()?probeWindow():UI.screen==='game'&&G?.hairPick&&!G.hairPick.s&&G.phase!=='playing'?hairPickWindow():homeTime()?homeWindow():typeof giftTime!=='undefined'&&giftTime()?giftWindow():typeof heirTime!=='undefined'&&heirTime()?heirWindow():capsuleTime()?capsuleWindow():choiceTime()?choiceWindow():typeof eventShown==='function'&&eventShown()?eventShow():'';return celebWindow(UI.celeb[0]);
 }
 // One window of the queue. The season show puts the same ones on its pages.
 function celebWindow(c){
@@ -1798,10 +1798,12 @@ function coachScr(e){
  ${done?`<p class=coachAnswer>${G.eventResult}</p><button class=btn data-a=evn>Dalej →</button>`:
  `<p>${evText(e.x)}</p><div class=coachPicks>${e.o.map((o,i)=>`<button class="btn ${i?'s':''}" data-a=evo data-i=${i}>${evText(o[0])}</button>`).join('')}</div>`}</section>`;
 }
+const eventLabel=t=>G.p.pos==='GK'?({'Technika i strzały':'Chwyt i refleks','Siła i obrona':'Siła i ustawienie','Weź piłkę':'Stań w bramce'})[t]||t:t;
 function evScr(){
- const id=G.ev[0],e=EV[id];if(!e)return'';
+ const id=G.ev[0],e=EV[id],label=eventLabel;if(!e)return'';
+ // The show covers the screen, see eventShow.
+ if(typeof eventShown==='function'&&eventShown())return '<div class=evBehind></div>';
  if(id==='coachIdea')return coachScr(e);
- const label=t=>G.p.pos==='GK'?({'Technika i strzały':'Chwyt i refleks','Siła i obrona':'Siła i ustawienie','Weź piłkę':'Stań w bramce'})[t]||t:t;
  return `<div class=card><h2>${e.t}</h2><p>${evText(e.x)}</p>
  ${G.eventResult?`<p class=pl style="margin:12px 0">${G.eventResult}</p><button class=btn data-a=evn>Dalej →</button>`:
  (e.prime?`<div class=primeCard><b>W następnym sezonie</b><p>${PRIME[id].goal}.${PRIME[id].national?' Bez awansu Polski lub powołania otrzymasz 1 pkt za trening.':''}</p>🏅 ${PRIME[id].prize} i 15% pensji za sezon</div>`:'')+
@@ -2376,12 +2378,15 @@ function render(){let h='';const inGame=!!G&&G.phase;
  while(PHOTOS.size>90)PHOTOS.delete(PHOTOS.keys().next().value);
  if(h.includes('data-wait='))watchMemories();
  playerFriends?.peek();
- runScene();if(typeof runReel==='function')runReel();runSigStage();if(typeof runNye==='function')runNye();}
+ runScene();if(typeof runReel==='function')runReel();if(typeof runEvent==='function')runEvent();runSigStage();if(typeof runNye==='function')runNye();}
 function startPlay(){
  const season=G.S;
  LIVE.seen={};UI.play={i:season.cursor||0};UI.starts={};UI.fb={};clearInterval(UI.tm);
  if(G.wcode)syncListen();
  if(UI.play.i>=season.m.length)return;
+ if(typeof eraOwed==='function')eraOwed(G);
+ // Finals of seasons started before the change: the goalkeeper only has the penalties.
+ if(G.p.pos==='GK')for(const m of season.m)if(m.lastMinute&&!m.startTeam&&!m.kicker&&!m.shootout)m.lastMinute=false;
  UI.tm=setInterval(()=>{
   if(G?.S!==season||G.phase!=='playing'||UI.screen!=='game')return clearInterval(UI.tm);
   if(UI.tab!=='game'||UI.celeb.length||LIVE.on||typeof ERA!=='undefined'&&ERA.on)return;
@@ -2485,7 +2490,7 @@ function toSummary(){clearInterval(UI.tm);G.friends=mpFriends();const sum=finish
  if(sum.promo)celebrate('AWANS!',`${sum.club} w górę — ${sum.newLg}`,'⬆️',false,{page:{kind:'promo'}});if(sum.rel)celebrate('Spadek…',`${sum.club} spada do ${sum.newLg}`,'⬇️',false,{page:{kind:'rel'}});
  mpAnnounce(sum);mpPublish();mpPresence();ballonStart(sum);if(typeof packReel==='function')packReel(sum);save();}
 function mpAnnounce(sum){if(sum.move?.won)mpEmit('przeżywa drugą młodość. Teraz gra '+POS_PLACE[sum.move.to]+' 🔁');if(sum.curse?.kind==='start')mpEmit('przegrywa trzeci finał z rzędu. Kibice mówią o klątwie 🐈‍⬛');if(sum.curse?.kind==='end')mpEmit('zdejmuje klątwę i wygrywa finał: '+sum.curse.cup+'! 🧿');if(sum.sig?.lvl===5&&sum.sig.up)mpEmit('ma zagranie swojego nazwiska: '+sigMove(G)[1].toLowerCase()+' „'+sigName()+'” ✨');if(sum.stars?.people[0].self)mpEmit('i cały pokój: '+sum.stars.gf+':'+sum.stars.ga+' z Gwiazdami świata! 🌟');if(sum.arena)mpEmit(sum.arena.stand?'ma trybunę swojego imienia w klubie '+sum.arena.club+' 🏟️':'ma stadion swojego imienia: '+arenaTitle(G.p.name)+' ('+sum.arena.club+')! 🏟️');for(const f of sum.roomFinals||[])if(f.won)mpEmit('wygrywa finał między Wami! '+f.club+' '+finalScore(f)+' '+f.opp+' ⚡');if(sum.song)mpEmit('ma własną piosenkę na trybunach: „'+songLines(sum.song)[0]+'” 🎵');if(sum.triple)mpEmit('zdobywa POTRÓJNĄ KORONĘ z klubem '+sum.triple.club+'! 👑');if(sum.night)mpEmit('rozgrywa mecz życia: '+sum.night.club+' '+sum.night.gf+':'+sum.night.ga+' '+sum.night.opp+' 🌟');[...sum.tro,...sum.aw].filter(t=>t.big&&!t.gold&&!(sum.raceWait&&SOLO_AWARD.test(t.t))).forEach(t=>mpEmit(t.gold?'wygrywa ZŁOTĄ PIŁKĘ! 🏆':`zdobywa: ${t.t} (${sy(sum.y)})`));if(sum.promo)mpEmit(`awansuje do ${sum.newLg}!`);}
-function toEvents(){delete G.eventResult;if(G.ev.length)G.phase='events';else toAlloc();save();}
+function toEvents(){delete G.eventResult;G.evN=G.ev.length;if(G.ev.length)G.phase='events';else toAlloc();save();}
 function toAlloc(){G.phase='alloc';UI.al={pts:Math.max(0,G.pend.pts),sk:{...G.p.sk}};}
 async function turbo(n,stop){const rows=[],log=[];let note='';
  for(let i=0;i<n;i++){if(G.phase==='retired')break;if(preseasonChoice()){note='Turbo zatrzymane. '+preseasonChoice()+'.';break;}if(secretOpen(G))takeSecret(G,secretDeal(G,MP.uid||'')[1],MP.uid||'');if(sigOpen(G)){const list=sigDeal(G);pickSig(G,list[Math.floor(seeded('zagranie|'+G.p.name)()*list.length)][0]);}if(i>0&&mpWait()){note='Turbo zatrzymane — czekasz na '+mpWait().name+'.';break;}try{G.S=await simulateSeason();await autoFinals();}catch{note='Turbo zatrzymane — nie udało się zsynchronizować sezonu.';break;}
@@ -2557,7 +2562,7 @@ function act(a,d,el){
  case'barSide':UI.barTop=!UI.barTop;refreshInstall();return;
  case'installGame':installGame();return;
  case'cel':if(UI.celeb[0]?.scene?.type==='song')hushSong();UI.celeb.shift();if(UI.filmNext&&!UI.celeb.length){UI.filmNext=false;if(G?.phase==='retired')setTimeout(showCareerFilm,0);}break;
- case'reel':reelStep(d.k);break;
+ case'skrot':reelStep(d.k);break;
  case'sing':playSong();return;
  case'press':answerPress(+d.i);break;
  case'buzz':answerBuzz(d.k);break;
@@ -2739,10 +2744,13 @@ function act(a,d,el){
  case'skipow':if(UI.ow)UI.ow.skip=true;break;
  case'evo':{
   if(G.phase!=='events'||G.eventResult)break;
-  G.eventResult=EV[G.ev[0]].o[+d.i][1](G);if(G.eventWon){celebrateOrigin(G.eventWon);delete G.eventWon;}save();break;
+  const had=typeof eventPurse==='function'?eventPurse():null;UI.evAt=Date.now();
+  G.eventResult=EV[G.ev[0]].o[+d.i][1](G);if(had)UI.evMood=eventMood(had);if(G.eventWon){celebrateOrigin(G.eventWon);delete G.eventWon;}save();break;
  }
  case'evn':
   if(G.phase!=='events'||!G.eventResult)break;
+  // The second tap of a quick pair must not close an answer nobody has read.
+  if(typeof app!=='undefined'&&app?.querySelector?.('.evShow')&&Date.now()-(UI.evAt||0)<400)return;
   G.ev.shift();delete G.eventResult;if(!G.ev.length)toAlloc();save();break;
  case'ap':{const A=UI.al,c=costOf(A.sk[d.k]);if(A.pts>=c&&A.sk[d.k]<99){A.pts-=c;A.sk[d.k]++;}break;}
  case'am':{const A=UI.al;if(A.sk[d.k]>G.p.sk[d.k]){A.sk[d.k]--;A.pts+=costOf(A.sk[d.k]);}break;}
