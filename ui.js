@@ -5723,7 +5723,7 @@ const CARD_KINDS={
  tree:['Choinka',['#0f5a3c','#021410'],'#ffd766','#fffbe8','snow',1],
  nye:['Sylwestrowa noc',['#1b2a6b','#050716'],'#ffd766','#fff8e0','stars',1],piccolo:['Piccolo',['#c8385f','#2a0716'],'#ffe2b0','#fff6ee','burst',1],dance:['Król parkietu',['#8a2fd0','#14041f'],'#7df3ff','#fdf2ff','facets',1],
  sparkler:['Zimne ognie',['#23405f','#04080f'],'#ffe28a','#fffaf0','burst',1],sleigh:['Kulig',['#4f9ad0','#0a2036'],'#ffe0b0','#f6fcff','snow',1],sunrise:['Pierwszy trening',['#ff9a6a','#3a1440'],'#ffe9b8','#fff8f0','rays',1],ice:['Noworoczny mors',['#9fe4ff','#12507a'],'#eafcff','#f6feff','snow',1],
- king:['Król Sylwestra',['#2b1a70','#070414'],'#ffcf4a','#fff6d8','elite',1],rocket:['Jedna na miliard',['#ff5a1f','#1a0308'],'#ffe14d','#fff6e0','burst',1],
+ king:['Król Sylwestra',['#2b1a70','#070414'],'#ffcf4a','#fff6d8','elite',1],rocket:['Jedna na miliard',['#ff5a1f','#1a0308'],'#ffe14d','#fff6e0','burst',1],nyecrown:['Sylwestrowa korona',['#2b1a70','#070414'],'#ffcf4a','#fff6d8','facets',1],
  debut:['Debiut',['#f1faf3','#8fbfa2'],'#1c6b47','#0f2b1e','net',0],diamond:['Klasa światowa',['#1a5566','#050f16'],'#7be3ff','#f0fcff','facets',0],
  goldish:['Złota karta',['#f2d06b','#98690f'],'#5b3a05','#2d1c02','lines',0],silver:['Srebrna karta',['#e6ecf1','#8593a1'],'#33424f','#17212b','lines',0],bronze:['Brązowa karta',['#e3a670','#7c4520'],'#4a2610','#271205','lines',0],
  trick:['Król hat-tricków',['#ff5a2a','#3a0a05'],'#ffe14d','#fff6e8','burst',0],derbyking:['Król derbów',['#a3122c','#17040a'],'#ffcf6a','#fff4ee','cracks',0],late:['Ostatnia minuta',['#20489a','#050a1e'],'#ffd24a','#f4f8ff','lines',0],skipper:['Kapitan',['#7a5a24','#1c1206'],'#ffe2a0','#fff8e8','rays',0]
@@ -5736,9 +5736,9 @@ const EDITIONS={
  storm:['Burza',['#37508f','#060a1c'],'#ffe95a','#f4f8ff','cracks',9],chrome:['Chrom',['#f2f6fa','#5c6b7c'],'#1b2430','#0e151e','facets',5],graffiti:['Graffiti',['#ff4f8b','#26104a'],'#8dff5a','#fff7ff','burst',8],
  bloom:['Kwiat wiśni',['#ffe3ee','#d0648f'],'#8a1f4c','#4a0d28','stars',7],galaxy:['Galaktyka',['#5a2fb8','#050214'],'#ffd9ff','#ffffff','galaxy',3.5],holo:['Hologram',['#dff9ff','#9a8cff'],'#2a1f7a','#140d45','holo',1.5]
 };
-const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low|trick|derbyking|late|skipper)$/,NO_EDITION=/^(gold|legend|tree|elite|super|world|triple|xi|immortal|week|nye|piccolo|dance|sparkler|sleigh|sunrise|ice|king|rocket)$/;
+const RARE_EDITIONS=['galaxy','holo'],PLAIN_KINDS=/^(debut|diamond|goldish|silver|bronze|transfer|iron|veteran|rough|low|trick|derbyking|late|skipper)$/,NO_EDITION=/^(gold|legend|tree|elite|super|world|triple|xi|immortal|week|nye|piccolo|dance|sparkler|sleigh|sunrise|ice|king|rocket|nyecrown)$/;
 // Cards that can be won only for some time, and what is already gone for good.
-const LIMITED_POSE={nye:'eaNight',piccolo:'eaPiccolo',dance:'eaDance',sparkler:'eaSparkler',sleigh:'eaSleigh',sunrise:'eaSunrise',ice:'eaIce',king:'eaKing',rocket:'eaRocket'};
+const LIMITED_POSE={nye:'eaNight',piccolo:'eaPiccolo',dance:'eaDance',sparkler:'eaSparkler',sleigh:'eaSleigh',sunrise:'eaSunrise',ice:'eaIce',king:'eaKing',rocket:'eaRocket',nyecrown:'eaTriple'};
 // Ordinary cards for seasons with a story of their own.
 const MARK_POSE={trick:'eaTrick',derbyking:'eaDerby',late:'eaLate',skipper:'eaSkipper'};
 const isLimited=c=>Object.hasOwn(LIMITED_POSE,c.kind)||c.kind==='tree'||c.ed==='retro';
@@ -5752,13 +5752,14 @@ function cardEdition(kind,name,h){
  const r=seeded(['edycja',name,h.y,h.club,h.m,h.g,h.a,h.rt].join('|'));if(r()>(PLAIN_KINDS.test(kind)?.42:.16))return '';
  const set=EDITION_SETS[h.v>=3?'now':'old'];let n=r()*set.reduce((s,id)=>s+EDITIONS[id][5],0);return set.find(id=>(n-=EDITIONS[id][5])<0)||'fire';
 }
-const cardTheme=c=>{const e=EDITIONS[c.ed],k=CARD_KINDS[c.kind];return e?[k[0],e[1],e[2],e[3],e[4]]:k;};
+const cardTheme=c=>{const e=EDITIONS[c.ed],own=CARD_KINDS[c.kind],k=c.pose==='eaTriple'&&typeof CROWN_ART!=='undefined'?[own[0],...(c.kind==='nyecrown'&&CROWN_ART.nyeTheme||CROWN_ART.theme).slice(1)]:own;return e?[k[0],e[1],e[2],e[3],e[4]]:k;};
 const cabOf=y=>(G.cab||[]).filter(c=>c.y===y);
 const ovrKind=n=>n>=88?'diamond':n>=75?'goldish':n>=60?'silver':'bronze';
 const BIG_WIN={gold:/^ZŁOTA PIŁKA$/,world:/^Mistrzostwa Świata/,triple:/^Potrójna korona/,cl:/^Liga Mistrzów$/,euro:/^(Euro\b|Mistrzostwa Europy)/};
-function seasonKind(h,i){
+function seasonKind(h,i,crown=false){
  const names=cabOf(h.y).map(c=>c.t),has=r=>names.some(t=>r.test(t));
- for(const kind in BIG_WIN)if(has(BIG_WIN[kind]))return kind;
+ // The triple crown has a card of its own, next to the card of the season.
+ for(const kind in BIG_WIN)if((crown||kind!=='triple')&&has(BIG_WIN[kind]))return kind;
  if(G.origin?.won===h.y)return 'story';
  if(G.homecoming?.y===h.y&&G.homecoming.club===h.club)return 'home';
  if(has(/^Najdroższy/))return 'record';
@@ -5825,6 +5826,14 @@ function eliteCard(y){
  return {id:'dekada'+y,nth:0,ed:'',hat:false,pose:'elite',y,kind:'elite',name:G.p.name,pos,club:last.club,ovr:Math.max(...years.map(h=>h.ovr||0)),who:lookIn(last.y,last.club,pos),foot:from+' – '+(y+1),
   stats:[[m,'mecze'],...ownNumbers(pos,{m,g:sum('g'),a:sum('a'),saves:sum('saves'),clean:sum('clean')}).slice(0,2),[comma(years.reduce((s,h)=>s+(h.rt||0)*h.m,0)/m),'ocena'],[won.length,'nagrody'],[balls,'Złote Piłki']],
   back:{title:'Najlepszy piłkarz dekady',line:'Super Złota Piłka · '+from+' – '+(y+1),won:cardWins(won),clubs:[],text:'Taką nagrodę wręcza się raz na dziesięć lat i dostaje ją tylko jeden piłkarz na świecie.'}};
+}
+// ----- Potrójna korona: osobna karta za każdy taki sezon, obok karty sezonu -----
+const crownYears=()=>[...new Set((G?.cab||[]).filter(c=>BIG_WIN.triple.test(c.t)).map(c=>c.y))].sort((a,b)=>a-b);
+function crownCard(y){
+ const i=(G.hist||[]).findIndex(h=>h.y===y&&h.m);if(i<0)return null;
+ const c=seasonCard(i),nth=crownYears().indexOf(y)+1;
+ return {...c,id:'korona'+y,kind:'triple',nth:1,ed:'',hat:false,pose:cardPose('triple',c.pos,c.name,i,1),
+  back:{...c.back,line:'Potrójna korona'+(nth>1?' · '+nth+'. raz':''),text:'Liga, puchar kraju i Liga Mistrzów w jednym sezonie. Trzy puchary, jedna korona.'}};
 }
 // ----- Pozy: każda karta zatrzymuje inną chwilę -----
 // Arms are listed as on the picture: the right one first. Without a pose of its own the card just cheers.
@@ -6319,6 +6328,7 @@ function cardPose(kind,pos,name,at,nth=0,old=false){
  if(Object.hasOwn(MARK_POSE,kind)&&POSES[MARK_POSE[kind]])return MARK_POSE[kind];
  if(kind==='super'&&POSES.eaSuper)return 'eaSuper';
  if(kind==='legend')return nth?'count':'crown';
+ if(kind==='triple'&&!old&&POSES.eaTriple)return 'eaTriple';
  if(kind==='tree'||kind==='triple'||kind==='elite')return kind;
  if(kind==='gold'||nth>1)return nth?'count':'lift';
  at=Math.abs(at);const deck=POSE_DECK[pos]||POSE_DECK.ATT,pick=(list,n)=>{const r=seeded('pozy|'+name+'|'+list.length);return list.map(id=>[r(),id]).sort((a,b)=>a[0]-b[0])[n%list.length][1];};
@@ -6334,6 +6344,7 @@ const poseLine=c=>c.pose==='count'?c.kind==='legend'?c.nth+(c.nth===1?' Złota P
 // The former poses are painted exactly as before: no studio light, no glow.
 // The scenes of the event join at the end, so nobody's old cards change.
 if(typeof EA_POSES!=='undefined'){Object.assign(POSES,EA_POSES);Object.assign(SCENES,EA_SCENES);Object.assign(EFFECTS,EA_EFFECTS);Object.assign(POSE_ARMS,EA_ARMS);Object.assign(GEAR,EA_GEAR);Object.assign(PROPS,EA_PROPS);POSES.elite=EA_POSES.eaDecade;}
+if(typeof CROWN_ART!=='undefined'){POSES.eaTriple=CROWN_ART.pose;SCENES.eaTriple=CROWN_ART.scene;EFFECTS.eaTriple=CROWN_ART.effect;}
 const NEW_POSES=new Set(Object.keys(POSES).slice(Object.keys(POSES).indexOf('sigma')).filter(id=>id!=='tree'));
 // Studio light on the player: bright from the left, dark on the right and at the bottom.
 function lightUp(x,c,tone){
@@ -6424,7 +6435,7 @@ function paintTree(x,c){
  drawBall(x,-30,8,10,true);drawBall(x,30,-4,10,false);drawBall(x,6,34,11,true);
  x.save();x.translate(0,-150);x.shadowColor='#ffe98a';x.shadowBlur=26;x.fillStyle='#ffe15a';x.strokeStyle='#8a5a06';x.lineWidth=2.5;x.beginPath();for(let i=0;i<10;i++){const w=i/10*TAU-TAU/4,q=i%2?9:21;x.lineTo(Math.cos(w)*q,Math.sin(w)*q);}x.closePath();x.fill();x.shadowBlur=0;x.stroke();x.restore();
 }
-const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...(typeof nyeCards==='function'?nyeCards():[]),...superYears().reverse().map(eliteCard),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().flatMap(i=>[...photoCards(i),seasonCard(i)])].filter(Boolean);
+const cardList=()=>[...(G.phase==='retired'?[legendCard()]:[]),...(G.tree?[treeCard()]:[]),...(typeof nyeCards==='function'?nyeCards():[]),...superYears().reverse().map(eliteCard),...crownYears().reverse().map(crownCard),...(G.hist||[]).map((h,i)=>i).filter(i=>G.hist[i].m>0).reverse().flatMap(i=>[...photoCards(i),seasonCard(i)])].filter(Boolean);
 // ----- Zdjęcia z finałów: osobne karty za puchary i za przegrane finały -----
 // Every trophy gets its picture, and pictures do not repeat before the whole set has been used.
 const FINAL_CUPS={
@@ -6537,6 +6548,7 @@ const SHORT_LABEL={'czyste konta':'cz. konta','Złote Piłki':'Zł. Piłki'};
 // Draws text no wider than the given room.
 function fitText(x,text,u,v,size,room,font){let s=size;do{x.font=font.replace('$',s);}while(x.measureText(text).width>room&&(s-=1)>9);x.fillText(text,u,v);return s;}
 function paintCard(x,c){
+ if(c.kind==='nyecrown')c={...c,nyeTriple:true};
  const [label,[top,low],accent,ink,pattern]=cardTheme(c),shape=new Path2D(CARD_SHAPE),rnd=seeded('karta|'+c.kind+c.id+c.name),TAU=Math.PI*2,rim=x.createLinearGradient(0,0,360,504);
  rim.addColorStop(0,'#ffffff');rim.addColorStop(.25,accent);rim.addColorStop(.5,'#ffffff');rim.addColorStop(.75,accent);rim.addColorStop(1,low);
  const bg=x.createLinearGradient(0,0,80,504);bg.addColorStop(0,top);bg.addColorStop(1,low);x.fillStyle=bg;x.fill(shape);x.save();x.clip(shape);
@@ -6566,6 +6578,7 @@ function paintCard(x,c){
   for(let i=0;i<9;i++){x.globalAlpha=.95;x.fillStyle='#fff6d0';x.fill(starPath(rnd()*360,rnd()*290,4+rnd()*6));}
  }
  if(typeof eaPattern==='function')eaPattern(x,pattern,c,rnd);
+ if(pattern==='eaTriple')CROWN_ART.pattern(x,c,rnd);
  if(c.hat>1&&typeof eaParty==='function')eaParty(x,c,rnd);
  if(pattern==='snow'||c.hat===true||c.hat===1){x.fillStyle=isLight(top)?'#ffffff':'#eaf6ff';for(let i=0;i<46;i++){x.globalAlpha=.25+rnd()*.55;x.beginPath();x.arc(rnd()*360,rnd()*318,1.2+rnd()*3,0,TAU);x.fill();}}
  x.globalAlpha=1;const glow=x.createRadialGradient(212,170,10,212,170,190);glow.addColorStop(0,'#ffffff70');glow.addColorStop(1,'#ffffff00');x.fillStyle=glow;x.fillRect(0,0,360,360);
@@ -6582,12 +6595,13 @@ function paintCard(x,c){
  if(EDITIONS[c.ed]){x.fillStyle=accent;x.beginPath();x.roundRect(22,202,80,20,10);x.fill();x.fillStyle=isLight(accent)?'#10131c':'#ffffff';x.textBaseline='middle';fitText(x,EDITIONS[c.ed][0].toUpperCase(),62,212.5,12,70,'900 $px system-ui,sans-serif');x.textBaseline='alphabetic';}
  x.fillStyle=plate;fitText(x,c.name.toUpperCase(),180,350,31,300,'900 $px system-ui,sans-serif');x.fillStyle=isLight(low)?accent:isLight(accent)?accent:'#ffe2a8';x.fillRect(70,361,220,2);
  c.stats.slice(0,6).forEach(([v,name],i)=>{const u=76+i%3*104,row=390+(i/3|0)*32;x.fillStyle=plate;x.textAlign='right';fitText(x,String(v),u-5,row,23,46,'900 $px system-ui,sans-serif');x.textAlign='left';x.globalAlpha=.85;fitText(x,SHORT_LABEL[name]||counted(v,name),u+1,row-1,15,54,'600 $px system-ui,sans-serif');x.globalAlpha=1;});
- x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';fitText(x,label+' · '+c.foot,180,452,16,244,'800 $px system-ui,sans-serif');x.fillStyle=plate;fitText(x,poseLine(c),180,471,13,146,'600 $px system-ui,sans-serif');
+ x.textAlign='center';x.fillStyle=isLight(low)?ink:isLight(accent)?accent:'#ffe2a8';x.font='800 16px system-ui,sans-serif';fitText(x,label+' · '+c.foot,180,452,16,c.nyeTriple?218:244,'800 $px system-ui,sans-serif');x.fillStyle=plate;fitText(x,poseLine(c),180,471,13,146,'600 $px system-ui,sans-serif');
  if(c.kind==='elite'&&typeof eaSuperFrame!=='function'){x.save();x.beginPath();x.rect(0,0,360,322);x.clip();x.translate(180,252);x.scale(.945,.96);x.translate(-180,-252);x.strokeStyle='#ffd766';x.globalAlpha=.85;x.lineWidth=1.8;x.stroke(shape);x.restore();}
  if(c.ed==='holo')for(const [p,k] of [[0,'#ff7ac8'],[.2,'#ffe26a'],[.4,'#7affb4'],[.6,'#6accff'],[.8,'#b98aff'],[1,'#ff7ac8']])rim.addColorStop(p,k);
  x.lineJoin='round';x.strokeStyle='#0a0d14';x.lineWidth=9;x.stroke(shape);if(c.ed==='neon'||c.ed==='fire'||c.kind==='elite'){x.save();x.shadowColor=accent;x.shadowBlur=16;x.strokeStyle=accent;x.lineWidth=5.5;x.stroke(shape);x.restore();}else{x.strokeStyle=rim;x.lineWidth=5.5;x.stroke(shape);}
- if(typeof eaFrame==='function'&&Object.hasOwn(LIMITED_POSE,c.kind))eaFrame(x,c,shape);
+ if(typeof eaFrame==='function'&&Object.hasOwn(LIMITED_POSE,c.kind)&&c.kind!=='nyecrown')eaFrame(x,c,shape);
  if(typeof eaSuperFrame==='function'&&(c.kind==='super'||c.kind==='elite'))eaSuperFrame(x,c,shape);
+ if(c.pose==='eaTriple')CROWN_ART.frame(x,c,shape);
 }
 // One finished picture, kept in memory. Small for the shelf, large for the viewer.
 const SMALL=new Map(),shelfOf=k=>k<1?SMALL:PHOTOS;
@@ -6607,7 +6621,7 @@ const COVER_WORDS={
  champion:(n,h)=>['Mistrzowie',h.club+' mistrzem!',n+' kończy sezon na szczycie. Świętowało całe miasto.'],debut:n=>['Nowa twarz','Zapamiętajcie to nazwisko',n+' stawia pierwsze kroki w dorosłej piłce.']
 };
 function seasonCover(i){
- const h=G.hist[i],kind=seasonKind(h,i),name=G.p.name,won=cabOf(h.y),press={...h,record:h.g>0&&G.hist.slice(0,i).every(o=>o.g<h.g)};
+ const h=G.hist[i],kind=seasonKind(h,i,true),name=G.p.name,won=cabOf(h.y),press={...h,record:h.g>0&&G.hist.slice(0,i).every(o=>o.g<h.g)};
  const cover=COVER_WORDS[kind]?.(name,h),story=cover?null:paperStory({name,club:h.club},press),[kicker,title,lede]=cover?[cover[0],...(typeof pressTell==='function'?pressTell(kind,name,h.y,{name,club:h.club,goals:h.g,assists:h.a,pos:h.pos,matches:h.m},cover.slice(1)):cover.slice(1))]:[story.kicker,story.title,story.lede],pos=G.p.pos;
  return {id:'s'+h.y,y:h.y,kind,kicker,title,lede,color:!!CARD_KINDS[kind][5],sad:!!story?.sad,who:lookIn(h.y,h.club),
   facts:[[h.m,'mecze'],...ownNumbers(pos,h).slice(0,2),[comma(h.rt),'ocena']],strip:won.length?'Do gabloty: '+won.map(w=>w.t).join(', '):h.club+' · '+h.lg+' · '+h.pos+'. miejsce'};
@@ -6720,7 +6734,7 @@ function openMemory(kind,id,only=null){
 function cardWindow(c){
  if(c.party)return nyeWonWindow(c);
  const card=c.reveal;
- return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':card.kind==='elite'?'Super Złota Piłka!':isLost(card)?CARD_KINDS[card.kind][0]:CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='elite'?'Najlepszy piłkarz dekady. Na koniec kariery możesz wybrać tę kartę do ekwipunku.':card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Na koniec kariery możesz wybrać ją do ekwipunku.':isPhoto(card)?esc(card.back.text)+' '+(c.more?'W kolekcji '+(c.more===1?'czeka jeszcze jedno zdjęcie':'czekają jeszcze '+c.more+' zdjęcia')+' z tego sezonu.':'Na koniec kariery możesz wybrać to zdjęcie do ekwipunku.'):`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal"><div class=revealStage><div class=cardTurn><span class=cardFront><img src="${cardImage(card,2)}" alt="${esc(card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div><h2>${card.kind==='tree'?'Co to jest?!':card.kind==='elite'?'Super Złota Piłka!':isLost(card)?CARD_KINDS[card.kind][0]:CARD_KINDS[card.kind][0]+'!'}</h2><p>${card.kind==='triple'?'Trzy puchary w jednym sezonie. Na koniec kariery możesz wybrać tę kartę do ekwipunku.':card.kind==='elite'?'Najlepszy piłkarz dekady. Na koniec kariery możesz wybrać tę kartę do ekwipunku.':card.kind==='week'?'Karta tylko dla najlepszej trójki tygodnia. Czeka już w Twoim ekwipunku.':card.kind==='tree'?'Karta, w którą nikt nie wierzył. Na koniec kariery możesz wybrać ją do ekwipunku.':isPhoto(card)?esc(card.back.text)+' '+(c.more?'W kolekcji '+(c.more===1?'czeka jeszcze jedno zdjęcie':'czekają jeszcze '+c.more+' zdjęcia')+' z tego sezonu.':'Na koniec kariery możesz wybrać to zdjęcie do ekwipunku.'):`${EDITIONS[card.ed]?`Edycja <b>${EDITIONS[card.ed][0]}</b>${RARE_EDITIONS.includes(card.ed)?', jedna z najrzadszych':''}. `:''}Karta specjalna za sezon ${esc(card.foot)}.`}</p><button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 function revealCard(){
  const i=G.hist.length-1;if(i<0||G.cardSeen===G.hist[i].y||!G.hist[i].m)return;
@@ -6728,6 +6742,7 @@ function revealCard(){
  const card=seasonCard(i);G.cardSeen=card.y;const flag=CARD_KINDS[card.kind][5],first=flag===2&&!G.hist.slice(0,i).some((h,j)=>h.m&&seasonKind(h,j)===card.kind),photos=photoCards(i);if((flag===1||first||RARE_EDITIONS.includes(card.ed))&&!photos.some(p=>p.of===card.kind))UI.celeb.push({reveal:card});
  // Only the greatest photo turns round by itself. The others wait in the collection.
  if(photos.length)UI.celeb.push({reveal:photos[0],more:photos.length-1});
+ if(crownYears().includes(card.y))UI.celeb.push({reveal:crownCard(card.y)});
  if(superYears().includes(card.y)){UI.celeb.push({reveal:eliteCard(card.y)});}
  if(santaDay()&&!G.tree&&Math.random()<TREE_ODDS){G.tree={y:card.y,id:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};UI.celeb.push({reveal:treeCard()});}
 }

@@ -35,7 +35,8 @@ const NYE_TEXT={
  nye:'O północy zgasły jupitery i nikt tego nie zauważył.',piccolo:'Korek do dziś leży na dachu budynku klubowego.',dance:'Parkiet wytrzymał. Garnitur nie.',
  sparkler:'Na zdjęciu 2027, a w powietrzu tylko trochę dymu.',sleigh:'Ostatnie sanki prowadził bramkarz. Dlatego wszyscy są w zaspie.',
  sunrise:'Pierwszy stycznia, siódma rano. Na boisku tylko Ty i woźny.',ice:'Woda miała dwa stopnie. „Ciepło”, powiedział i nikt mu nie uwierzył.',
- king:'Komplet zadań w jeden event. Północ poczekała na znak.',rocket:'Miało być zdjęcie przy fajerwerkach. Fajerwerk miał inny plan.'
+ king:'Komplet zadań w jeden event. Północ poczekała na znak.',rocket:'Miało być zdjęcie przy fajerwerkach. Fajerwerk miał inny plan.',
+ nyecrown:'Trzy puchary, jedna korona i całe miasto na dachach. Taki Sylwester był tylko raz.'
 };
 const nyeOpen=()=>newYearWeek(),nyeTask=id=>NYE_TASKS.find(t=>t.id===id),nyeDone=(all=tGet())=>NYE_TASKS.filter(t=>all['nye:'+t.id]).length;
 const nyeLive=()=>NYE_TASKS.filter(t=>nyeDay()||t.week),nyeExtra=()=>nyeDay()?NYE_EXTRA:[];
@@ -61,10 +62,12 @@ function nyeSeason(c,all,silent=false){
  if(Math.random()<NYE_DROP){const left=nyeLive().filter(t=>!own.some(x=>x.k===t.id));if(left.length)add(left[Math.floor(Math.random()*left.length)].id);}
  if(fresh&&had<NYE_TASKS.length&&nyeDone(all)===NYE_TASKS.length&&!all['nye:king']){all['nye:king']=1;add('king');}
  if(nyeDay()&&Math.random()<NYE_ROCKET)add('rocket');
+ if(c.sum.triple&&nyeCrowns().includes(y))won.push('nyecrown');
  if(won.length){
   c.sum.nye=won.map(k=>CARD_KINDS[k][0]);
   if(!silent)G.nyeNew=[...(G.nyeNew||[]),...won];
   if(won.includes('rocket'))mpEmit('dostaje w tyłek fajerwerkiem i kartę „Jedna na miliard” 🚀');
+  else if(won.includes('nyecrown'))mpEmit('zdobywa potrójną koronę w Sylwestra i kartę „Sylwestrowa korona” 👑🎆');
   else if(won.includes('king'))mpEmit('kończy wszystkie zadania i zostaje Królem Sylwestra 👑');
   else mpEmit('zdobywa kartę: '+c.sum.nye.slice(0,3).join(', ')+' 🎆');
  }
@@ -74,7 +77,9 @@ function nyeCard({y,k}){
  const i=(G.hist||[]).findIndex(h=>h.y===y);if(i<0||!Object.hasOwn(LIMITED_POSE,k))return null;
  const c=seasonCard(i);return {...c,id:k+y,kind:k,nth:0,ed:'',hat:false,pose:cardPose(k),back:{...c.back,text:NYE_TEXT[k]}};
 }
-const nyeCards=()=>(G?.nye||[]).map(nyeCard).filter(Boolean).reverse();
+// Every triple crown won during the event has this card next to the ordinary one. The party hat of the season is the proof.
+const nyeCrowns=()=>crownYears().filter(y=>G.hist.some(h=>h.y===y&&h.m&&h.hat>1));
+const nyeCards=()=>G?[...(G.nye||[]),...nyeCrowns().map(y=>({y,k:'nyecrown'}))].map(nyeCard).filter(Boolean).reverse():[];
 // What a card looks like before it is won: the newest player of this device on it.
 function nyeSample(k){
  const g=G?.p?G:[1,2,3].map(n=>loadN(n)).filter(g=>g?.p).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0],p=g?.p,club=g?.clubs?.[g.cid]?.name||'Lech Poznań',name=p?.name||'Twój piłkarz',pos=p?.pos||'ATT';
@@ -83,7 +88,7 @@ function nyeSample(k){
 // The cards of one season turn round together. The rarest one has the whole stage for itself.
 function nyeReveal(){
  const all=G.nyeNew||[];if(!all.length)return;delete G.nyeNew;
- const cards=all.map(k=>nyeCards().find(c=>c.kind===k)).filter(Boolean),big=cards.filter(c=>/^(rocket|king)$/.test(c.kind)),rest=cards.filter(c=>!big.includes(c));
+ const cards=all.map(k=>nyeCards().find(c=>c.kind===k)).filter(Boolean),big=cards.filter(c=>/^(rocket|king|nyecrown)$/.test(c.kind)),rest=cards.filter(c=>!big.includes(c));
  if(rest.length)UI.celeb.push({reveal:rest[0],party:rest});for(const c of big)UI.celeb.push({reveal:c,party:[c]});
 }
 function nyeWonWindow(c){
@@ -92,7 +97,7 @@ function nyeWonWindow(c){
  const text=k==='rocket'?'To najrzadsza karta w grze. Zrób zdjęcie, zanim ktoś powie, że zmyślasz.':k==='king'?'Wszystkie zadania zaliczone. Tę kartę dostaje się tylko raz.':one?esc(NYE_TEXT[k]):'Same limitowane. Po evencie już ich nie zdobędziesz.';
  return `<div class=ov data-keep="${c._id??=Math.random().toString(36).slice(2)}"><div class="bx memoryBox cardReveal nyeWon ${one?'':'many'}"><canvas class=nyeSky data-nye="${k||'nye'}" aria-hidden=true></canvas>
  <div class=nyeStage>${list.slice(0,7).map((card,i)=>`<div class=revealStage style="--i:${i}"><div class=cardTurn><span class=cardFront><img src="${cardImage(card,one?2:1)}" alt="${esc(CARD_KINDS[card.kind][0]+': '+card.name+', '+card.ovr+' OVR')}"></span><div class="cardBack plain" style="--a:${cardTheme(card)[1][0]};--b:${cardTheme(card)[1][1]}"><b>?</b></div></div></div>`).join('')}</div>
- <h2>${title}</h2><p>${text}</p>${left&&k!=='rocket'?`<p class=mut>Do karty „Król Sylwestra” brakuje Ci zadań: ${left}.</p>`:''}<button class=btn data-a=cel>Do kolekcji</button></div></div>`;
+ <h2>${title}</h2><p>${text}</p>${left&&!/^(rocket|nyecrown)$/.test(k)?`<p class=mut>Do karty „Król Sylwestra” brakuje Ci zadań: ${left}.</p>`:''}<button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 // ----- Baner w menu i okno z zadaniami -----
 function nyeLeft(){
@@ -114,11 +119,12 @@ function nyeExtraRow(t,all){
 }
 // Everything there is to do in the event: the window and the page in the album show the same.
 function nyeBody(all){
- const n=nyeDone(all),king=!!all['nye:king'];
+ const n=nyeDone(all),king=!!all['nye:king'],crown=!!G?.p&&UI.screen!=='home'&&nyeCrowns().length>0;
  return `<h3 class=nyeHead>Zadania za karty</h3><p>Każde daje limitowaną kartę do tej kariery. Czasem karta wypada też sama po sezonie.</p>
  <ul class=nyeTasks>${NYE_TASKS.map(t=>nyeRow(t,all)).join('')}</ul>
  <section class="nyePrize ${king?'done':''}"><img src="${cardImage(nyeSample('king'),1)}" alt=""><div><h3>Król Sylwestra</h3><p>Nagroda za ${NYE_TASKS.length} zadań za karty. Dostaniesz ją tylko raz.</p>${meter(n,NYE_TASKS.length)}<p class=nyeState>${king?'✓ Zdobyta':n+' z '+NYE_TASKS.length}</p></div></section>
- ${nyeDay()?`<h3 class=nyeHead>Zadania za nagrody</h3><p>Każdą nagrodę możesz zdobyć raz w każdej karierze.</p><ul class="nyeTasks nyeExtras">${NYE_EXTRA.map(t=>nyeExtraRow(t,all)).join('')}</ul>
+ ${nyeDay()?`<section class="nyePrize ${crown?'done':''}"><img src="${cardImage(nyeSample('nyecrown'),1)}" alt=""><div><h3>Sylwestrowa korona</h3><p>Wygraj w jednym sezonie ligę, puchar kraju i Ligę Mistrzów. Dostaniesz dwie karty: zwykłą Potrójną koronę i tę sylwestrową.</p><p class=nyeState>${crown?'✓ Zdobyta w tej karierze':'Do 2 stycznia'}</p></div></section>
+ <h3 class=nyeHead>Zadania za nagrody</h3><p>Każdą nagrodę możesz zdobyć raz w każdej karierze.</p><ul class="nyeTasks nyeExtras">${NYE_EXTRA.map(t=>nyeExtraRow(t,all)).join('')}</ul>
  <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. Mało kto ją zobaczy.</p></section>`:''}`;
 }
 // The page „Eventowe” in the task album stays there between events.

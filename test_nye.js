@@ -5,7 +5,7 @@ const ctx=vm.createContext({assert,console,location:{},navigator:{},URLSearchPar
  document:{querySelector:q=>q==='#app'?app:null,addEventListener:noop},window:{scrollTo:noop,addEventListener:noop},
  localStorage:{removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
  setTimeout:noop,setInterval:noop,clearInterval:noop,clearTimeout:noop});
-vm.runInContext(['engine.js','event_art.js','event_nye.js','ui.js'].filter(f=>fs.existsSync(__dirname+'/'+f)).map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
+vm.runInContext(['engine.js','event_art.js','crown_art.js','event_nye.js','ui.js'].filter(f=>fs.existsSync(__dirname+'/'+f)).map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
 render=()=>{};{const said=[];mpEmit=t=>said.push(t);
 const real=Date.now,luck=Math.random,clock=t=>{Date.now=()=>Date.parse(t);polishAt=santaAt=0;};
 // Polish midnight decides about the event, a week longer about the New Year cards.
@@ -41,6 +41,12 @@ G.p.pos='GK';only(season(Array.from({length:5},()=>match({r:8.5}))),['dance']);o
  G.nye=[];delete all['nye:king'];delete all['nye:ice'];G.nyeNew=undefined;nyeSeason(great,all);UI.celeb=[];nyeReveal();assert.deepEqual(UI.celeb.map(c=>c.party.length),[7,1]);assert.equal(G.nyeNew,undefined);
  assert.ok(overlay().includes('Nowe karty: 7'));UI.celeb.shift();assert.ok(overlay().includes('Król Sylwestra!'));UI.celeb=[];
  assert.equal(cardList().filter(c=>LIMITED_POSE[c.kind]).length,8);for(const c of nyeCards()){assert.ok(c.id.length<=24&&c.back.text&&!c.ed&&POSES[c.pose],c.kind);assert.ok(cardBack(c).includes(c.back.text));}}
+// A triple crown in the event gives two cards, outside of it only the ordinary one.
+{const g=G,y=g.hist.at(-1).y,keep=JSON.stringify(G);clock('2027-01-01T12:00:00Z');G.hist.at(-1).hat=2;G.cab.push({y,t:'Potrójna korona — Lech',i:'👑'});G.nye=[];G.nyeNew=undefined;Math.random=()=>.999;
+ const kinds=()=>cardList().filter(c=>/^(triple|nyecrown)$/.test(c.kind)).map(c=>c.kind);assert.deepEqual(kinds(),['nyecrown','triple']);
+ nyeSeason(season([match()],{triple:{y}}),{});assert.deepEqual([...G.nyeNew],['nyecrown']);assert.ok(said.at(-1).includes('Sylwestrowa korona'));UI.celeb=[];nyeReveal();assert.ok(overlay().includes('Sylwestrowa korona!'));{const was=UI.screen;UI.screen='game';assert.ok(nyeBody({}).includes('Zdobyta w tej karierze'));UI.screen=was;}
+ const c=nyeCards()[0];assert.ok(c.id.length<=24&&isLimited(c)&&c.back.text&&POSES[c.pose]);UI.celeb=[];
+ G.hist.at(-1).hat=undefined;assert.deepEqual(kinds(),['triple']);G.nyeNew=undefined;nyeSeason(season([match()],{triple:{y}}),{});assert.equal(G.nyeNew,undefined);G=JSON.parse(keep);}
 // Ordinary prizes: every one pays exactly once in a career and the ticks are shared.
 {const c=season([match({derby:true,gf:4,ga:0,home:false,g:1,r:9.1,goalMinutes:[88]}),...Array.from({length:5},()=>match({gf:2,ga:0,g:1}))],{pos:2,sal:100000,tro:[{t:'Puchar'}]}),all={};
  G.nyeGot=undefined;G.p.fans=1e5;G.p.money=0;G.pend.pts=0;UI.celeb=[];nyeSeason(c,all);
