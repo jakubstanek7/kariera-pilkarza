@@ -23,16 +23,18 @@ const CoachRoom=(()=>{
     const stats=(o,keys)=>o&&keys.every(k=>number(o[k]));
     const text=x=>typeof x==='string'&&x.length<=200;
     const player=p=>text(p.name)&&M.roles.includes(p.pos)&&stats(p,['age','ovr','fit','apps','goals']);
-    const result=x=>stats(x,['opp','gf','ga'])&&r.clubs[x.opp]&&(!x.scorers||list(x.scorers,text));
+    const euro=e=>!e||number(e.y)&&Object.keys(L.CUPS).every(k=>list(e[k],i=>Number.isInteger(i)&&r.clubs[i]));
+    const inCup=x=>Object.hasOwn(L.CUPS,x.cup)&&Object.hasOwn(L.STAGES,x.stage);
+    const result=x=>stats(x,['opp','gf','ga'])&&r.clubs[x.opp]&&(x.cup==null||inCup(x))&&(!x.scorers||list(x.scorers,text));
     const report=h=>stats(h,['year','place','goal','pts','w','d','l','goals','trust'])&&
-      text(h.club)&&text(h.scorer)&&Object.hasOwn(LGBY,h.lg)&&Object.hasOwn(LGBY,h.to);
+      text(h.club)&&text(h.scorer)&&Object.hasOwn(LGBY,h.lg)&&Object.hasOwn(LGBY,h.to)&&(!h.eu||inCup(h.eu));
     return stats(r,['turn','year','anchor','waiting'])&&text(r.seed)&&r.players.length>0&&
       list(r.clubs,(c,i)=>c.id===i&&text(c.name)&&Object.hasOwn(LGBY,c.lg)&&number(c.s0))&&
-      r.clubs[r.anchor]&&Object.values(r.scores).every(x=>list(x,number)&&x.length===2)&&
+      euro(r.euro)&&r.clubs[r.anchor]&&Object.values(r.scores).every(x=>list(x,number)&&x.length===2)&&
       list(r.players,({uid,m})=>{
         const l=m.league;
         return text(uid)&&text(m.coach)&&m.online===true&&stats(m,['budget','goal','funds'])&&
-          stats(l,['cid','round','total','year'])&&r.clubs[l.cid]?.lg===l.lg&&
+          stats(l,['cid','round','total','year'])&&r.clubs[l.cid]?.lg===l.lg&&euro(l.euro)&&
           M.formations.includes(m.formation)&&Object.hasOwn(M.styles,m.style)&&
           list(m.team,player)&&list(m.market,p=>player(p)&&number(p.price))&&list(m.signed,text)&&
           list(m.xi,i=>Number.isInteger(i)&&m.team[i])&&new Set(m.xi).size===11&&m.xi.length===11&&
@@ -51,7 +53,7 @@ const CoachRoom=(()=>{
   }
   function make(g,cid){
     const l=M.create(g,cid).league;
-    return {seed:l.seed,year:l.year,anchor:cid,clubs:l.clubs,scores:{},players:[],turn:0,waiting:0};
+    return {seed:l.seed,year:l.year,anchor:cid,clubs:l.clubs,euro:l.euro,scores:{},players:[],turn:0,waiting:0};
   }
   function choices(r,g){
     const free=r.clubs.filter(c=>!taken(r).includes(c.id));
@@ -63,7 +65,7 @@ const CoachRoom=(()=>{
   }
   function join(r,g,uid,cid){
     if(!uid||person(r,uid)||!r.clubs[cid]||taken(r).includes(cid))return false;
-    const l=L.season(r.seed,cid,r.year,r.clubs,r.anchor);
+    const l=L.season(r.seed,cid,r.year,r.clubs,r.anchor,r.euro);
     l.scores=r.scores;
     const local=M.clubs(g).find(i=>g.clubs[i].name===r.clubs[cid].name);
     const m=local!=null?M.create(g,local):M.hire(l,g.p.name);
@@ -85,17 +87,18 @@ const CoachRoom=(()=>{
     }
     r.year++;
     r.clubs=r.players[0].m.league.clubs;
+    r.euro=r.players[0].m.league.euro;
     r.scores={};
-    for(const p of r.players) Object.assign(p.m.league,{clubs:r.clubs,scores:r.scores});
+    for(const p of r.players) Object.assign(p.m.league,{clubs:r.clubs,scores:r.scores,euro:r.euro});
   }
   function advance(r,now){
     if(complete(r)) newSeason(r);
     else {
       const current=active(r);
-      const orders=new Map(current.map(({m})=>[m.league.cid,M.tactics(m)]));
+      const orders=new Map(r.players.map(({m})=>[m.league.cid,M.tactics(m)]));
       for(const {m} of current){
         const {opp}=L.fixture(m.league);
-        M.play(m,1,orders.get(opp));
+        M.play(m,1,current.some(p=>p.m.league.cid===opp)?orders.get(opp):undefined,orders);
       }
       // The final standings depend on all managers' results, including the last match.
       for(const {m} of current) if(m.report) M.finish(m);

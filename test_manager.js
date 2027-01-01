@@ -68,5 +68,32 @@ function tests(){
     checkTeam();
   }
   assert.equal(JSON.stringify(g),old);
+  // European cups: my club plays when it has a place, a reload changes nothing, the holder always comes back.
+  {
+    const x=newCareer('Ewa Trener','ATT',{},{});x.S=runSeason(x);finishFlow(x);retire(x);
+    const pools=euroPools(x);x.cid=pools.cl[0];
+    let c=M.create(x,x.cid),games=0,names=0;
+    assert.deepEqual([...L.places(c.league).cl].sort(),[...pools.cl].sort());
+    for(let n=0;n<8;n++){
+      const l=c.league,key=L.myCup(l)?.cup;
+      while(!c.report){
+        const copy=JSON.parse(JSON.stringify(c));
+        M.play(c,5);M.play(copy,5);assert.deepEqual(copy,c);
+        for(const g of c.last.filter(g=>g.cup)){games++;names+=g.scorers.length-g.gf;assert.equal(g.cup,key);}
+      }
+      for(const k of Object.keys(L.CUPS)){
+        const cup=L.cup(c.league,k),sizes=cup.rounds.map(r=>r.games.length);
+        assert.ok(cup.winner!=null);assert.deepEqual(sizes.slice(-4),[8,4,2,1]);assert.ok(sizes.length===4||sizes.length===5&&sizes[0]===1);
+      }
+      assert.equal(!!c.report.eu,!!key);if(key)assert.equal(c.report.eu.won,L.cup(c.league,key).winner===c.league.cid);
+      const holder=L.cup(c.league,'cl').winner;
+      M.next(c,M.offers(c)[0]?.id);
+      const p=L.places(c.league),all=[...p.cl,...p.el,...p.ecl];
+      assert.ok(p.cl.includes(holder));assert.equal(new Set(all).size,all.length);assert.equal(c.league.euro.res,undefined);
+    }
+    assert.ok(games>0);assert.equal(names,0);
+    // A save from before this change.
+    delete c.league.euro;assert.equal(L.places(c.league).cl.length,16);while(!c.report)M.play(c,5);assert.ok(L.cup(c.league,'cl').winner!=null);
+  }
   console.log('Manager: ownership, XI, transfers, winter, reload, six seasons and intact player career OK');
 }

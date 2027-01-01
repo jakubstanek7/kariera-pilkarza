@@ -1,7 +1,8 @@
 // ===== SYLWESTER 2026/27: karty, zadania i okno eventu =====
 // Every event card has one task. The card stays in the career in which the task was done,
 // and the ticks are shared by all careers, like the stickers.
-const NYE_DROP=.1,NYE_ROCKET=1/1500;
+// The rarest card: about 2% in a career of twenty seasons, about 5% on the last day of the event.
+const NYE_DROP=.1,nyeLastDay=()=>polishDay()===NYE_DAYS.at(-1),nyeRocket=()=>nyeLastDay()?1/390:1/1000;
 const nyeAway=ms=>{let best=0,run=0;for(const m of ms){if(m.comp!=='L'||m.home)continue;run=m.gf>m.ga?run+1:0;best=Math.max(best,run);}return best;};
 const nyeSparks=ms=>{let best=0,run=0;for(const m of ms){if(!(m.min>0))continue;run=(m.g||0)+(m.a||0)>0?run+1:0;best=Math.max(best,run);}return best;};
 // `week`: a New Year card, it can also be won in the week after the event.
@@ -61,7 +62,7 @@ function nyeSeason(c,all,silent=false){
  if(paid.length){c.sum.nyePrize=paid.map(t=>t.t);if(!silent)UI.celeb.push({nyePaid:paid.map(t=>t.id)});}
  if(Math.random()<NYE_DROP){const left=nyeLive().filter(t=>!own.some(x=>x.k===t.id));if(left.length)add(left[Math.floor(Math.random()*left.length)].id);}
  if(fresh&&had<NYE_TASKS.length&&nyeDone(all)===NYE_TASKS.length&&!all['nye:king']){all['nye:king']=1;add('king');}
- if(nyeDay()&&Math.random()<NYE_ROCKET)add('rocket');
+ if(nyeDay()&&Math.random()<nyeRocket())add('rocket');
  if(c.sum.triple&&nyeCrowns().includes(y))won.push('nyecrown');
  if(won.length){
   c.sum.nye=won.map(k=>CARD_KINDS[k][0]);
@@ -125,7 +126,7 @@ function nyeBody(all){
  <section class="nyePrize ${king?'done':''}"><img src="${cardImage(nyeSample('king'),1)}" alt=""><div><h3>Król Sylwestra</h3><p>Nagroda za ${NYE_TASKS.length} zadań za karty. Dostaniesz ją tylko raz.</p>${meter(n,NYE_TASKS.length)}<p class=nyeState>${king?'✓ Zdobyta':n+' z '+NYE_TASKS.length}</p></div></section>
  ${nyeDay()?`<section class="nyePrize ${crown?'done':''}"><img src="${cardImage(nyeSample('nyecrown'),1)}" alt=""><div><h3>Sylwestrowa korona</h3><p>Wygraj w jednym sezonie ligę, puchar kraju i Ligę Mistrzów. Dostaniesz dwie karty: zwykłą Potrójną koronę i tę sylwestrową.</p><p class=nyeState>${crown?'✓ Zdobyta w tej karierze':'Do '+NYE_LAST}</p></div></section>
  <h3 class=nyeHead>Zadania za nagrody</h3><p>Każdą nagrodę możesz zdobyć raz w każdej karierze.</p><ul class="nyeTasks nyeExtras">${NYE_EXTRA.map(t=>nyeExtraRow(t,all)).join('')}</ul>
- <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. Mało kto ją zobaczy.</p></section>`:''}`;
+ <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. ${nyeLastDay()?'Dziś ostatni dzień i szansa jest dużo większa!':'Mało kto ją zobaczy. Ostatniego dnia, '+NYE_LAST+', szansa będzie większa.'}</p></section>`:''}`;
 }
 // The page „Eventowe” in the task album stays there between events.
 function nyePage(all){

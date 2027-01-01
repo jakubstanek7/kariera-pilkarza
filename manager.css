@@ -136,3 +136,22 @@ span.mgPlay{color:#ffd276}
 .mgPeerStats span{width:20px;line-height:20px;border-radius:6px;color:#0b141f;text-align:center;font-size:11px;font-weight:800}
 .mgPeerStats .win{background:#85ebbd}.mgPeerStats .loss{background:#ff938e}.mgPeerStats .draw{background:#c9d4e0}
 .mgPeer>small{margin-top:5px}
+
+.mg .mgCupNews{display:grid;gap:3px;text-align:left;color:#e3f1fa;font-size:14px}
+.mg button.mgCupNews{width:100%;border-color:#8ea7ff66;background:#15224a}
+.mgEuro>.mgCupNews{margin-top:10px;padding:10px 12px;border-radius:12px;background:#15224a}
+.mgCupNews small{color:#c3d0ef}
+.mgEuro details{border-top:1px solid var(--edge);margin-top:10px}
+.mgEuro summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;cursor:pointer;font-size:14px}
+.mgEuro summary small{margin-left:auto;text-align:right}
+.mgEuro summary::after{content:'›';transition:transform .15s}
+.mgEuro details[open] summary::after{transform:rotate(90deg)}
+.mgEuro h4{margin:10px 0 4px;font-size:13px;color:#ffd276}
+.mgEuro ul{list-style:none;margin:0;padding:0}
+.mgEuro li{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);align-items:center;gap:0 8px;padding:7px 0;border-top:1px solid #ffffff0d;font-size:13px;color:#b9c8d4}
+.mgEuro li>b{text-align:center;color:#fff;white-space:nowrap}
+.mgEuro li>span:first-child{text-align:right}
+.mgEuro li>span{overflow-wrap:anywhere}
+.mgEuro li .on{color:#fff;font-weight:800}
+.mgEuro li .mine{color:var(--mint)}
+.mgEuro li small{grid-column:1/-1;text-align:center;font-size:12px}

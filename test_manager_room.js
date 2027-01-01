@@ -40,6 +40,9 @@ async function test(){
       }
       assert.notEqual(turn,R.stage(r));
       r=restore(r);
+      // Everybody in the room sees the same cups, whatever league they coach in.
+      const views=r.players.map(p=>Object.keys(L.CUPS).map(k=>L.cup(p.m.league,k)));
+      for(const v of views)assert.deepEqual(v,views[0]);
       for(const a of r.players){
         const l=a.m.league;
         for(const b of r.players.filter(b=>b!==a&&b.m.league.lg===l.lg)){

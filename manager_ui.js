@@ -37,10 +37,42 @@ const ManagerView = (() => {
       ${({match,squad:lineup,market,league})[UI.mgPage](m)}
       ${m.online&&['match','league'].includes(UI.mgPage)?CoachOnline.roster():''}</section>`;
   }
+  // ----- European cups -----
+  const CUP_MARK={cl:'⭐',el:'🔶',ecl:'🔷'};
+  const cupName=k=>CUP_MARK[k]+' '+L.CUPS[k], stageName=s=>L.STAGES[s][0];
+  const cupResult=e=>e.won?'wygrana! 🏆':stageName(e.stage);
+  // Where the club is in Europe now, in one sentence.
+  function cupNews(l){
+    const e=L.myCup(l);
+    if(!e)return '';
+    if(e.won)return `<b class=mgWin>${cupName(e.cup)} · wygrywacie puchar! 🏆</b>`;
+    if(e.out)return `<b>${cupName(e.cup)}</b><small>Koniec gry · ${stageName(e.stage)}</small>`;
+    const s=e.next?.stage??(e.stage??0)+1,when=`po ${L.stageRound(l,s)}. kolejce`;
+    return `<b>${cupName(e.cup)}</b><small>${stageName(s)} ${when}${e.next?' · '+esc(l.clubs[e.next.opp].name)+(s===4?'':e.next.home?' · dom':' · wyjazd'):''}</small>`;
+  }
+  function cupGame(l,g){
+    const side=id=>`<span class="${id===l.cid?'mine':''} ${g.win===id?'on':''}">${esc(l.clubs[id].name)}</span>`;
+    const pens=g.win!=null&&g.gh===g.ga?`<small>karne: ${esc(l.clubs[g.win].name)}</small>`:'';
+    return `<li>${side(g.h)}<b>${g.win==null?'–':g.gh+' – '+g.ga}</b>${side(g.a)}${pens}</li>`;
+  }
+  function europe(l){
+    const mine=L.myCup(l),news=cupNews(l),seats=EURO_SEATS[l.lg];
+    const places=seats?.reduce((a,n,i)=>{const from=a.at+1;a.at+=n;if(n)a.out.push(Object.values(L.CUPS)[i]+': '+(n>1?from+'–'+a.at:from)+'. miejsce');return a;},{at:0,out:[]}).out.join(' · ');
+    return `<div class="mgPanel mgEuro">${title('cup','Europejskie puchary','<small>'+sy(l.year)+'</small>')}
+      ${news?`<div class=mgCupNews>${news}</div>`:'<p>W tym sezonie Twój klub nie gra w pucharach.</p>'}
+      ${Object.keys(L.CUPS).map(k=>{
+        const c=L.cup(l,k),now=c.rounds.at(-1);
+        const state=c.winner!=null?'🏆 '+esc(l.clubs[c.winner].name):now?stageName(now.stage)+' po '+L.stageRound(l,now.stage)+'. kolejce':'';
+        return `<details ${mine?.cup===k?'open':''}><summary><b>${cupName(k)}</b><small>${state}</small></summary>
+          ${c.rounds.slice().reverse().map(r=>`<h4>${stageName(r.stage)}</h4><ul>${r.games.map(g=>cupGame(l,g)).join('')}</ul>`).join('')}</details>`;
+      }).join('')}
+      <p>${places?'Przepustki na kolejny sezon · '+places+'. ':''}Zwycięzca Ligi Mistrzów zawsze broni tytułu.</p></div>`;
+  }
   function result(l,game,latest=false){
-    const {gf,ga,opp,home,scorers}=game;
-    return `<div class=mgResult><b class=${gf>ga?'mgWin':gf<ga?'mgLoss':'mgDraw'}>${gf} – ${ga}</b>
-      <div>${latest?`<small>${gf>ga?'Wygrana':gf<ga?'Porażka':'Remis'} · Ostatni mecz</small>`:''}${esc(l.clubs[opp].name)} · ${home?'Dom':'Wyjazd'}${scorers?.length?`<small>${scorers.map(esc).join(', ')}</small>`:''}</div></div>`;
+    const {gf,ga,opp,home,scorers,cup,stage,pen}=game;
+    const won=pen??gf>ga,lost=pen===false||gf<ga;
+    return `<div class=mgResult><b class=${won?'mgWin':lost?'mgLoss':'mgDraw'}>${gf} – ${ga}</b>
+      <div>${latest||cup?`<small>${cup?cupName(cup)+' · '+stageName(stage)+(pen==null?'':' · karne '+(pen?'wygrane':'przegrane')):(won?'Wygrana':lost?'Porażka':'Remis')+' · Ostatni mecz'}</small>`:''}${esc(l.clubs[opp].name)} · ${cup&&stage===4?'Boisko neutralne':home?'Dom':'Wyjazd'}${scorers?.length?`<small>${scorers.map(esc).join(', ')}</small>`:''}</div></div>`;
   }
   function board(m,rows){
     const b=M.review(m,rows);
@@ -69,6 +101,7 @@ const ManagerView = (() => {
         ${metrics([[h.pts,'Punkty'],[h.w,'Wygrane'],[h.d,'Remisy'],[h.l,'Porażki']])}
         ${h.fired?`<h3 class=mgLoss>Zarząd zwalnia Cię z klubu</h3><p>Cel · top ${h.goal}. ${h.relegated?'Drużyna spadła z ligi.':m.promise?'Nie dotrzymałeś obietnicy.':'Wynik poniżej oczekiwań.'} Zaufanie · ${h.trust}%.</p>`:
           `<p>${h.place<=h.goal?'Cel zrealizowany. Zarząd zwiększa nowy budżet o 35%.':'Cel · top '+h.goal+'. Zarząd daje Ci kolejną szansę. W przyszłym sezonie zaczynasz z niższym zaufaniem.'}</p>`}
+        ${h.eu?`<p class="${h.eu.won?'mgWin':''}"><b>${cupName(h.eu.cup)}</b> · ${cupResult(h.eu)}</p>`:''}
         ${h.scorer?`<p>Najlepszy strzelec · ${esc(h.scorer)} (${h.goals})</p>`:''}
         ${m.online?CoachOnline.controls(m,offerList):h.fired?offerList(M.offers(m)):action('next','','Rozpocznij sezon '+sy(l.year+1)+ic('arrow',18),'mgMain')}
         ${h.fired?'':'<p>Na nowy sezon zostawiasz najlepszych na każdej pozycji. Zawodnicy odchodzą w wieku 37 lat. Juniorzy uzupełniają kadrę do 20 osób.</p>'}</div>${recent}`;
@@ -88,6 +121,7 @@ const ManagerView = (() => {
       ${tired?`<div class=mgSwap><small>Kondycja poniżej 70% · ${tired} z 11</small>${action('auto','','Odśwież skład','mgLink')}</div>`:''}
       <p>${M.styles[m.style][1]}</p>
       ${!m.online&&rounds>1?'<p>×'+rounds+' · asystent rotuje składem od drugiego meczu.</p>':''}</div>
+      ${cupNews(l)?`<button class="mgPanel mgCupNews" ${cmd('tab','league')}>${cupNews(l)}</button>`:''}
       ${M.windowOpen(m)?action('tab','market',ic('compare')+' '+(l.round<M.winter(m)?'Letnie':'Zimowe')+' okno · '+fmtE(m.budget)+ic('next',16),'mgWindow'):''}
       ${board(m,rows)}`;
   }
@@ -126,7 +160,8 @@ const ManagerView = (() => {
       <div class=mgTable><div><span>#</span><span>Klub</span><span>M</span><span>Gole</span><span>Pkt</span></div>
       ${rows.map((t,i)=>`<div class="${zone(i)} ${t.id===l.cid?'mine':''}"><span>${i+1}</span><b>${esc(l.clubs[t.id].name)}${m.online&&CoachOnline.coach(t.id)?'<small class=mgWin>'+esc(CoachOnline.coach(t.id))+'</small>':''}</b><span>${t.m}</span><span>${t.gf}–${t.ga}</span><b>${t.pts}</b></div>`).join('')}</div>
       <p>${keys.has('Up')?'<span class=mgWin>Awans ↑</span> ':''}${keys.has('Play')?'<span class=mgPlay>Baraże</span> ':''}${keys.has('Down')?'<span class=mgLoss>Spadek ↓</span>':''}</p></div>
-      ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${esc(h.club||l.clubs[l.cid].name)}</b><small>${leagueName(h.lg)} · ${sy(h.year)} · ${h.pts} pkt${h.fired?' · Zwolnienie':''}</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
+      ${europe(l)}
+      ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${esc(h.club||l.clubs[l.cid].name)}</b><small>${leagueName(h.lg)} · ${sy(h.year)} · ${h.pts} pkt${h.fired?' · Zwolnienie':''}${h.eu?' · '+cupName(h.eu.cup)+': '+cupResult(h.eu):''}</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
       ${l.results.length?`<div class=mgPanel>${title('clock','Wyniki','<small>Twój wynik</small>')}${l.results.slice().reverse().map(g=>result(l,g)).join('')}</div>`:''}`;
   }
   function page(k) {

@@ -101,7 +101,8 @@ const Manager = (() => {
     const l=m.league, rows=ManagerLeague.table(l), place=rows.findIndex(t=>t.id===l.cid)+1;
     const row=rows[place-1], top=[...m.team].sort((a,b)=>b.goals-a.goals)[0];
     const to=ManagerLeague.next(l).lg;
-    return {...review(m,rows,to),to,playoff:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Play',club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
+    const e=ManagerLeague.myCup(l),eu=e&&{cup:e.cup,stage:e.stage??0,won:e.won};
+    return {...review(m,rows,to),to,...(eu?{eu}:{}),playoff:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Play',club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
       scorer:top.goals?top.name:'',goals:top.goals};
   }
   // A near miss can be forgiven. A repeated miss, overspending the reserve
@@ -143,14 +144,14 @@ const Manager = (() => {
     return m;
   }
   const tactics=m=>({power:power(m),style:m.style,formation:m.formation});
-  function play(m,n=1,opponent) {
+  function play(m,n=1,opponent,orders) {
     const l=m.league;
     if(!ManagerLeague.fixture(l)) return false;
     m.last=[];
     for(let i=0;i<n&&ManagerLeague.fixture(l);i++){
       if(i) auto(m);
       const wasFirstHalf=l.round<winter(m);
-      const game=ManagerLeague.play(l,tactics(m),opponent);
+      const {cups=[],...game}=ManagerLeague.play(l,tactics(m),opponent,orders);
       const r=rng(m,'match'+l.round), scorers=[];
       const pool=m.xi.flatMap(j=>Array(({GK:0,DEF:1,MID:4,ATT:9})[m.team[j].pos]).fill(m.team[j]));
       for(let j=0;j<game.gf;j++){
@@ -159,6 +160,11 @@ const Manager = (() => {
         scorers.push(p.name);
       }
       m.last.push({...game,scorers});
+      // Goals in the European cups have their own scorers; the list of the best scorers counts the league.
+      for(const g of cups){
+        const c=rng(m,'cup'+g.cup+g.stage);
+        m.last.push({...g,scorers:Array.from({length:g.gf},()=>pool[Math.floor(c()*pool.length)].name)});
+      }
       m.team.forEach((p,j)=>{
         if(m.xi.includes(j)){
           p.apps++;
@@ -183,7 +189,7 @@ const Manager = (() => {
     if(before.fired){
       if(!offers(m,blocked).some(c=>c.id===job))return false;
       const l=ManagerLeague.next(m.league);
-      const club=ManagerLeague.season(l.seed,job,l.year,l.clubs,l.anchor);
+      const club=ManagerLeague.season(l.seed,job,l.year,l.clubs,l.anchor,l.euro);
       const replacement=hire(club,m.coach);
       Object.assign(m,replacement,{history:[before,...m.history],strikes:0});
       return true;

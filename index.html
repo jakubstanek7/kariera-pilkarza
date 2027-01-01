@@ -1060,6 +1060,7 @@ main:has(+*+div>.gear)>h2:first-child,main:has(+*+div>.gear)>.card:first-child .
 .tradeWindow,.deckWindow{align-items:flex-start;overflow-y:auto}
 .binderTabs button{grid-column:span 2}.binderTabs button:nth-child(n+4){border-radius:0}
 .deckGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.deckGrid .mem{min-width:0;padding:4px;border:2px solid transparent;border-radius:12px;color:var(--tx);font:inherit}.deckGrid .mem img{width:100%}.deckGrid .mem small{display:block;margin-top:4px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}.deckGrid .mem small b{color:#ffd766}
+.deckGrid .mem .keepMark b{display:inline-block;padding:2px 9px;border-radius:99px;background:#ffffff1f;color:#d5e2dc}.deckGrid .mem.new .keepMark b{background:#c4ff6b;color:#10281b}.deckGrid .mem.have:not([aria-pressed=true]) img{opacity:.62}.keepInfo{font-weight:700}
 .deckGrid .mem[aria-pressed=true]{border-color:#ffd766;background:#ffd76626}.tradeDo{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,#10281b 18%)}.deckWindow .cardReveal{gap:8px;overflow:hidden}
 .friendsWindow form{grid-template-columns:1fr auto;align-items:end;gap:8px}.friendsWindow form .btn{width:auto;margin:0}.friendsWindow input{min-width:0}.friendSent{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mu)}.friendSent .btn{width:auto;margin:0}
 .friendBar{position:fixed;z-index:8;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;max-width:540px;margin:0 auto;animation:friendIn .35s ease-out both}.friendBar .invite{box-shadow:0 12px 34px #000c}
@@ -2413,6 +2414,25 @@ span.mgPlay{color:#ffd276}
 .mgPeerStats .win{background:#85ebbd}.mgPeerStats .loss{background:#ff938e}.mgPeerStats .draw{background:#c9d4e0}
 .mgPeer>small{margin-top:5px}
 
+.mg .mgCupNews{display:grid;gap:3px;text-align:left;color:#e3f1fa;font-size:14px}
+.mg button.mgCupNews{width:100%;border-color:#8ea7ff66;background:#15224a}
+.mgEuro>.mgCupNews{margin-top:10px;padding:10px 12px;border-radius:12px;background:#15224a}
+.mgCupNews small{color:#c3d0ef}
+.mgEuro details{border-top:1px solid var(--edge);margin-top:10px}
+.mgEuro summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;cursor:pointer;font-size:14px}
+.mgEuro summary small{margin-left:auto;text-align:right}
+.mgEuro summary::after{content:'›';transition:transform .15s}
+.mgEuro details[open] summary::after{transform:rotate(90deg)}
+.mgEuro h4{margin:10px 0 4px;font-size:13px;color:#ffd276}
+.mgEuro ul{list-style:none;margin:0;padding:0}
+.mgEuro li{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);align-items:center;gap:0 8px;padding:7px 0;border-top:1px solid #ffffff0d;font-size:13px;color:#b9c8d4}
+.mgEuro li>b{text-align:center;color:#fff;white-space:nowrap}
+.mgEuro li>span:first-child{text-align:right}
+.mgEuro li>span{overflow-wrap:anywhere}
+.mgEuro li .on{color:#fff;font-weight:800}
+.mgEuro li .mine{color:var(--mint)}
+.mgEuro li small{grid-column:1/-1;text-align:center;font-size:12px}
+
 </style></head><body><div id="app"></div>
 <script>
 // Składy: prawdziwi zawodnicy (Wikipedia, jesień 2026). Format 'Imię Nazwisko|poz' (G/D/M/F). Oceny w grze są orientacyjne.
@@ -3297,13 +3317,14 @@ function europeSlot(rr,progress){return rr*.3+(rr*.9-rr*.3)*progress;}
 function runKO(teams,meId,rec,s0,s1,record,adjust){let size=2;while(size<teams.length)size*=2;const byes=size-teams.length,sorted=teams.slice().sort((a,b)=>b.str-a.str);
  let bye=sorted.slice(0,byes),cur=(wr(KOK+'s'),shuffle(sorted.slice(byes))),r=0,meOut=null,tr=Math.log2(size),left=size;
  while(true){const next=bye.slice();
+  const rn=cur.length===2&&next.length?'Runda wstępna':rname(left);
   for(let i=0;i<cur.length;i+=2){const x=cur[i],y=cur[i+1];wr(KOK+'|'+r+'|'+x.id+'|'+y.id);const goals=score(x.str,y.str,false),progress=r/Math.max(1,tr-1);
-   const plays=adjust?.(x,y,goals,progress,rname(left));
+   const plays=adjust?.(x,y,goals,progress,rn);
    const [gx,gy]=goals;let pen=null;
    if(gx===gy){pen=rand()<.5+(x.str-y.str)/90?'x':'y';}wb();
    const w=gx>gy?x:gx<gy?y:(pen==='x'?x:y);
-   if(record)record({x,y,gx,gy,pen,rn:rname(left),progress,...(plays?{plays}:{})});
-   if(meId!=null&&(x.id===meId||y.id===meId)){const home=x.id===meId,slot=s0+(s1-s0)*(r/Math.max(1,tr-1));rec({plays,home,opp:home?y:x,gf:home?gx:gy,ga:home?gy:gx,x,y,gx,gy,pen:pen?(w.id===meId?'k+':'k-'):null,rn:rname(left),slot});if(w.id!==meId&&meOut==null)meOut=rname(left);}
+   if(record)record({x,y,gx,gy,pen,rn,progress,...(plays?{plays}:{})});
+   if(meId!=null&&(x.id===meId||y.id===meId)){const home=x.id===meId,slot=s0+(s1-s0)*(r/Math.max(1,tr-1));rec({plays,home,opp:home?y:x,gf:home?gx:gy,ga:home?gy:gx,x,y,gx,gy,pen:pen?(w.id===meId?'k+':'k-'):null,rn,slot});if(w.id!==meId&&meOut==null)meOut=rn;}
    next.push(w);}
   r++;left/=2;if(next.length===1){const fin=cur.length?[cur[0].id,cur[1].id]:[];return{winner:next[0].id,final:fin,meOut,meWon:next[0].id===meId};}
   wr(KOK+'s'+r);cur=shuffle(next);wb();bye=[];}
@@ -3312,11 +3333,24 @@ function ordered(G,id){return G.clubs.filter(c=>c.lg===id).sort((a,b)=>a.lastPos
 function euroEntry(pools,id){
  return pools.cl.includes(id)?'CL':pools.el.includes(id)?'EL':pools.ecl.includes(id)?'ECL':null;
 }
+// Places for each league: Champions League, Europa League, Conference League.
+const EURO_SEATS=Object.fromEntries([...BIG5.map(l=>[l,[3,2,2]]),['por',[0,2,2]],['ere',[0,2,2]],['ekl',[1,2,2]]]);
+// `ranked` gives the clubs of a league from the last table. The winner of the Champions League always defends the cup:
+// outside the places of its league it enters as an extra team, so nobody loses a place because of it.
+function euroSeats(ranked,champion){
+ const keys=['cl','el','ecl'],out={cl:[],el:[],ecl:[]};
+ for(const [lg,seats] of Object.entries(EURO_SEATS)){
+  let ids=ranked(lg),from=0;if(ids.indexOf(champion)>=seats[0])ids=ids.filter(id=>id!==champion);
+  keys.forEach((key,i)=>{out[key].push(...ids.slice(from,from+seats[i]));from+=seats[i];});
+ }
+ if(champion!=null&&!out.cl.includes(champion))out.cl.push(champion);
+ return out;
+}
 // A club banned after a scandal gives its place to the next one in the table.
-function euroPools(G){const cl=new Set(),el=new Set(),out=bannedClub(G),ranked=(G,id)=>ordered(G,id).filter(c=>c.name!==out);BIG5.forEach(l=>ranked(G,l).slice(0,3).forEach(c=>cl.add(c.id)));cl.add(ranked(G,'ekl')[0].id);
- BIG5.forEach(l=>ranked(G,l).slice(3,5).forEach(c=>el.add(c.id)));ranked(G,'por').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ere').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ekl').slice(1,3).forEach(c=>el.add(c.id));
- const ecl=new Set();BIG5.forEach(l=>ranked(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ranked(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ranked(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
- return{cl:[...cl],el:[...el],ecl:[...ecl]};}
+function euroPools(G){
+ const out=bannedClub(G),holder=G.clubs[G.euro?.cl];
+ return euroSeats(lg=>ordered(G,lg).filter(c=>c.name!==out).map(c=>c.id),holder&&holder.name!==out?holder.id:null);
+}
 function dby(S,C,oid,on){if(!(C.rv||[]).includes(oid))return;const m=S.m[S.m.length-1];m.derby=true;S.st.dby=(S.st.dby||0)+1;if(m.g>0){S.st.dg=(S.st.dg||0)+m.g;S.hl.push(`🔥 Gol w derbach z ${on}!`);}}
 function ghClub(x,y){return (x&&x.h&&x.h[y]&&x.h[y].club)||(x&&x.club);}
 function teamStrengths(G){
@@ -5208,11 +5242,14 @@ function clubOwners(G){
  add(G.ownNow!==undefined?G.ownNow:ownShare(G));
  return all;
 }
+// Trzcianka has two clubs: a career started there can also end with buying Lubuszanin.
+const townPride=G=>G.clubs.some(c=>c.rks)?G.clubs.find(c=>c.name==='Lubuszanin Trzcianka')||null:null;
 // The first club, when it plays low enough, and one club from each of the lowest leagues.
 function ownMarket(G){
  if(G.own)return [];
  const taken=new Set((G.wcode?G.ghosts||[]:[]).map(x=>x.h?.[G.year]?.profile?.own?.club).filter(Boolean)),free=c=>OWN_PRICE[c.lg]&&!taken.has(c.name);
- const rnd=seeded(['prezes',G.wcode,G.p.name,G.year].join('|')),root=rootsClub(G),list=root&&free(root)?[root]:[];
+ const rnd=seeded(['prezes',G.wcode,G.p.name,G.year].join('|')),root=rootsClub(G),list=root&&free(root)?[root]:[],pride=townPride(G);
+ if(pride&&free(pride)&&!list.includes(pride))list.push(pride);
  for(const lg of ['klb','kla','okr']){const pool=G.clubs.filter(c=>c.lg===lg&&free(c)&&!list.includes(c)&&!c.rks);if(pool.length)list.push(pool[Math.floor(rnd()*pool.length)]);}
  return list.map(c=>({cid:c.id,price:OWN_PRICE[c.lg]}));
 }
@@ -6148,6 +6185,88 @@ const ManagerLeague = (() => {
     return [1.38 * Math.exp(d + .08), 1.08 * Math.exp(-d - .04)];
   }
 
+  // ----- European cups -----
+  // Who plays is known from the last tables. The rounds are spread over the league season: [name, part of the season].
+  const CUPS = { cl: 'Liga Mistrzów', el: 'Liga Europy', ecl: 'Liga Konferencji' };
+  const STAGES = [['Runda wstępna', .12], ['1/8 finału', .32], ['Ćwierćfinał', .52], ['Półfinał', .72], ['Finał', .92]];
+  const stageRound = (l, s) => Math.ceil(l.total * STAGES[s][1]);
+  const stagesPlayed = l => STAGES.filter((_, s) => l.round >= stageRound(l, s)).length;
+  const cupKey = (key, s, h, a) => ['e', key, s, h, a].join('|');
+
+  // A save from before the cups takes the strongest clubs of each league.
+  function places(l) {
+    if (l.euro?.y === l.year) return l.euro;
+    return euroSeats(lg => members(l, lg).sort((a, b) => l.clubs[b].s0 - l.clubs[a].s0 || a - b), null);
+  }
+
+  // The score and the winner. With a draw after 90 minutes the third number decides the penalties.
+  function cupMatch(l, key, s, h, a, orders) {
+    const r = seeded([l.seed, l.year, cupKey(key, s, h, a)].join('|')), u = [r(), r(), r()];
+    const saved = (l.scores ?? l.euro?.res)?.[cupKey(key, s, h, a)];
+    let score = saved;
+    if (!score) {
+      const oh = orders?.get(h), oa = orders?.get(a), strong = (o, id) => o ? clamp(o.power, 25, 99) : strength(l, id);
+      const sh = strong(oh, h), sa = strong(oa, a), edge = clamp((sh - sa) / 10, -1, 1), d = (sh - sa) / 24;
+      const [ha, hc] = oh ? effects(oh, edge, s < 4) : [0, 0], [aa, ac] = oa ? effects(oa, -edge, false) : [0, 0];
+      // The final is played on neutral ground.
+      const [mh, ma] = s < 4 ? means(sh, sa) : [1.23 * Math.exp(d), 1.23 * Math.exp(-d)];
+      score = [goals(clamp(mh * Math.exp(ha + ac), .15, 6), u[0]), goals(clamp(ma * Math.exp(aa + hc), .15, 6), u[1])];
+    }
+    const [gh, ga] = score;
+    return { h, a, gh, ga, win: gh > ga ? h : gh < ga ? a : u[2] < .5 ? h : a };
+  }
+
+  // Everything that has been played in one cup and the pairs of the next round.
+  function cup(l, key, upto = stagesPlayed(l)) {
+    const str = new Map(places(l)[key].map(id => [id, strength(l, id)]));
+    let left = [...str.keys()].sort((a, b) => str.get(b) - str.get(a) || a - b);
+    const rounds = [];
+    for (let s = 0; s < STAGES.length; s++) {
+      // The strongest clubs wait when there are too few or too many teams for a full round.
+      const extra = Math.max(0, left.length - (16 >> s)), free = left.slice(0, left.length - 2 * extra), pot = left.slice(free.length);
+      if (!extra) continue;
+      const r = seeded([l.seed, l.year, key, 'draw', s].join('|'));
+      for (let i = pot.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pot[i], pot[j]] = [pot[j], pot[i]]; }
+      const pairs = []; for (let i = 0; i < pot.length; i += 2) pairs.push([pot[i], pot[i + 1]]);
+      if (s >= upto) { rounds.push({ stage: s, games: pairs.map(([h, a]) => ({ h, a })) }); break; }
+      const games = pairs.map(([h, a]) => cupMatch(l, key, s, h, a));
+      rounds.push({ stage: s, games });
+      left = [...free, ...games.map(g => g.win)].sort((a, b) => str.get(b) - str.get(a) || a - b);
+    }
+    return { key, rounds, winner: left.length === 1 ? left[0] : null };
+  }
+
+  // The cup rounds that came with the last league game. In a room the first manager to get there
+  // writes down all the scores, so everybody sees the same ones.
+  function playCups(l, from, orders) {
+    const out = [], to = stagesPlayed(l);
+    if (from >= to) return out;
+    if (!l.scores && l.euro?.y !== l.year) l.euro = { ...places(l), y: l.year };
+    const box = l.scores ?? (l.euro.res ??= {});
+    for (let s = from; s < to; s++) for (const key of Object.keys(CUPS)) {
+      for (const { h, a } of cup(l, key, s).rounds.find(r => r.stage === s)?.games || []) {
+        const mine = h === l.cid || a === l.cid;
+        if (!mine && !l.scores) continue;
+        const g = cupMatch(l, key, s, h, a, orders), home = h === l.cid;
+        box[cupKey(key, s, h, a)] = [g.gh, g.ga];
+        if (mine) out.push({ cup: key, stage: s, opp: home ? a : h, home, gf: home ? g.gh : g.ga, ga: home ? g.ga : g.gh,
+          ...(g.gh === g.ga ? { pen: g.win === l.cid } : {}) });
+      }
+    }
+    return out;
+  }
+
+  // My own road: the cup, the last round I have played and the rival who waits for me.
+  function myCup(l) {
+    const p = places(l), key = Object.keys(CUPS).find(k => p[k].includes(l.cid));
+    if (!key) return null;
+    const { rounds, winner } = cup(l, key), mine = g => g.h === l.cid || g.a === l.cid;
+    const games = rounds.flatMap(r => r.games.filter(mine).map(g => ({ ...g, stage: r.stage })));
+    const last = games.filter(g => g.win != null).at(-1), next = games.find(g => g.win == null);
+    return { cup: key, won: winner === l.cid, out: !!last && last.win !== l.cid, stage: last ? last.stage : null,
+      next: next ? { stage: next.stage, opp: next.h === l.cid ? next.a : next.h, home: next.h === l.cid } : null };
+  }
+
   function draw(l, h, a, mh, ma) {
     const r = seeded([l.seed, l.year, 'm', h, a].join('|'));
     return [goals(clamp(mh, .15, 6), r()), goals(clamp(ma, .15, 6), r())];
@@ -6204,9 +6323,10 @@ const ManagerLeague = (() => {
       b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.id - b.id);
   }
 
-  function season(seed, cid, year, clubs, anchor) {
+  function season(seed, cid, year, clubs, anchor, euro) {
     const l = { v: 1, seed, cid, year, lg: clubs[cid].lg, round: 0, total: 0, clubs, results: [] };
     if(anchor!=null){l.anchor=anchor;l.scores={};}
+    if(euro?.y===year)l.euro={y:year,cl:euro.cl,el:euro.el,ecl:euro.ecl};
     const plan=schedule(l,l.lg);
     l.total=plan.length;
     while(l.round<l.total&&!myMatch(l,plan[l.round])) l.round++;
@@ -6219,7 +6339,7 @@ const ManagerLeague = (() => {
     expandLeagues(clubs,true);
     const p = G.p || {}, cs = p.cs || {};
     const r = seeded(['manager', G.wcode, G.region, p.name, p.pos, cs.m, cs.g, cs.a, p.money, cid, year].join('|'));
-    return season(Math.floor(r() * 2 ** 32).toString(36), cid, year, clubs);
+    return season(Math.floor(r() * 2 ** 32).toString(36), cid, year, clubs, null, { ...euroPools(G), y: year });
   }
 
   function fixture(l) {
@@ -6236,7 +6356,8 @@ const ManagerLeague = (() => {
   }
 
   // Always calculate from the home side so both managers see exactly the same score.
-  function play(l, choice={}, opponent) {
+  // `orders` holds the tactics of everybody in the room, for the cups.
+  function play(l, choice={}, opponent, orders) {
     const match=fixture(l);
     if(!match) return null;
     const {opp,home}=match;
@@ -6252,12 +6373,14 @@ const ManagerLeague = (() => {
     if(l.scores) l.scores[key]=score;
     const [gf,ga]=home?score:[score[1],score[0]];
     const result = { opp, home, gf, ga };
+    const cupsBefore = stagesPlayed(l);
     l.results.push(result);
     l.round++;
     // With an odd number of clubs my free round passes together with the match before it.
     const plan = schedule(l, l.lg);
     while (l.round < l.total && !myMatch(l, plan[l.round])) l.round++;
-    return { ...result };
+    const cups = playCups(l, cupsBefore, orders ?? new Map([[l.cid, { ...choice, power: me }]]));
+    return { ...result, ...(cups.length ? { cups } : {}) };
   }
 
   // When a friend retires late, take over the club's existing results unchanged.
@@ -6279,6 +6402,8 @@ const ManagerLeague = (() => {
     if (l.round < l.total) throw new Error('ManagerLeague: the season is not over');
     const tables = {};
     for (const id of [...PLS,...BIG5,...Object.values(SECOND)]) tables[id]=standings(l,id,Infinity);
+    for (const id of ['por','ere']) tables[id]=standings(l,id,Infinity);
+    const euro={...euroSeats(lg=>tables[lg].map(t=>t.id),cup(l,'cl').winner),y:l.year+1};
     const move=leagueMoves(tables,l.clubs,[l.seed,l.year].join('|'));
     // Clubs drift towards the level of their league, as in the player's career.
     const clubs = l.clubs.map(c => {
@@ -6288,10 +6413,10 @@ const ManagerLeague = (() => {
       return { ...c, lg, s0: round1(clamp(s0 + ((L.lo + L.hi) / 2 - s0) * .1 + noise, 25, 99)) };
     });
     expandLeagues(clubs,true);
-    return season(l.seed, l.cid, l.year + 1, clubs, l.anchor);
+    return season(l.seed, l.cid, l.year + 1, clubs, l.anchor, euro);
   }
 
-  return { create, fixture, play, table, next, season, catchUp };
+  return { CUPS, STAGES, stageRound, places, cup, myCup, create, fixture, play, table, next, season, catchUp };
 })();
 
 // The player career stays frozen at retirement. Only G.manager advances.
@@ -6397,7 +6522,8 @@ const Manager = (() => {
     const l=m.league, rows=ManagerLeague.table(l), place=rows.findIndex(t=>t.id===l.cid)+1;
     const row=rows[place-1], top=[...m.team].sort((a,b)=>b.goals-a.goals)[0];
     const to=ManagerLeague.next(l).lg;
-    return {...review(m,rows,to),to,playoff:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Play',club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
+    const e=ManagerLeague.myCup(l),eu=e&&{cup:e.cup,stage:e.stage??0,won:e.won};
+    return {...review(m,rows,to),to,...(eu?{eu}:{}),playoff:leagueZones(l.lg,rows,l.clubs)[l.cid]==='Play',club:l.clubs[l.cid].name,year:l.year,lg:l.lg,place,pts:row.pts,w:row.w,d:row.d,l:row.l,goal:m.goal,
       scorer:top.goals?top.name:'',goals:top.goals};
   }
   // A near miss can be forgiven. A repeated miss, overspending the reserve
@@ -6439,14 +6565,14 @@ const Manager = (() => {
     return m;
   }
   const tactics=m=>({power:power(m),style:m.style,formation:m.formation});
-  function play(m,n=1,opponent) {
+  function play(m,n=1,opponent,orders) {
     const l=m.league;
     if(!ManagerLeague.fixture(l)) return false;
     m.last=[];
     for(let i=0;i<n&&ManagerLeague.fixture(l);i++){
       if(i) auto(m);
       const wasFirstHalf=l.round<winter(m);
-      const game=ManagerLeague.play(l,tactics(m),opponent);
+      const {cups=[],...game}=ManagerLeague.play(l,tactics(m),opponent,orders);
       const r=rng(m,'match'+l.round), scorers=[];
       const pool=m.xi.flatMap(j=>Array(({GK:0,DEF:1,MID:4,ATT:9})[m.team[j].pos]).fill(m.team[j]));
       for(let j=0;j<game.gf;j++){
@@ -6455,6 +6581,11 @@ const Manager = (() => {
         scorers.push(p.name);
       }
       m.last.push({...game,scorers});
+      // Goals in the European cups have their own scorers; the list of the best scorers counts the league.
+      for(const g of cups){
+        const c=rng(m,'cup'+g.cup+g.stage);
+        m.last.push({...g,scorers:Array.from({length:g.gf},()=>pool[Math.floor(c()*pool.length)].name)});
+      }
       m.team.forEach((p,j)=>{
         if(m.xi.includes(j)){
           p.apps++;
@@ -6479,7 +6610,7 @@ const Manager = (() => {
     if(before.fired){
       if(!offers(m,blocked).some(c=>c.id===job))return false;
       const l=ManagerLeague.next(m.league);
-      const club=ManagerLeague.season(l.seed,job,l.year,l.clubs,l.anchor);
+      const club=ManagerLeague.season(l.seed,job,l.year,l.clubs,l.anchor,l.euro);
       const replacement=hire(club,m.coach);
       Object.assign(m,replacement,{history:[before,...m.history],strikes:0});
       return true;
@@ -6530,16 +6661,18 @@ const CoachRoom=(()=>{
     const stats=(o,keys)=>o&&keys.every(k=>number(o[k]));
     const text=x=>typeof x==='string'&&x.length<=200;
     const player=p=>text(p.name)&&M.roles.includes(p.pos)&&stats(p,['age','ovr','fit','apps','goals']);
-    const result=x=>stats(x,['opp','gf','ga'])&&r.clubs[x.opp]&&(!x.scorers||list(x.scorers,text));
+    const euro=e=>!e||number(e.y)&&Object.keys(L.CUPS).every(k=>list(e[k],i=>Number.isInteger(i)&&r.clubs[i]));
+    const inCup=x=>Object.hasOwn(L.CUPS,x.cup)&&Object.hasOwn(L.STAGES,x.stage);
+    const result=x=>stats(x,['opp','gf','ga'])&&r.clubs[x.opp]&&(x.cup==null||inCup(x))&&(!x.scorers||list(x.scorers,text));
     const report=h=>stats(h,['year','place','goal','pts','w','d','l','goals','trust'])&&
-      text(h.club)&&text(h.scorer)&&Object.hasOwn(LGBY,h.lg)&&Object.hasOwn(LGBY,h.to);
+      text(h.club)&&text(h.scorer)&&Object.hasOwn(LGBY,h.lg)&&Object.hasOwn(LGBY,h.to)&&(!h.eu||inCup(h.eu));
     return stats(r,['turn','year','anchor','waiting'])&&text(r.seed)&&r.players.length>0&&
       list(r.clubs,(c,i)=>c.id===i&&text(c.name)&&Object.hasOwn(LGBY,c.lg)&&number(c.s0))&&
-      r.clubs[r.anchor]&&Object.values(r.scores).every(x=>list(x,number)&&x.length===2)&&
+      euro(r.euro)&&r.clubs[r.anchor]&&Object.values(r.scores).every(x=>list(x,number)&&x.length===2)&&
       list(r.players,({uid,m})=>{
         const l=m.league;
         return text(uid)&&text(m.coach)&&m.online===true&&stats(m,['budget','goal','funds'])&&
-          stats(l,['cid','round','total','year'])&&r.clubs[l.cid]?.lg===l.lg&&
+          stats(l,['cid','round','total','year'])&&r.clubs[l.cid]?.lg===l.lg&&euro(l.euro)&&
           M.formations.includes(m.formation)&&Object.hasOwn(M.styles,m.style)&&
           list(m.team,player)&&list(m.market,p=>player(p)&&number(p.price))&&list(m.signed,text)&&
           list(m.xi,i=>Number.isInteger(i)&&m.team[i])&&new Set(m.xi).size===11&&m.xi.length===11&&
@@ -6558,7 +6691,7 @@ const CoachRoom=(()=>{
   }
   function make(g,cid){
     const l=M.create(g,cid).league;
-    return {seed:l.seed,year:l.year,anchor:cid,clubs:l.clubs,scores:{},players:[],turn:0,waiting:0};
+    return {seed:l.seed,year:l.year,anchor:cid,clubs:l.clubs,euro:l.euro,scores:{},players:[],turn:0,waiting:0};
   }
   function choices(r,g){
     const free=r.clubs.filter(c=>!taken(r).includes(c.id));
@@ -6570,7 +6703,7 @@ const CoachRoom=(()=>{
   }
   function join(r,g,uid,cid){
     if(!uid||person(r,uid)||!r.clubs[cid]||taken(r).includes(cid))return false;
-    const l=L.season(r.seed,cid,r.year,r.clubs,r.anchor);
+    const l=L.season(r.seed,cid,r.year,r.clubs,r.anchor,r.euro);
     l.scores=r.scores;
     const local=M.clubs(g).find(i=>g.clubs[i].name===r.clubs[cid].name);
     const m=local!=null?M.create(g,local):M.hire(l,g.p.name);
@@ -6592,17 +6725,18 @@ const CoachRoom=(()=>{
     }
     r.year++;
     r.clubs=r.players[0].m.league.clubs;
+    r.euro=r.players[0].m.league.euro;
     r.scores={};
-    for(const p of r.players) Object.assign(p.m.league,{clubs:r.clubs,scores:r.scores});
+    for(const p of r.players) Object.assign(p.m.league,{clubs:r.clubs,scores:r.scores,euro:r.euro});
   }
   function advance(r,now){
     if(complete(r)) newSeason(r);
     else {
       const current=active(r);
-      const orders=new Map(current.map(({m})=>[m.league.cid,M.tactics(m)]));
+      const orders=new Map(r.players.map(({m})=>[m.league.cid,M.tactics(m)]));
       for(const {m} of current){
         const {opp}=L.fixture(m.league);
-        M.play(m,1,orders.get(opp));
+        M.play(m,1,current.some(p=>p.m.league.cid===opp)?orders.get(opp):undefined,orders);
       }
       // The final standings depend on all managers' results, including the last match.
       for(const {m} of current) if(m.report) M.finish(m);
@@ -6854,10 +6988,42 @@ const ManagerView = (() => {
       ${({match,squad:lineup,market,league})[UI.mgPage](m)}
       ${m.online&&['match','league'].includes(UI.mgPage)?CoachOnline.roster():''}</section>`;
   }
+  // ----- European cups -----
+  const CUP_MARK={cl:'⭐',el:'🔶',ecl:'🔷'};
+  const cupName=k=>CUP_MARK[k]+' '+L.CUPS[k], stageName=s=>L.STAGES[s][0];
+  const cupResult=e=>e.won?'wygrana! 🏆':stageName(e.stage);
+  // Where the club is in Europe now, in one sentence.
+  function cupNews(l){
+    const e=L.myCup(l);
+    if(!e)return '';
+    if(e.won)return `<b class=mgWin>${cupName(e.cup)} · wygrywacie puchar! 🏆</b>`;
+    if(e.out)return `<b>${cupName(e.cup)}</b><small>Koniec gry · ${stageName(e.stage)}</small>`;
+    const s=e.next?.stage??(e.stage??0)+1,when=`po ${L.stageRound(l,s)}. kolejce`;
+    return `<b>${cupName(e.cup)}</b><small>${stageName(s)} ${when}${e.next?' · '+esc(l.clubs[e.next.opp].name)+(s===4?'':e.next.home?' · dom':' · wyjazd'):''}</small>`;
+  }
+  function cupGame(l,g){
+    const side=id=>`<span class="${id===l.cid?'mine':''} ${g.win===id?'on':''}">${esc(l.clubs[id].name)}</span>`;
+    const pens=g.win!=null&&g.gh===g.ga?`<small>karne: ${esc(l.clubs[g.win].name)}</small>`:'';
+    return `<li>${side(g.h)}<b>${g.win==null?'–':g.gh+' – '+g.ga}</b>${side(g.a)}${pens}</li>`;
+  }
+  function europe(l){
+    const mine=L.myCup(l),news=cupNews(l),seats=EURO_SEATS[l.lg];
+    const places=seats?.reduce((a,n,i)=>{const from=a.at+1;a.at+=n;if(n)a.out.push(Object.values(L.CUPS)[i]+': '+(n>1?from+'–'+a.at:from)+'. miejsce');return a;},{at:0,out:[]}).out.join(' · ');
+    return `<div class="mgPanel mgEuro">${title('cup','Europejskie puchary','<small>'+sy(l.year)+'</small>')}
+      ${news?`<div class=mgCupNews>${news}</div>`:'<p>W tym sezonie Twój klub nie gra w pucharach.</p>'}
+      ${Object.keys(L.CUPS).map(k=>{
+        const c=L.cup(l,k),now=c.rounds.at(-1);
+        const state=c.winner!=null?'🏆 '+esc(l.clubs[c.winner].name):now?stageName(now.stage)+' po '+L.stageRound(l,now.stage)+'. kolejce':'';
+        return `<details ${mine?.cup===k?'open':''}><summary><b>${cupName(k)}</b><small>${state}</small></summary>
+          ${c.rounds.slice().reverse().map(r=>`<h4>${stageName(r.stage)}</h4><ul>${r.games.map(g=>cupGame(l,g)).join('')}</ul>`).join('')}</details>`;
+      }).join('')}
+      <p>${places?'Przepustki na kolejny sezon · '+places+'. ':''}Zwycięzca Ligi Mistrzów zawsze broni tytułu.</p></div>`;
+  }
   function result(l,game,latest=false){
-    const {gf,ga,opp,home,scorers}=game;
-    return `<div class=mgResult><b class=${gf>ga?'mgWin':gf<ga?'mgLoss':'mgDraw'}>${gf} – ${ga}</b>
-      <div>${latest?`<small>${gf>ga?'Wygrana':gf<ga?'Porażka':'Remis'} · Ostatni mecz</small>`:''}${esc(l.clubs[opp].name)} · ${home?'Dom':'Wyjazd'}${scorers?.length?`<small>${scorers.map(esc).join(', ')}</small>`:''}</div></div>`;
+    const {gf,ga,opp,home,scorers,cup,stage,pen}=game;
+    const won=pen??gf>ga,lost=pen===false||gf<ga;
+    return `<div class=mgResult><b class=${won?'mgWin':lost?'mgLoss':'mgDraw'}>${gf} – ${ga}</b>
+      <div>${latest||cup?`<small>${cup?cupName(cup)+' · '+stageName(stage)+(pen==null?'':' · karne '+(pen?'wygrane':'przegrane')):(won?'Wygrana':lost?'Porażka':'Remis')+' · Ostatni mecz'}</small>`:''}${esc(l.clubs[opp].name)} · ${cup&&stage===4?'Boisko neutralne':home?'Dom':'Wyjazd'}${scorers?.length?`<small>${scorers.map(esc).join(', ')}</small>`:''}</div></div>`;
   }
   function board(m,rows){
     const b=M.review(m,rows);
@@ -6886,6 +7052,7 @@ const ManagerView = (() => {
         ${metrics([[h.pts,'Punkty'],[h.w,'Wygrane'],[h.d,'Remisy'],[h.l,'Porażki']])}
         ${h.fired?`<h3 class=mgLoss>Zarząd zwalnia Cię z klubu</h3><p>Cel · top ${h.goal}. ${h.relegated?'Drużyna spadła z ligi.':m.promise?'Nie dotrzymałeś obietnicy.':'Wynik poniżej oczekiwań.'} Zaufanie · ${h.trust}%.</p>`:
           `<p>${h.place<=h.goal?'Cel zrealizowany. Zarząd zwiększa nowy budżet o 35%.':'Cel · top '+h.goal+'. Zarząd daje Ci kolejną szansę. W przyszłym sezonie zaczynasz z niższym zaufaniem.'}</p>`}
+        ${h.eu?`<p class="${h.eu.won?'mgWin':''}"><b>${cupName(h.eu.cup)}</b> · ${cupResult(h.eu)}</p>`:''}
         ${h.scorer?`<p>Najlepszy strzelec · ${esc(h.scorer)} (${h.goals})</p>`:''}
         ${m.online?CoachOnline.controls(m,offerList):h.fired?offerList(M.offers(m)):action('next','','Rozpocznij sezon '+sy(l.year+1)+ic('arrow',18),'mgMain')}
         ${h.fired?'':'<p>Na nowy sezon zostawiasz najlepszych na każdej pozycji. Zawodnicy odchodzą w wieku 37 lat. Juniorzy uzupełniają kadrę do 20 osób.</p>'}</div>${recent}`;
@@ -6905,6 +7072,7 @@ const ManagerView = (() => {
       ${tired?`<div class=mgSwap><small>Kondycja poniżej 70% · ${tired} z 11</small>${action('auto','','Odśwież skład','mgLink')}</div>`:''}
       <p>${M.styles[m.style][1]}</p>
       ${!m.online&&rounds>1?'<p>×'+rounds+' · asystent rotuje składem od drugiego meczu.</p>':''}</div>
+      ${cupNews(l)?`<button class="mgPanel mgCupNews" ${cmd('tab','league')}>${cupNews(l)}</button>`:''}
       ${M.windowOpen(m)?action('tab','market',ic('compare')+' '+(l.round<M.winter(m)?'Letnie':'Zimowe')+' okno · '+fmtE(m.budget)+ic('next',16),'mgWindow'):''}
       ${board(m,rows)}`;
   }
@@ -6943,7 +7111,8 @@ const ManagerView = (() => {
       <div class=mgTable><div><span>#</span><span>Klub</span><span>M</span><span>Gole</span><span>Pkt</span></div>
       ${rows.map((t,i)=>`<div class="${zone(i)} ${t.id===l.cid?'mine':''}"><span>${i+1}</span><b>${esc(l.clubs[t.id].name)}${m.online&&CoachOnline.coach(t.id)?'<small class=mgWin>'+esc(CoachOnline.coach(t.id))+'</small>':''}</b><span>${t.m}</span><span>${t.gf}–${t.ga}</span><b>${t.pts}</b></div>`).join('')}</div>
       <p>${keys.has('Up')?'<span class=mgWin>Awans ↑</span> ':''}${keys.has('Play')?'<span class=mgPlay>Baraże</span> ':''}${keys.has('Down')?'<span class=mgLoss>Spadek ↓</span>':''}</p></div>
-      ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${esc(h.club||l.clubs[l.cid].name)}</b><small>${leagueName(h.lg)} · ${sy(h.year)} · ${h.pts} pkt${h.fired?' · Zwolnienie':''}</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
+      ${europe(l)}
+      ${m.history.length?`<div class=mgPanel>${title('career','Historia menadżera')}${m.history.map(h=>`<div class=mgItem><div><b>${esc(h.club||l.clubs[l.cid].name)}</b><small>${leagueName(h.lg)} · ${sy(h.year)} · ${h.pts} pkt${h.fired?' · Zwolnienie':''}${h.eu?' · '+cupName(h.eu.cup)+': '+cupResult(h.eu):''}</small></div><b>${h.place}. miejsce</b></div>`).join('')}</div>`:''}
       ${l.results.length?`<div class=mgPanel>${title('clock','Wyniki','<small>Twój wynik</small>')}${l.results.slice().reverse().map(g=>result(l,g)).join('')}</div>`:''}`;
   }
   function page(k) {
@@ -10782,7 +10951,8 @@ const HS_ART=(()=>{
 // ===== SYLWESTER 2026/27: karty, zadania i okno eventu =====
 // Every event card has one task. The card stays in the career in which the task was done,
 // and the ticks are shared by all careers, like the stickers.
-const NYE_DROP=.1,NYE_ROCKET=1/1500;
+// The rarest card: about 2% in a career of twenty seasons, about 5% on the last day of the event.
+const NYE_DROP=.1,nyeLastDay=()=>polishDay()===NYE_DAYS.at(-1),nyeRocket=()=>nyeLastDay()?1/390:1/1000;
 const nyeAway=ms=>{let best=0,run=0;for(const m of ms){if(m.comp!=='L'||m.home)continue;run=m.gf>m.ga?run+1:0;best=Math.max(best,run);}return best;};
 const nyeSparks=ms=>{let best=0,run=0;for(const m of ms){if(!(m.min>0))continue;run=(m.g||0)+(m.a||0)>0?run+1:0;best=Math.max(best,run);}return best;};
 // `week`: a New Year card, it can also be won in the week after the event.
@@ -10842,7 +11012,7 @@ function nyeSeason(c,all,silent=false){
  if(paid.length){c.sum.nyePrize=paid.map(t=>t.t);if(!silent)UI.celeb.push({nyePaid:paid.map(t=>t.id)});}
  if(Math.random()<NYE_DROP){const left=nyeLive().filter(t=>!own.some(x=>x.k===t.id));if(left.length)add(left[Math.floor(Math.random()*left.length)].id);}
  if(fresh&&had<NYE_TASKS.length&&nyeDone(all)===NYE_TASKS.length&&!all['nye:king']){all['nye:king']=1;add('king');}
- if(nyeDay()&&Math.random()<NYE_ROCKET)add('rocket');
+ if(nyeDay()&&Math.random()<nyeRocket())add('rocket');
  if(c.sum.triple&&nyeCrowns().includes(y))won.push('nyecrown');
  if(won.length){
   c.sum.nye=won.map(k=>CARD_KINDS[k][0]);
@@ -10906,7 +11076,7 @@ function nyeBody(all){
  <section class="nyePrize ${king?'done':''}"><img src="${cardImage(nyeSample('king'),1)}" alt=""><div><h3>Król Sylwestra</h3><p>Nagroda za ${NYE_TASKS.length} zadań za karty. Dostaniesz ją tylko raz.</p>${meter(n,NYE_TASKS.length)}<p class=nyeState>${king?'✓ Zdobyta':n+' z '+NYE_TASKS.length}</p></div></section>
  ${nyeDay()?`<section class="nyePrize ${crown?'done':''}"><img src="${cardImage(nyeSample('nyecrown'),1)}" alt=""><div><h3>Sylwestrowa korona</h3><p>Wygraj w jednym sezonie ligę, puchar kraju i Ligę Mistrzów. Dostaniesz dwie karty: zwykłą Potrójną koronę i tę sylwestrową.</p><p class=nyeState>${crown?'✓ Zdobyta w tej karierze':'Do '+NYE_LAST}</p></div></section>
  <h3 class=nyeHead>Zadania za nagrody</h3><p>Każdą nagrodę możesz zdobyć raz w każdej karierze.</p><ul class="nyeTasks nyeExtras">${NYE_EXTRA.map(t=>nyeExtraRow(t,all)).join('')}</ul>
- <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. Mało kto ją zobaczy.</p></section>`:''}`;
+ <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. ${nyeLastDay()?'Dziś ostatni dzień i szansa jest dużo większa!':'Mało kto ją zobaczy. Ostatniego dnia, '+NYE_LAST+', szansa będzie większa.'}</p></section>`:''}`;
 }
 // The page „Eventowe” in the task album stays there between events.
 function nyePage(all){
@@ -16379,7 +16549,7 @@ function ownScr(){
  const o=G.own,money=G.p.money;
  if(!o)return `<div class="marketHero ownHero"><small>TWÓJ KLUB</small><h2>Zostań prezesem</h2><p>Kup mały klub i wprowadź go do Ekstraklasy. Sprowadzasz piłkarzy i budujesz stadion, a od ${OWN_AGE}. roku życia możesz sam w nim zagrać. Klub kupujesz raz na karierę, a potem co sezon płacisz za jego utrzymanie.</p></div>
  <h3 class=marketGroup>Na sprzedaż w tym sezonie</h3>${ownMarket(G).map(({cid,price},i)=>{const c=G.clubs[cid];
-  return `<article class=marketItem><span><img src="${crestImage(c.name)}" alt=""></span><div><b>${esc(c.name)}</b><p>${LGBY[c.lg].n}${rootsClub(G)?.id===cid?' · ❤️ Twój pierwszy klub':''}<br>Utrzymanie: ${walletE(OWN_COST[c.lg]*1e6)} za sezon</p><footer><strong>${walletE(price)}</strong><button class=btn data-a=ownbuy data-i=${cid} ${money<price?'disabled':''}>${money<price?'Brak środków':'Kup'}</button></footer></div></article>`;}).join('')}
+  return `<article class=marketItem><span><img src="${crestImage(c.name)}" alt=""></span><div><b>${esc(c.name)}</b><p>${LGBY[c.lg].n}${rootsClub(G)?.id===cid?' · ❤️ Twój pierwszy klub':townPride(G)?.id===cid?' · 🏠 Klub z Twojego miasta':''}<br>Utrzymanie: ${walletE(OWN_COST[c.lg]*1e6)} za sezon</p><footer><strong>${walletE(price)}</strong><button class=btn data-a=ownbuy data-i=${cid} ${money<price?'disabled':''}>${money<price?'Brak środków':'Kup'}</button></footer></div></article>`;}).join('')}
  <p class=mut>Co sezon na sprzedaż trafiają inne kluby.${G.wcode?' W pokoju klub zachowuje nazwę, żeby wszyscy widzieli to samo.':''}</p>`;
  const c=ownClub(G),plus=ownPlus(G),signed=ownSigned(G),next=GROUNDS[o.ground+1],men=o.men.filter(m=>manPlus(m,G.year)),full=plus>=OWN_MAX;
  return `<div class="marketHero ownHero"><small>PREZES · OD ${sy(o.since)}</small><div class=ownTop><img src="${crestImage(c.name)}" alt=""><div><h2>${esc(c.name)}</h2><p>${LGBY[c.lg].n}${G.cid===c.id?' · grasz tu':''}</p></div></div>
@@ -24968,13 +25138,27 @@ function createFriends(sb){
   return `<section class="card keepCards"><h3>Karta do ekwipunku</h3>${mine.length?`<div class=keptRow>${mine.map(c=>`<img src="${cardImage(c)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">`).join('')}</div>`:''}
    <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.':'Czeka w albumie w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
  }
+ // What a card would add to the album: a new kind, a new edition or one more of the same.
+ function albumMark(c,box){
+  const same=box.filter(x=>x.kind===c.kind).length;
+  if(!same)return ['new','Nie masz'];
+  if(c.ed&&!box.some(x=>x.ed===c.ed))return ['new','Nowa edycja'];
+  return ['have',same>1?'Masz ×'+same:'Masz'];
+ }
  function openKeep(leaving=false){
   const list=keepable(),had=keptIds(),room=KEEP-had.length,picked=new Set();let working=false;
   const el=bodyWindow('accountWindow tradeWindow keepWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Karta do ekwipunku"><h2>Karta do ekwipunku</h2>
    <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.</p>
+   <p class=keepInfo role=status aria-live=polite>Sprawdzam, które karty już masz…</p>
    <div class=deckGrid>${list.map((c,i)=>had.includes(c.id)?tile(c,i,'<small><b>W ekwipunku</b></small>').replace('<button','<button disabled'):tile(c,i)).join('')}</div>
    <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-keep=save disabled>Wybierz kartę</button>${leaving?'<button class="btn s" data-keep=leave>Nie zabieram, nowa kariera</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-keep=save]');
   watchMemories();
+  boxCards(false).then(box=>{
+   let fresh=0;
+   list.forEach((c,i)=>{if(had.includes(c.id))return;const [kind,text]=albumMark(c,box);if(kind==='new')fresh++;
+    const b=el.querySelector(`[data-pick="${i}"]`);b?.classList.add(kind);b?.insertAdjacentHTML('beforeend',`<small class=keepMark><b>${text}</b></small>`);});
+   el.querySelector('.keepInfo').textContent=fresh?'Karty, których nie masz w ekwipunku: '+fresh+' z '+list.length+'.':'Wszystkie te karty masz już w ekwipunku.';
+  }).catch(()=>{el.querySelector('.keepInfo').textContent='Nie udało się sprawdzić ekwipunku. Kartę i tak możesz wybrać.';});
   el.addEventListener('click',async e=>{
    const b=e.target.closest('[data-pick]');if(working)return;
    if(b){

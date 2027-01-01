@@ -880,13 +880,14 @@ function europeSlot(rr,progress){return rr*.3+(rr*.9-rr*.3)*progress;}
 function runKO(teams,meId,rec,s0,s1,record,adjust){let size=2;while(size<teams.length)size*=2;const byes=size-teams.length,sorted=teams.slice().sort((a,b)=>b.str-a.str);
  let bye=sorted.slice(0,byes),cur=(wr(KOK+'s'),shuffle(sorted.slice(byes))),r=0,meOut=null,tr=Math.log2(size),left=size;
  while(true){const next=bye.slice();
+  const rn=cur.length===2&&next.length?'Runda wstępna':rname(left);
   for(let i=0;i<cur.length;i+=2){const x=cur[i],y=cur[i+1];wr(KOK+'|'+r+'|'+x.id+'|'+y.id);const goals=score(x.str,y.str,false),progress=r/Math.max(1,tr-1);
-   const plays=adjust?.(x,y,goals,progress,rname(left));
+   const plays=adjust?.(x,y,goals,progress,rn);
    const [gx,gy]=goals;let pen=null;
    if(gx===gy){pen=rand()<.5+(x.str-y.str)/90?'x':'y';}wb();
    const w=gx>gy?x:gx<gy?y:(pen==='x'?x:y);
-   if(record)record({x,y,gx,gy,pen,rn:rname(left),progress,...(plays?{plays}:{})});
-   if(meId!=null&&(x.id===meId||y.id===meId)){const home=x.id===meId,slot=s0+(s1-s0)*(r/Math.max(1,tr-1));rec({plays,home,opp:home?y:x,gf:home?gx:gy,ga:home?gy:gx,x,y,gx,gy,pen:pen?(w.id===meId?'k+':'k-'):null,rn:rname(left),slot});if(w.id!==meId&&meOut==null)meOut=rname(left);}
+   if(record)record({x,y,gx,gy,pen,rn,progress,...(plays?{plays}:{})});
+   if(meId!=null&&(x.id===meId||y.id===meId)){const home=x.id===meId,slot=s0+(s1-s0)*(r/Math.max(1,tr-1));rec({plays,home,opp:home?y:x,gf:home?gx:gy,ga:home?gy:gx,x,y,gx,gy,pen:pen?(w.id===meId?'k+':'k-'):null,rn,slot});if(w.id!==meId&&meOut==null)meOut=rn;}
    next.push(w);}
   r++;left/=2;if(next.length===1){const fin=cur.length?[cur[0].id,cur[1].id]:[];return{winner:next[0].id,final:fin,meOut,meWon:next[0].id===meId};}
   wr(KOK+'s'+r);cur=shuffle(next);wb();bye=[];}
@@ -895,11 +896,24 @@ function ordered(G,id){return G.clubs.filter(c=>c.lg===id).sort((a,b)=>a.lastPos
 function euroEntry(pools,id){
  return pools.cl.includes(id)?'CL':pools.el.includes(id)?'EL':pools.ecl.includes(id)?'ECL':null;
 }
+// Places for each league: Champions League, Europa League, Conference League.
+const EURO_SEATS=Object.fromEntries([...BIG5.map(l=>[l,[3,2,2]]),['por',[0,2,2]],['ere',[0,2,2]],['ekl',[1,2,2]]]);
+// `ranked` gives the clubs of a league from the last table. The winner of the Champions League always defends the cup:
+// outside the places of its league it enters as an extra team, so nobody loses a place because of it.
+function euroSeats(ranked,champion){
+ const keys=['cl','el','ecl'],out={cl:[],el:[],ecl:[]};
+ for(const [lg,seats] of Object.entries(EURO_SEATS)){
+  let ids=ranked(lg),from=0;if(ids.indexOf(champion)>=seats[0])ids=ids.filter(id=>id!==champion);
+  keys.forEach((key,i)=>{out[key].push(...ids.slice(from,from+seats[i]));from+=seats[i];});
+ }
+ if(champion!=null&&!out.cl.includes(champion))out.cl.push(champion);
+ return out;
+}
 // A club banned after a scandal gives its place to the next one in the table.
-function euroPools(G){const cl=new Set(),el=new Set(),out=bannedClub(G),ranked=(G,id)=>ordered(G,id).filter(c=>c.name!==out);BIG5.forEach(l=>ranked(G,l).slice(0,3).forEach(c=>cl.add(c.id)));cl.add(ranked(G,'ekl')[0].id);
- BIG5.forEach(l=>ranked(G,l).slice(3,5).forEach(c=>el.add(c.id)));ranked(G,'por').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ere').slice(0,2).forEach(c=>el.add(c.id));ranked(G,'ekl').slice(1,3).forEach(c=>el.add(c.id));
- const ecl=new Set();BIG5.forEach(l=>ranked(G,l).slice(5,7).forEach(c=>ecl.add(c.id)));['por','ere'].forEach(l=>ranked(G,l).slice(2,4).forEach(c=>ecl.add(c.id)));ranked(G,'ekl').slice(3,5).forEach(c=>ecl.add(c.id));
- return{cl:[...cl],el:[...el],ecl:[...ecl]};}
+function euroPools(G){
+ const out=bannedClub(G),holder=G.clubs[G.euro?.cl];
+ return euroSeats(lg=>ordered(G,lg).filter(c=>c.name!==out).map(c=>c.id),holder&&holder.name!==out?holder.id:null);
+}
 function dby(S,C,oid,on){if(!(C.rv||[]).includes(oid))return;const m=S.m[S.m.length-1];m.derby=true;S.st.dby=(S.st.dby||0)+1;if(m.g>0){S.st.dg=(S.st.dg||0)+m.g;S.hl.push(`🔥 Gol w derbach z ${on}!`);}}
 function ghClub(x,y){return (x&&x.h&&x.h[y]&&x.h[y].club)||(x&&x.club);}
 function teamStrengths(G){
@@ -2791,11 +2805,14 @@ function clubOwners(G){
  add(G.ownNow!==undefined?G.ownNow:ownShare(G));
  return all;
 }
+// Trzcianka has two clubs: a career started there can also end with buying Lubuszanin.
+const townPride=G=>G.clubs.some(c=>c.rks)?G.clubs.find(c=>c.name==='Lubuszanin Trzcianka')||null:null;
 // The first club, when it plays low enough, and one club from each of the lowest leagues.
 function ownMarket(G){
  if(G.own)return [];
  const taken=new Set((G.wcode?G.ghosts||[]:[]).map(x=>x.h?.[G.year]?.profile?.own?.club).filter(Boolean)),free=c=>OWN_PRICE[c.lg]&&!taken.has(c.name);
- const rnd=seeded(['prezes',G.wcode,G.p.name,G.year].join('|')),root=rootsClub(G),list=root&&free(root)?[root]:[];
+ const rnd=seeded(['prezes',G.wcode,G.p.name,G.year].join('|')),root=rootsClub(G),list=root&&free(root)?[root]:[],pride=townPride(G);
+ if(pride&&free(pride)&&!list.includes(pride))list.push(pride);
  for(const lg of ['klb','kla','okr']){const pool=G.clubs.filter(c=>c.lg===lg&&free(c)&&!list.includes(c)&&!c.rks);if(pool.length)list.push(pool[Math.floor(rnd()*pool.length)]);}
  return list.map(c=>({cid:c.id,price:OWN_PRICE[c.lg]}));
 }

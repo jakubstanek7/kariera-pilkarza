@@ -239,13 +239,27 @@ function createFriends(sb){
   return `<section class="card keepCards"><h3>Karta do ekwipunku</h3>${mine.length?`<div class=keptRow>${mine.map(c=>`<img src="${cardImage(c)}" alt="${esc(c.name+', '+c.ovr+' OVR, '+c.foot)}">`).join('')}</div>`:''}
    <p>${mayKeep()?'Wybierz jedną kartę z tej kariery. Zostanie z Tobą w menu głównym i możesz wymienić ją ze znajomym.':'Czeka w albumie w menu głównym. Tam wymienisz ją ze znajomym.'}</p>${mayKeep()?'<button class=btn data-a=keep>Wybierz kartę</button>':''}</section>`;
  }
+ // What a card would add to the album: a new kind, a new edition or one more of the same.
+ function albumMark(c,box){
+  const same=box.filter(x=>x.kind===c.kind).length;
+  if(!same)return ['new','Nie masz'];
+  if(c.ed&&!box.some(x=>x.ed===c.ed))return ['new','Nowa edycja'];
+  return ['have',same>1?'Masz ×'+same:'Masz'];
+ }
  function openKeep(leaving=false){
   const list=keepable(),had=keptIds(),room=KEEP-had.length,picked=new Set();let working=false;
   const el=bodyWindow('accountWindow tradeWindow keepWindow',`<div class="bx albumBox accountBox" role=dialog aria-modal=true aria-label="Karta do ekwipunku"><h2>Karta do ekwipunku</h2>
    <p>${leaving?'Zanim zaczniesz nową karierę, możesz zabrać ':'Możesz zabrać '}jedną kartę. Reszta zniknie razem z tą karierą.</p>
+   <p class=keepInfo role=status aria-live=polite>Sprawdzam, które karty już masz…</p>
    <div class=deckGrid>${list.map((c,i)=>had.includes(c.id)?tile(c,i,'<small><b>W ekwipunku</b></small>').replace('<button','<button disabled'):tile(c,i)).join('')}</div>
    <p class=albumNote role=status aria-live=polite></p><div class=tradeDo><button class=btn data-keep=save disabled>Wybierz kartę</button>${leaving?'<button class="btn s" data-keep=leave>Nie zabieram, nowa kariera</button>':''}<button class="btn s" data-set=close>Zamknij</button></div></div>`),send=el.querySelector('[data-keep=save]');
   watchMemories();
+  boxCards(false).then(box=>{
+   let fresh=0;
+   list.forEach((c,i)=>{if(had.includes(c.id))return;const [kind,text]=albumMark(c,box);if(kind==='new')fresh++;
+    const b=el.querySelector(`[data-pick="${i}"]`);b?.classList.add(kind);b?.insertAdjacentHTML('beforeend',`<small class=keepMark><b>${text}</b></small>`);});
+   el.querySelector('.keepInfo').textContent=fresh?'Karty, których nie masz w ekwipunku: '+fresh+' z '+list.length+'.':'Wszystkie te karty masz już w ekwipunku.';
+  }).catch(()=>{el.querySelector('.keepInfo').textContent='Nie udało się sprawdzić ekwipunku. Kartę i tak możesz wybrać.';});
   el.addEventListener('click',async e=>{
    const b=e.target.closest('[data-pick]');if(working)return;
    if(b){
