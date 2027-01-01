@@ -581,6 +581,10 @@ function resolvePenalty(G,m,result){
  if(m.shootout||!finalPenalty(m))return;
  const S=G.S,won=result.winner===m.me;
  m.shootout=result;m.pen=won?'k+':'k-';
+ // The goalkeeper who stopped the deciding kick.
+ if(result.guard&&won&&result.team===m.me&&result.shooter===(m.comp==='N'&&S.myPL||S.myClubName||G.p.name)&&m.min>0){
+  const before=m.r;m.r=Math.min(10,Math.round((m.r+.6)*10)/10);S.st.rs+=m.r-before;m.saves=(m.saves||0)+1;S.st.saves=(S.st.saves||0)+1;eraCount(G,'pen');
+ }
  if(result.moment)applyFinalAction(G,m,result);
  if(m.comp==='N'){
   S.nt.won=won;S.nt.stage=won?'MISTRZ!':'Finał';
@@ -1232,6 +1236,7 @@ function runSeason(G,roster,europe,room){expandLeagues(G.clubs);lockStyle(G.p);c
    m.finalLineup??=[{name:S.myClubName||P.name,team:m.me,pos:P.pos,ovr:P.ovr}];
   }
  }
+ markEra(G,S);
  return S;}
 function ntCalled(name,ovr,y){if(ovr<64)return false;const r=WS?seeded(WS+'|call|'+y+'|'+name)():rand();return r<clamp((ovr-61)/18,0,.97);}
 function runNT(G,S,C){const P=G.p,ey=G.year+1;G.ntw=null;if(ey<2028||ey%2)return;const wc=(ey-2030)%4===0,name=(wc?'Mistrzostwa Świata ':'Euro ')+ey;
@@ -1657,8 +1662,17 @@ const STORIES=[
  ['wedding','💍 Wesele w loży','Para kibiców bierze ślub na stadionie i brakuje jej świadka. Mecz dopiero za cztery godziny.','Zostań świadkiem','fans','Zagraj z gośćmi mecz na murawie','train'],
  ['barista','☕ Kawa Twojego imienia','Kawiarnia pod stadionem sprzedaje kawę nazwaną po Tobie. Jest mocna, gorąca i trochę za droga.','Podpisz umowę na procent','cash','Postaw kolejkę całej ulicy','fans'],
  ['lostdog','🐶 Pies na murawie','Trening przerywa pies, który zabrał jedyną dobrą piłkę. Nikt nie potrafi go okiwać.','Goń go do skutku','train','Znajdź jego właściciela','fans'],
- ['translator','🗣️ Tłumacz na jeden dzień','Nowy kolega z drużyny nie zna języka. Trener prosi, żebyś tłumaczył odprawę, choć też nie znasz jego języka.','Pokaż wszystko na migi','fans','Rozrysuj mu taktykę na tablicy','train']
+ ['translator','🗣️ Tłumacz na jeden dzień','Nowy kolega z drużyny nie zna języka. Trener prosi, żebyś tłumaczył odprawę, choć też nie znasz jego języka.','Pokaż wszystko na migi','fans','Rozrysuj mu taktykę na tablicy','train'],
+ ['backCement','🧱 Majster od muru','Na trening wpada murarz z sąsiedniej budowy. Twierdzi, że źle ustawiacie mur, i ma na to poziomicę.','Ustawcie się według poziomicy','train','Daj mu gwizdek na cały trening','fans',G=>G.p.pos==='DEF'],
+ ['backThanks','💐 Kwiaty od bramkarza','Wasz bramkarz przynosi Ci bukiet. Przez cały miesiąc nie pobrudził sobie rękawic.','Wrzuć zdjęcie z bukietem','fans','Zamień kwiaty na wspólny trening','train',(G,S)=>G.p.pos==='DEF'&&S.st.cs>=8],
+ ['backShin','🩹 Ochraniacze z muzeum','Dawny stoper klubu oddaje Ci swoje ochraniacze. Mają więcej wgnieceń niż blacha na parkingu.','Zagraj w nich derby','fans','Poproś go o lekcję wślizgu','train',G=>G.p.pos==='DEF'],
+ ['backDoor','🚪 Zawód: bramkarz','Ochroniarz z klubu nocnego słyszał, że nikogo nie przepuszczasz. Proponuje jeden wieczór na bramce.','Stań z nim na godzinę','fans','Weź rolę w reklamie drzwi','cash',G=>backLine(G.p)],
+ ['backTape','📼 Kaseta ze wślizgami','Internet zmontował dziesięć minut Twoich wślizgów do muzyki poważnej. Filharmonia pyta o koncert.','Wejdź na scenę w korkach','fans','Zobacz, gdzie wślizg był zbędny','train',G=>G.p.pos==='DEF'&&G.p.age>=20],
+ ['gloveGlue','🍯 Miód w rękawicach','Kucharz pomylił słoiki i Twoje rękawice kleją się do wszystkiego. Do meczu zostały trzy godziny.','Przećwicz w nich chwyty','train','Podaj nimi rękę całej trybunie','fans',G=>G.p.pos==='GK'],
+ ['gloveDog','🐕 Konkurent między słupkami','Pies magazyniera łapie każdą piłkę lecącą w bramkę. Trener już wpisuje go do protokołu.','Urządź z nim konkurs parad','fans','Podpatrz, kiedy rusza do piłki','train',G=>G.p.pos==='GK'],
+ ['gloveSleep','😴 Sen o rzucie karnym','Trzecią noc z rzędu śni Ci się ten sam karny i ten sam róg. Jutro gracie z najlepszym strzelcem ligi.','Opowiedz sen dziennikarzom','fans','Zapisz wszystkie jego karne','train',G=>G.p.pos==='GK']
 ];
+
 const AGE_STORIES=[
  [16,18,'chalk','🖍️ Linia z kredy','Przed turniejem zniknęły linie boczne. Gospodarz potrzebuje pomocy o szóstej rano.','Pomóż wyznaczyć boisko','fans','Weź płatny dyżur','cash'],
  [16,18,'sibling','🎒 Plecak pełen piłek','Młodszy rocznik prosi, żeby pokazać im trening pierwszej drużyny. Masz tylko kwadrans.','Zagraj z nimi w dziadka','train','Rozdaj pamiątki','fans'],
@@ -2926,7 +2940,7 @@ function settleRecord(G,S,sum){
 }
 function finishFlow(G,deferBallon=false){ // sezon -> podsumowanie -> eventy -> punkty
  const before={...G.p.cs},sum=finishSeason(G,G.S,deferBallon);
- nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleBuzz(G,G.S,sum);settleStay(G,G.S,sum);settleSig(G,G.S,sum);settleCurse(G,G.S,sum);settleSecret(G,G.S,sum);settleMove(G,G.S,sum);recordReel(G,G.S);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleHeir(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
+ nameThePlayer(G,sum);findMilestone(G,before,sum);settleTriple(G,G.S,sum);sum.fete=!sum.triple&&G.S.pos===1&&inPeak(G.p);settleCrisis(G,G.S,sum);settleScandal(G,G.S,sum);settleNight(G,G.S,sum);settleSong(G,G.S,sum);settleReturn(G,G.S,sum);meetKid(G,G.S,sum);recordMoment(G,G.S,sum);settleDance(G,G.S,sum);settleBuzz(G,G.S,sum);settleStay(G,G.S,sum);settleSig(G,G.S,sum);settleCurse(G,G.S,sum);settleSecret(G,G.S,sum);settleMove(G,G.S,sum);settleWall(G,G.S,sum);recordReel(G,G.S);settleStatue(G,sum);settleArena(G,sum);settleHome(G,G.S,sum);settleHeir(G,G.S,sum);settleOwn(G,G.S,sum);settleOrigin(G,G.S,sum);settleStars(G,G.S,sum);watchRecord(G,sum);
   try{rivalInit(G);rivalSeason(G,sum);}catch(x){}settleDuel(G,G.S);G.ev=offerPrime(G,G.S,pickEvents(G,G.S));
  if(inPeak(G.p)&&G.S.role==='gwiazda'&&G.captainClub!==G.cid&&!mateCaptain(G)&&!G.ev.includes('captain')&&!G.recentEvents?.includes('captain')){
   const i=G.ev.findIndex(id=>id!=='rksPay'&&!PRIME[id]);
@@ -3177,8 +3191,65 @@ for(const [id,t,x,...o] of [
 // Stories of the event. Each comes at most once in a career.
 const nyeFans=(G,k,min)=>'+'+fanChange(G.p,Math.max(min,(G.p.fans||0)*k)).toLocaleString('pl-PL')+' fanów.',nyePts=(G,n)=>{G.pend.pts+=n;return '+'+n+(n<5?' punkty rozwoju.':' punktów rozwoju.');};
 const nyeForm=G=>{G.nextHot=Math.max(G.nextHot||1,1.06);return 'Lepsza forma na start sezonu.';},nyeLuck=()=>rand()<.5;
+// ===== ERA OBROŃCÓW I BRAMKARZY =====
+const backLine=p=>p.pos==='DEF'||p.pos==='GK';
+// One brick for every match without a conceded goal. The wall stands until somebody scores, also over the summer.
+const WALL_STEPS=[[3,1],[4,2],[5,3],[6,4],[7,6],[8,8],[10,12]];
+const wallPoints=n=>WALL_STEPS.reduce((best,[need,pts])=>n>=need?pts:best,0);
+const brickMatch=m=>m.min>=60&&m.comp!=='F';
+function wallRun(start,ms){
+ let run=start||0,best=0;for(const m of ms){if(!brickMatch(m))continue;run=m.ga===0?run+1:0;best=Math.max(best,run);}
+ return {run,best};
+}
+function settleWall(G,S,sum){
+ if(!backLine(G.p))return;
+ const old=G.wall||{run:0,top:0},{run,best}=wallRun(old.run,S.m),pts=wallPoints(best),top=Math.max(old.top||0,best);
+ if(pts){
+  sum.wall={n:best,pts,fans:fanChange(G.p,Math.max(best*40,(G.p.fans||0)*best*.006)),top:best>(old.top||0)};
+  sum.pts.tot+=pts;sum.pts.lines.push(['Mur: '+best+' '+matchWord(best)+' bez straty gola',pts]);G.pend.pts+=pts;
+ }
+ G.wall={run,top};
+}
+const matchWord=n=>n===1?'mecz':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'mecze':'meczów';
+// Once or twice a season a close match comes down to one moment of the player.
+const ERA_KINDS={DEF:['line','duel'],GK:['solo']};
+function markEra(G,S){
+ if(!backLine(G.p))return;
+ const r=seeded(['wielka chwila',G.wcode||'',G.p.name,S.year].join('|')),late=m=>[...(m.homeMinutes||[]),...(m.awayMinutes||[])].some(t=>t>=87);
+ const list=S.m.filter(m=>m.min>=88&&!m.pen&&!m.lastMinute&&m.comp!=='F'&&Math.abs(m.gf-m.ga)<=1&&!late(m)).map(m=>[(/— Finał$/.test(m.label)?6:m.derby?3:m.comp==='E'||m.comp==='N'?1.5:1)*(.3+r()),m]).sort((a,b)=>b[0]-a[0]);
+ const count=r()<.55?2:1,taken=[];
+ for(const [,m] of list){
+  if(taken.length>=count)break;
+  if(taken.some(x=>Math.abs(x.slot-m.slot)<4))continue;
+  const kinds=ERA_KINDS[G.p.pos];m.era={k:kinds[Math.floor(r()*kinds.length)]};taken.push(m);
+ }
+}
+// The result of the match is already known, so a mistake ends on the post. A success counts for the player.
+function settleEra(G,m,ok,perfect=false){
+ const e=m.era;if(!e||e.done)return;
+ e.done=ok?perfect?2:1:-1;if(!ok)return;
+ const st=G.S.st,before=m.r;m.r=Math.min(10,Math.round((m.r+(perfect?.9:.6))*10)/10);st.rs+=m.r-before;
+ if(e.k==='solo'){m.saves=(m.saves||0)+1;st.saves=(st.saves||0)+1;}
+ eraCount(G,e.k);e.fans=fanChange(G.p,Math.max(60,(G.p.fans||0)*(perfect?.02:.012)));
+ G.S.hl?.push({line:'🧱 Piłka wybita z linii bramkowej',duel:'🛑 Zatrzymany napastnik w ostatniej minucie',solo:'🧤 Wygrany pojedynek sam na sam'}[e.k]+': '+m.label+', przeciw '+m.opp);
+}
+function eraCount(G,k){const e=G.era??={};e[k]=(e[k]||0)+1;(G.S.era??={})[k]=(G.S.era[k]||0)+1;}
+// A goalkeeper decides the final from the other side: one save out of three kicks is enough.
+const GUARD_KICKS=3;
+const guardSide=(key,n)=>Math.floor(seeded(key+'|strzał|'+n)()*3);
+function eraCard(G,S,st){
+ if(!backLine(G.p))return null;
+ const gk=G.p.pos==='GK',last=G.hist.at(-1)?.mk,list=[];
+ if(gk&&(S.era?.pen||S.m.some(m=>m.min>0&&m.ga===0&&m.saves>=7)))list.push('spider');
+ if(!gk&&S.m.some(m=>m.era?.k==='line'&&m.era.done===2))list.push('goalline');
+ if(wallRun(G.wall?.run,S.m).best>=5)list.push('bricks');
+ if(!gk&&G.captainClub===S.club&&S.pos<=3&&st.m>=20)list.push('rearguard');
+ return list.find(k=>k!==last)||null;
+}
 // What the season is remembered for, when no trophy says it. Printed on an ordinary card.
 function seasonMark(G,S,st){
+ // Defenders and goalkeepers have four cards of their own. They come before the ordinary ones.
+ const own=eraCard(G,S,st);if(own)return {mk:own};
  const back=['DEF','GK'].includes(G.p.pos),ms=S.m.filter(m=>m.min>0),derby=ms.filter(m=>m.derby),won=m=>m.gf>m.ga,list=[];
  if(ms.filter(m=>m.g>=3).length>=3)list.push('trick');
  if(derby.filter(won).length>=2&&derby.some(m=>back?m.ga===0:m.g+m.a>0))list.push('derbyking');
