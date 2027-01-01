@@ -89,11 +89,11 @@ for(const k in ERA_CLUES)for(const [t,a,b] of ERA_CLUES[k])assert.ok(t.length<90
   const L={match:m,home:m.me,shooting:true,moment:{save:{team:m.me,name:G.p.name},flight:{side:2,keeper:2}}};await guardFinal(L);assert.equal(opened,0);assert.equal(m.pen,'k+');assert.ok(!L.shooting&&!L.error);eraOpen=o;liveEnd=e;}
  // ----- Przycisk filmiku i wydarzenia -----
  {let film=0;const f=showReel;showReel=()=>film++;act('reel',{});assert.equal(film,1,'the film button');showReel=f;}
- fresh('DEF');G.year=2030;G.pend={pts:3};G.ev=['gym','orgHouse','coachIdea'];toEvents();assert.ok(!eventShown());
- globalThis.SCENE_ART={kinds:[],stage(){}};
- if(eventShown()){assert.equal(G.evN,3);for(let i=0;i<3;i++){clean(eventShow(),'wydarzenie '+i);assert.ok(overlay().includes('data-a=evo'));act('evo',{i:1});clean(eventShow(),'odpowiedź '+i);assert.ok(eventShow().includes('data-a=evn'));act('evn',{});}assert.equal(G.phase,'alloc');}
- for(const id of Object.keys(EV)){if(id==='coachIdea'||/^org|^nye/.test(id))continue;G.phase='events';G.ev=[id];G.evN=1;clean(eventShow(),id);assert.ok(!/<h2[^>]*>[^<]*\\p{Extended_Pictographic}/u.test(eventShow()),id);}
- assert.ok(Object.keys(EVENT_PLACE).every(id=>EV[id]));
+ fresh('DEF');G.year=2030;G.pend={pts:3};G.ev=['gym','orgHouse','coachIdea'];toEvents();
+ for(let i=0;i<3;i++){assert.equal(G.evN,3);clean(evScr(),'wydarzenie '+i);assert.ok(evScr().includes('Wydarzenie '+(i+1)+' z 3')&&evScr().includes('data-a=evo'));act('evo',{i:1});clean(evScr(),'odpowiedź '+i);assert.ok(evScr().includes('data-a=evn'));act('evn',{});}assert.equal(G.phase,'alloc');
+ for(const id of Object.keys(EV)){if(id==='coachIdea'||/^org|^nye/.test(id))continue;G.phase='events';G.ev=[id];G.evN=1;clean(evScr(),id);assert.ok(!/<h2>[^<]*\\p{Extended_Pictographic}/u.test(evScr()),id);assert.ok(!evScr().includes('<h2></h2>'),id);}
+ assert.deepEqual(eventHead('🧠 Mentor z klubu'),['🧠','Mentor z klubu']);assert.deepEqual(eventHead('Cisza w tunelu'),['⚽','Cisza w tunelu']);assert.deepEqual(eventHead('📺 „Następca wszystkich”'),['📺','„Następca wszystkich”']);
+ assert.equal(eventGains('Kuzyn rusza kibiców: +300. Masz −20 tys. €, a <b data-x="+5">tak</b> i +3 punkty.'),'Kuzyn rusza kibiców: <b>+300</b>. Masz <b>−20 tys. €</b>, a <b data-x="+5">tak</b> i <b>+3 punkty</b>.');
  console.log('test_era OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 `.replace('load_friends',()=>JSON.stringify(load('friends.js'))),ctx);

@@ -2218,15 +2218,21 @@ button.hubPick{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.reelBars .on,.reelBody .bx,.storyPage header{animation:none}}
 
 /* ----- Wydarzenia ----- */
-.evShow{cursor:default}.evShow.answered{cursor:pointer}.evArt{flex:1 1 auto;display:flex;min-height:min(42vh,380px)}.evPage .evArt canvas{flex:1;min-height:0;height:auto}
-.evPage h2{font-size:clamp(30px,10vw,46px)}.evPage h2.long{font-size:clamp(25px,8vw,38px)}.evPage h2.small{font-size:clamp(21px,6.6vw,31px)}
-.evPage footer{min-height:236px;padding:0 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}.evPage footer>p{line-height:1.45}
-.answered .evPage footer{justify-content:center;padding-bottom:0;min-height:178px}.evPage .evAnswer{font-size:19px;font-weight:650;animation:storyIn .35s ease-out}
-.evPicks{display:grid;gap:9px;margin-top:auto}.evPick{min-height:54px;padding:9px 16px;border:1px solid #3f7484;border-radius:16px;background:#12344a;color:#f6fbff;font:700 17px/1.25 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.evPick:active{transform:translateY(2px)}.evPick.main{border:0;background:linear-gradient(115deg,#baff54,#5bf0bf);color:#07121c}@media(hover:hover){.evPick:not(.main):hover{background:#184660}}
-.evPage .primeCard{margin:0;padding:11px 13px;text-align:left}.evCoach .reelBody{padding:64px 12px 14px}.evBehind{min-height:60vh}
-/* An old rule makes every [data-a=evn] sticky above the menu. Here the whole page answers to the tap. */
-.ov.evShow[data-a=evn]{position:fixed;bottom:0;z-index:12;box-shadow:none}.evShow button[data-a=evn]{position:relative;bottom:auto;box-shadow:none}
+.evPage{max-width:480px;margin:0 auto;padding-top:4px}
+.evSteps{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 4px 14px;font-size:14px;color:#c6d9e3}.evSteps div{display:flex;gap:5px}.evSteps i{width:26px;height:5px;border-radius:5px;background:#ffffff2b}.evSteps .done{background:#eef7f0}.evSteps .now{background:#64ffca}
+.evBox{position:relative;margin-top:38px;padding:54px 18px 18px;border:1px solid #2f6473;border-radius:24px;background:linear-gradient(#15364a,#0d2333 62%);box-shadow:0 18px 44px #0008;text-align:center;animation:evIn .28s ease-out}
+@keyframes evIn{from{opacity:0;transform:translateY(12px)}}
+.evIcon{position:absolute;top:-36px;left:50%;width:76px;height:76px;margin-left:-38px;display:grid;place-items:center;border-radius:50%;border:3px solid #64ffca;background:radial-gradient(circle at 50% 35%,#24556c,#0d2333);font-size:38px;line-height:1;box-shadow:0 6px 18px #0007}
+.evBox h2{margin:0 0 12px;font-size:26px;line-height:1.18;letter-spacing:-.3px;color:#fff;text-wrap:balance}
+.evBox .evText{margin:0 auto 20px;max-width:34ch;font-size:18px;line-height:1.5;color:#e3eef3;text-wrap:pretty}
+.evPicks{display:grid;gap:10px}.evPick{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 16px 10px 18px;border:1.5px solid #4a8697;border-radius:16px;background:#1b4459;color:#fff;font:700 17px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}
+.evPick span{flex:1}.evPick i{font-style:normal;font-size:26px;line-height:1;color:#64ffca}.evPick:active{transform:translateY(2px)}@media(hover:hover){.evPick:hover{background:#245870;border-color:#64ffca}}
+.evPick.main{border-color:transparent;background:linear-gradient(115deg,#baff54,#5bf0bf);color:#07121c}.evPick.main i{color:#07121c}
+.evBox .primeCard{margin:0 0 16px;text-align:left;font-size:15px}.evBox .primeCard p{font-size:16px}
+.evBox .evAnswer{margin:4px 0 18px;padding:18px 16px;border-radius:16px;background:#ffffff10;border:1px solid #ffffff24;font-size:19px;line-height:1.5;color:#f4fafc;text-wrap:pretty}.evAnswer b{color:#ffe08a;white-space:nowrap}
+.evBox.good .evAnswer{background:#19c98a26;border-color:#3fe3b070}.evBox.good .evAnswer b{color:#8dffcf}.evBox.bad .evAnswer{background:#ff5f6f22;border-color:#ff8d9c70}.evBox.bad .evAnswer b{color:#ffb3bc}.evBox.bad .evIcon{border-color:#ff8d9c}
+.evBox .btn{margin:0;min-height:56px;font-size:17px}
+@media(prefers-reduced-motion:reduce){.evBox{animation:none}}
 
 /* ----- Mur ----- */
 .wallCard{padding:14px 16px}.wallCard header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}.wallCard header strong{font-size:18px}.wallCard header span{font-size:14px;color:#c6d9e3;text-align:right}
@@ -2256,4 +2262,4 @@ button.hubPick{cursor:pointer}
 .eraScore .changed{color:#ff8d9c;animation:storyPop .5s both}
 .eraPicks[data-k=pen] small{font-size:26px;line-height:1;font-weight:900}
 /* The note about the song waits until the big moment is over. */
-body:has(#era) .songNote,body:has(.reelOv) .songNote{display:none}
+body:has(#era) .songNote,body:has(.reelOv) .songNote,body:has(.evPage) .songNote{display:none}
