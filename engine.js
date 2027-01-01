@@ -2965,8 +2965,8 @@ function santaDay(){
  return santaOn;
 }
 // ===== SYLWESTER 2026/27 =====
-// Three days of the event and a week of the limited New Year cards, always in Polish time.
-const NYE_DAYS=['2026-12-31','2027-01-01','2027-01-02'],NEW_YEAR_TILL='2027-01-07';
+// Four days of the event and a week of the limited New Year cards, always in Polish time.
+const NYE_DAYS=['2026-12-31','2027-01-01','2027-01-02','2027-01-03'],NEW_YEAR_TILL='2027-01-07';
 let polishAt=0,polishNow='';
 function polishDay(){
  const now=Date.now();if(Math.abs(now-polishAt)>30000){polishAt=now;polishNow=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});}

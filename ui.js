@@ -4583,8 +4583,8 @@ function showCareerFilm(){
   numbers.forEach((el,j)=>{const v=String(Math.round(before[j]+(now[j]-before[j])*k));if(el.textContent!==v)el.textContent=v;});
  };
  // Reduced motion: only the final picture, repainted while the trophies load.
- if(still){music=startFilmMusic(story.score,story.bells,story.finale);if(music){music.timer=setInterval(()=>film.isConnected?music.tick():clearInterval(music.timer),300);}draw(0);const redraw=setInterval(()=>film.isConnected?draw(0):clearInterval(redraw),400);return;}
- music=startFilmMusic(story.score,story.bells);
+ if(still){music=startFilmMusic(story.score,story.bells,story.finale,()=>film.isConnected);if(music){music.timer=setInterval(()=>film.isConnected?music.tick():clearInterval(music.timer),300);}draw(0);const redraw=setInterval(()=>film.isConnected?draw(0):clearInterval(redraw),400);return;}
+ music=startFilmMusic(story.score,story.bells,0,()=>film.isConnected);
  const loop=now=>{
   if(!film.isConnected){music?.stop();return;}
   let dt=last==null?0:Math.min(.1,(now-last)/1000);last=now;
@@ -7741,7 +7741,7 @@ function singSong(song){
  hushSong();const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx||!song)return;
  try{
   const ctx=SOUND.ctx??=new Ctx();ctx.resume?.();
-  const {notes,beat,length}=songScore(song),t0=ctx.currentTime+.12,rate=ctx.sampleRate,out=ctx.createGain(),stop=t0+length+1.2;out.gain.value=.5;SOUND.out=out;musicFade();
+  const {notes,beat,length}=songScore(song),t0=ctx.currentTime+.12,rate=ctx.sampleRate,out=ctx.createGain(),stop=t0+length+1.2;out.gain.value=.5;SOUND.out=out;SOUND.end=Date.now()+(length+6)*1000;musicFade();
   const squeeze=ctx.createDynamicsCompressor();out.connect(squeeze);squeeze.connect(ctx.destination);
   const noise=ctx.createBuffer(1,rate*2,rate),data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   const tail=ctx.createBuffer(2,rate*1.6|0,rate);for(let c=0;c<2;c++){const d=tail.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2.6;}
@@ -7762,7 +7762,7 @@ function singSong(song){
   // Murmur of the crowd, then a cheer
   const bed=ctx.createBufferSource(),tone=ctx.createBiquadFilter(),level=ctx.createGain();bed.buffer=noise;bed.loop=true;tone.type='bandpass';tone.frequency.value=700;tone.Q.value=.6;level.gain.setValueAtTime(.05,t0);level.gain.setTargetAtTime(.32,t0+length-.1,.12);level.gain.setTargetAtTime(0,t0+length+.55,.25);bed.connect(tone);tone.connect(level);level.connect(out);bed.start(t0);bed.stop(stop+.6);
   SOUND.timer=setTimeout(()=>{if(SOUND.out===out)hushSong();},(length+2.4)*1000);
- }catch(e){console.error(e);}
+ }catch(e){console.error(e);hushSong();}
 }
 const karaokeHtml=song=>`<div class=karaoke aria-label="Słowa piosenki">${songLines(song).map((l,i)=>`<p class="${i>3?'refrain':''}"><b></b><span>${esc(l)}</span></p>`).join('')}</div>`;
 // Lights up the words in time. Starting it again simply replaces the old run.
@@ -7832,17 +7832,27 @@ function toggleSound(song,late=0){const on=!soundOn();setSound(on);if(on)singSon
 
 // ===== MUZYKA W TLE I USTAWIENIA =====
 // Songs by other artists (Creative Commons BY). The licence asks for the author, the source and the changes, so each entry carries them.
-const fmaSong=(name,ft,file,page)=>({name,ft,by:'Tiga Maine',file:`music/${file}.mp3`,page:`https://freemusicarchive.org/music/tiga-maine/single/${page}/`,artist:'https://freemusicarchive.org/music/tiga-maine/',src:'Free Music Archive',cc:'4.0'});
+const peyruisSong=(name,file)=>({name,by:'Peyruis',file:`music/${file}.mp3`,page:`https://www.free-stock-music.com/peyruis-${file}.html`,artist:'https://soundcloud.com/peyruis',src:'Free Stock Music',cc:'3.0'});
+const fmaSong=(name,ft,file,page,album='single')=>({name,ft,by:'Tiga Maine',file:`music/${file}.mp3`,page:`https://freemusicarchive.org/music/tiga-maine/${album}/${page}/`,artist:'https://freemusicarchive.org/music/tiga-maine/',src:'Free Music Archive',cc:'4.0'});
 const SONGS={
- love:{name:'Little Love',by:'Peyruis',file:'music/little-love.mp3',page:'https://www.free-stock-music.com/peyruis-little-love.html',artist:'https://soundcloud.com/peyruis',src:'Free Stock Music',cc:'3.0'},
- dance:{name:'Dancefloor',by:'Peyruis',file:'music/dancefloor.mp3',page:'https://www.free-stock-music.com/peyruis-dancefloor.html',artist:'https://soundcloud.com/peyruis',src:'Free Stock Music',cc:'3.0'},
+ love:peyruisSong('Little Love','little-love'),
+ dance:peyruisSong('Dancefloor','dancefloor'),
+ before:peyruisSong('Like Before','like-before'),
+ funky:peyruisSong('Funky Days','funky-days'),
+ groovin:peyruisSong('Groovin’','groovin'),
+ eyes:peyruisSong('In The Eyes','in-the-eyes'),
+ feel:peyruisSong('Feel The Love','feel-the-love'),
+ call:peyruisSong('Call It Love','call-it-love'),
  make:fmaSong('Make It','','make-it','tiga-maine-make-it'),
  low:fmaSong('Low','ft. Mseventy DeeTee','low','low-ft-mseventy-deetee-1'),
  uhamba:fmaSong('Uhamba Nami','ft. Bhlaklyn & Lady Kay','uhamba-nami','tiga-maine-uhamba-nami-ft-bhlaklyn-lady-kaymp3'),
  bowu:fmaSong('Bowukuphi','ft. Mshizil SA x Bobo 7Eleven x Black Pearl & Voltage183','bowukuphi','tiga-maine-bowukuphi-ft-mshizil-sa-x-bobo-7eleven-x-black-pearl-voltage183mp3'),
- snakes:fmaSong('Snakes Remix','ft. Marka, TheeOri & ROBNORI','snakes-remix','tiga-maine-snakes-remix-ft-marka-theeori-robnori')
+ snakes:fmaSong('Snakes Remix','ft. Marka, TheeOri & ROBNORI','snakes-remix','tiga-maine-snakes-remix-ft-marka-theeori-robnori'),
+ kasi:fmaSong('Kasi Rapiano','ft. Mshizil SA','kasi-rapiano','tiga-maine-kasi-rapiano-ft-mshizil-sa','amapiano-rapgawd-ep'),
+ madido:fmaSong('Madido','z Mizzer ZA, ft. Dlaka Dlaka','madido','tiga-maine-mizzer-za-madido-ft-dlaka-dlaka','amapiano-rapgawd-ep')
 };
-const MUSIC_PLAYLIST=[SONGS.love,SONGS.make,SONGS.dance,SONGS.low,SONGS.snakes,SONGS.uhamba,SONGS.bowu];
+// After the last song the first one starts again.
+const MUSIC_PLAYLIST=['love','make','before','low','funky','kasi','dance','snakes','groovin','uhamba','eyes','madido','feel','bowu','call'].map(k=>SONGS[k]);
 const trackLabel=t=>t.by+' – '+t.name;
 // Every visit opens with a different song.
 const firstTrack=()=>Math.floor(Date.now()/1000)%MUSIC_PLAYLIST.length;
@@ -7862,7 +7872,7 @@ function songNote(track,wait){
 function songCredits(){
  const songs=[...MUSIC_PLAYLIST,...typeof SHOW_SONG!=='undefined'?[SHOW_SONG]:[]];
  const link=(url,text)=>`<a href="${url}" target=_blank rel=noopener>${esc(text)}</a>`;
- return `<details class=songCredits><summary>Autorzy piosenek</summary><ul>${songs.map(t=>`<li>${link(t.page,t.name+(t.ft?` (${t.ft})`:''))} · ${link(t.artist,t.by)} · ${t.src} · ${link(`https://creativecommons.org/licenses/by/${t.cc}/deed.pl`,'CC BY '+t.cc)}</li>`).join('')}</ul><p>Zmieniliśmy głośność i rozmiar plików, a Uhamba Nami, Bowukuphi i Snakes Remix skróciliśmy. Drift Phonk Beat też skróciliśmy i dodaliśmy do niego nagrania trybun.</p></details>`;
+ return `<details class=songCredits><summary>Autorzy piosenek</summary><ul>${songs.map(t=>`<li>${link(t.page,t.name+(t.ft?` (${t.ft})`:''))} · ${link(t.artist,t.by)} · ${t.src} · ${link(`https://creativecommons.org/licenses/by/${t.cc}/deed.pl`,'CC BY '+t.cc)}</li>`).join('')}</ul><p>Zmieniliśmy głośność i rozmiar plików. Skróciliśmy: Uhamba Nami, Bowukuphi, Snakes Remix, Kasi Rapiano, Madido, Funky Days, In The Eyes i Feel The Love. Drift Phonk Beat też skróciliśmy i dodaliśmy do niego nagrania trybun.</p></details>`;
 }
 const noteHz=m=>440*2**((m-69)/12);
 const noteMidi=s=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[s[0]]+(s[1]==='#'?1:s[1]==='b'?-1:0)+12*(+s.at(-1)+1));
@@ -7871,14 +7881,31 @@ function melodyBar(text){
  const slots=text.trim().split(' '),out=[];
  slots.forEach((s,i)=>{if(s==='-'){if(out.length)out.at(-1)[1]++;}else if(s!=='.')out.push([i,1,noteMidi(s)]);});return out;
 }
-const MUSIC={ctx:null,at:0,misses:0,rest:0,track:0,timer:null};
+const MUSIC={ctx:null,at:0,misses:0,rest:0,track:0,timer:null,faded:0};
 const readPref=(key,other)=>{try{return localStorage.getItem(KEY+key)??other;}catch(e){return other;}};
 const writePref=(key,v)=>{try{localStorage.setItem(KEY+key,String(v));}catch(e){}};
 const musicOn=()=>readPref('-muzyka','1')==='1';
 const musicVolume=()=>{const v=Number(readPref('-glosnosc',50));return v>=0&&v<=100?v:50;};
+// Films and shows with their own sound hold the songs back. The songs return when the last holder lets go,
+// in whatever order the scenes end, and a holder whose scene has disappeared is let go by the guard below.
+const MUSIC_HOLDERS=new Map();
+function musicHold(owner,live,time=.25){MUSIC_HOLDERS.set(owner,{live,gone:0});musicFade(time);}
+function musicFree(owner,time=.8){if(MUSIC_HOLDERS.delete(owner))musicFade(time);}
+const musicBusy=()=>MUSIC_HOLDERS.size>0;
 // The crowd has the floor: while the chant is sung the music steps aside.
-const musicLevel=()=>musicOn()&&!SOUND.out&&!MUSIC.film?(musicVolume()/100)**1.6:0;
-function musicFade(time=.25){const {ctx,out}=MUSIC;if(ctx)out.gain.setTargetAtTime(musicLevel(),ctx.currentTime,time);}
+const musicLevel=()=>musicOn()&&!SOUND.out&&!musicBusy()?(musicVolume()/100)**1.6:0;
+function musicFade(time=.25){const {ctx,out}=MUSIC;if(!ctx)return;MUSIC.faded=ctx.currentTime;out.gain.setTargetAtTime(musicLevel(),ctx.currentTime,time);}
+// Runs with every tick, so nothing can leave the game silent for good.
+function musicGuard(){
+ for(const [owner,h] of MUSIC_HOLDERS){h.gone=h.live&&!h.live()?h.gone+1:0;if(h.gone>5)musicFree(owner);}
+ if(SOUND.out&&SOUND.end&&Date.now()>SOUND.end)hushSong();
+ const {ctx,out}=MUSIC;if(ctx?.state==='running'&&ctx.currentTime>MUSIC.faded+4&&Math.abs(out.gain.value-musicLevel())>.02)musicFade();
+}
+// After a call, a locked screen or another app the browser may leave the sound paused.
+function wakeMusic(){
+ const {ctx}=MUSIC;if(!ctx||ctx.state==='running'||ctx.state==='closed'||document.hidden||!musicOn())return;
+ const now=Date.now();if(now-(MUSIC.woken||0)<1500)return;MUSIC.woken=now;startMusic();
+}
 // Every note is worked out once and kept, so playing it costs a phone next to nothing.
 const MUSIC_VOICES={
  keys:{len:2.4,ratio:1,edge:1.1,fade:.18,ring:1.3},bell:{len:2.2,ratio:3,edge:.24,fade:.3,ring:.9},soft:{len:2.2,ratio:1,edge:.5,fade:.2,ring:.9}};
@@ -7906,7 +7933,8 @@ async function loadMusicFile(rig,file){
  try{
   const res=await fetch(file,{signal:request.signal,cache:'force-cache'});
   if(!res.ok)throw new Error('HTTP '+res.status);
-  const buffer=await rig.ctx.decodeAudioData(await res.arrayBuffer());
+  // Decoding can hang on a phone that fell asleep, so the time limit covers it too.
+  const late=new Promise((_,no)=>request.signal.addEventListener('abort',()=>no(new Error('late')))),buffer=await Promise.race([res.arrayBuffer().then(data=>rig.ctx.decodeAudioData(data)),late]);
   if(rig!==MUSIC.rig)return;
   rig.buffer=buffer;MUSIC.misses=0;
  }catch{
@@ -7918,7 +7946,7 @@ async function loadMusicFile(rig,file){
  musicTick();
 }
 function musicTick(){
- const {ctx,rig}=MUSIC;if(!ctx||ctx.state!=='running'||MUSIC.film||!musicOn()||rig.request||ctx.currentTime<MUSIC.rest)return;
+ const {ctx,rig}=MUSIC;if(!ctx||ctx.state!=='running'||musicBusy()||!musicOn()||rig.request||ctx.currentTime<MUSIC.rest)return;
  if(MUSIC.at<ctx.currentTime)MUSIC.at=ctx.currentTime+.1;
  // Start fetching the next song during the last two seconds of the old one.
  if(MUSIC.at>=ctx.currentTime+2)return;
@@ -7937,7 +7965,8 @@ function startMusic(){
   if(!MUSIC.ctx){
    // Mix with whatever the phone is already playing instead of stopping it.
    if(navigator.audioSession)navigator.audioSession.type='ambient';
-   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;selectMusic(firstTrack());MUSIC.timer=setInterval(musicTick,400);
+   MUSIC.ctx=new Ctx();MUSIC.rig=musicRig(MUSIC.ctx);MUSIC.out=MUSIC.rig.out;selectMusic(firstTrack());MUSIC.timer=setInterval(()=>{wakeMusic();musicGuard();musicTick();},400);
+   MUSIC.ctx.onstatechange=()=>setTimeout(wakeMusic,300);
   }
   const go=()=>{musicTick();musicFade(.6);};
   if(MUSIC.ctx.state==='running')go();else MUSIC.ctx.resume().then(go,()=>{});
@@ -7953,6 +7982,8 @@ function nextTrack(index=(MUSIC.track+1)%MUSIC_PLAYLIST.length){
 }
 for(const kind of ['click','keydown'])document.addEventListener(kind,()=>{if(musicOn()&&MUSIC.ctx?.state!=='running')startMusic();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)MUSIC.ctx?.suspend();else if(MUSIC.ctx)startMusic();});
+for(const kind of ['pageshow','focus'])window.addEventListener(kind,wakeMusic);
+document.addEventListener('touchend',wakeMusic,{passive:true});
 
 // ===== MUZYKA FILMU KARIERY =====
 // Our own piece with a real ending. One chapter of the film lasts one bar, so its length follows the career.
@@ -8036,13 +8067,14 @@ function playFilmBar(rig,bar,t0){
  if(last){timpani(t0,.3);hiss(t0,.07,.01,3.5,3500);}
 }
 // Plays beside the background music, on the same clock; that music waits until the film is over.
-function startFilmMusic(score,bells,from=0){
+function startFilmMusic(score,bells,from=0,live=null){
  if(!musicOn())return null;
  hushSong();startMusic();const {ctx}=MUSIC;if(!ctx)return null;
+ let film;
  try{
-  const rig=filmRig(ctx),film={score,ctx,start:null,next:0,bell:0};score.bars.find(b=>b.part==='finale').first=true;
+  const rig=filmRig(ctx);film={score,ctx,start:null,next:0,bell:0};score.bars.find(b=>b.part==='finale').first=true;
   while(score.bars[film.next].t<from-.01)film.next++;while(bells[film.bell]?.t<from)film.bell++;
-  MUSIC.film=film;musicFade(.25);rig.out.gain.value=(musicVolume()/100)**1.6*1.15;
+  musicHold(film,live);rig.out.gain.value=(musicVolume()/100)**1.6*1.15;
   film.time=()=>ctx.state==='running'&&film.start!==null?ctx.currentTime-film.start:null;
   film.tick=()=>{
    if(ctx.state!=='running')return;film.start??=ctx.currentTime+.15-from;
@@ -8054,11 +8086,11 @@ function startFilmMusic(score,bells,from=0){
    }
   };
   film.stop=()=>{
-   if(MUSIC.film!==film)return;MUSIC.film=null;rig.out.gain.setTargetAtTime(0,ctx.currentTime,.18);setTimeout(()=>rig.out.disconnect(),1500);
+   if(film.over)return;film.over=true;musicFree(film);rig.out.gain.setTargetAtTime(0,ctx.currentTime,.18);setTimeout(()=>rig.out.disconnect(),1500);
    if(musicOn())nextTrack();
   };
   film.tick();return film;
- }catch(e){console.error(e);MUSIC.film=null;musicFade();return null;}
+ }catch(e){console.error(e);musicFree(film);return null;}
 }
 
 // Only in the career menu, next to the players' ratings.
@@ -8618,8 +8650,8 @@ function showReel(){
  const plan=G?.career&&G.phase==='retired'?reelPlan():null;if(!plan||!document.body||document.getElementById('reel'))return;
  const film=document.createElement('section');film.id='reel';film.className='reel';film.setAttribute('role','dialog');film.setAttribute('aria-modal','true');film.setAttribute('aria-label',plan.title);
  document.body.appendChild(film);document.documentElement?.classList.add('noScroll');hushSong();
- let stopNow=null,shown=true;MUSIC.film=film;musicFade(.15);
- const leave=()=>{if(!shown)return;shown=false;stopNow?.();document.removeEventListener('keydown',keys);film.remove();document.documentElement?.classList.remove('noScroll');if(MUSIC.film===film){MUSIC.film=null;musicFade();}},keys=e=>{if(e.key==='Escape')leave();};
+ let stopNow=null,shown=true;musicHold(film,()=>film.isConnected,.15);
+ const leave=()=>{if(!shown)return;shown=false;stopNow?.();document.removeEventListener('keydown',keys);film.remove();document.documentElement?.classList.remove('noScroll');musicFree(film,.25);},keys=e=>{if(e.key==='Escape')leave();};
  document.addEventListener('keydown',keys);
  const play=()=>{
   film.innerHTML=`<canvas width=720 height=1280 aria-hidden=true></canvas><div class=reelTop><button class="btn s" data-reel=sound aria-label="Dźwięk" aria-pressed=${musicOn()}>${musicOn()?'🔊':'🔇'}</button><button class="btn s" data-reel=close>Pomiń</button></div>`;

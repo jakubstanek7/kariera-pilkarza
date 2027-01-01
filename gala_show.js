@@ -46,12 +46,12 @@ function galaVerdict(text){
 function galaSound(live){
  const none={clap(){},final(){},stop(){}};if(!musicOn()||typeof fetch==='undefined')return none;
  const Ctx=window.AudioContext||window.webkitAudioContext,own=!MUSIC.ctx,ctx=MUSIC.ctx||Ctx&&new Ctx();if(!ctx)return none;
- const mark={},before=MUSIC.film,out=ctx.createGain();MUSIC.film=mark;musicFade(.6);out.gain.value=(musicVolume()/100)**.7;out.connect(ctx.destination);
+ const mark={},out=ctx.createGain();musicHold(mark,live,.6);out.gain.value=(musicVolume()/100)**.7;out.connect(ctx.destination);
  let last=null,over=false,wanted=0;const ready=showLoad(GALA_SOUND.file).then(f=>f&&ctx.decodeAudioData(f.slice(0))).catch(()=>null);
  const play=async(from,len,v)=>{
   const id=++wanted,asked=performance.now(),song=await ready,late=(performance.now()-asked)/1000;if(!song||over||id!==wanted||!live()||late>len)return;
   ctx.resume?.().catch(()=>{});const t=ctx.currentTime+.02,s=ctx.createBufferSource(),g=ctx.createGain();if(last){last.gain.cancelScheduledValues(t);last.gain.setTargetAtTime(.0001,t,.12);}
   s.buffer=song;g.gain.setValueAtTime(v,t);s.connect(g);g.connect(out);s.start(t,from+late,len-late);last=g;};
  return {clap:v=>play(...GALA_SOUND.clap,v),final:from=>play(GALA_SOUND.final+from,20,1),
-  stop(){if(over)return;over=true;out.gain.setTargetAtTime(.0001,ctx.currentTime,.25);setTimeout(()=>{out.disconnect();if(MUSIC.film===mark){MUSIC.film=before??null;musicFade(.8);}if(own)ctx.close?.().catch(()=>{});},1200);}};
+  stop(){if(over)return;over=true;out.gain.setTargetAtTime(.0001,ctx.currentTime,.25);setTimeout(()=>{out.disconnect();musicFree(mark);if(own)ctx.close?.().catch(()=>{});},1200);}};
 }

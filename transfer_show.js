@@ -37,8 +37,8 @@ const showReady=()=>musicOn()?Promise.race([epicLoad(),new Promise(ok=>setTimeou
 async function epicSound(plan,live){
  const began=performance.now(),file=musicOn()&&await showReady();if(!file||!live())return;
  const Ctx=window.AudioContext||window.webkitAudioContext,own=!MUSIC.ctx,ctx=MUSIC.ctx||Ctx&&new Ctx();if(!ctx)return;
- const mark={},before=MUSIC.film;MUSIC.film=mark;musicFade(.12);
- const back=()=>{if(MUSIC.film===mark){MUSIC.film=before??null;musicFade(.8);}if(own)ctx.close?.().catch(()=>{});};
+ const mark={};musicHold(mark,live,.12);
+ const back=()=>{musicFree(mark);if(own)ctx.close?.().catch(()=>{});};
  try{
   ctx.resume?.().catch(()=>{});const song=await ctx.decodeAudioData(file.slice(0));if(!live())return back();
   const s=ctx.createBufferSource(),out=ctx.createGain(),late=(performance.now()-began)/1000,t=ctx.currentTime+.02;
@@ -61,8 +61,8 @@ function showSound(live,score){
  const pad=(t,len,notes,v,open)=>notes.forEach((hz,i)=>{const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),at=start+t;o.type='sawtooth';o.frequency.value=hz;o.detune.value=i%2?6:-6;f.type='lowpass';f.frequency.setValueAtTime(140,at);f.frequency.linearRampToValueAtTime(open,at+len*.7);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v,at+Math.min(1.2,len*.4));g.gain.linearRampToValueAtTime(.0001,at+len);o.connect(f);f.connect(g);g.connect(out);o.start(at);o.stop(at+len+.05);});
  const hit=(t,v=1)=>{tone(t,150,38,.42,v);crowd([[t-.01,.0001],[t,v*.5],[t+.16,.0001]],2100);};
  const stop=score({crowd,tone,pad,hit});
- ctx.resume?.().catch(()=>{});const before=MUSIC.film;MUSIC.film=ctx;musicFade(.3);
- const watch=setInterval(()=>{if(live())return;clearInterval(watch);stop?.();out.gain.setTargetAtTime(.0001,ctx.currentTime,.25);if(MUSIC.film===ctx){MUSIC.film=before??null;musicFade();}setTimeout(()=>ctx.close?.().catch(()=>{}),1500);},200);
+ ctx.resume?.().catch(()=>{});musicHold(ctx,live,.3);
+ const watch=setInterval(()=>{if(live())return;clearInterval(watch);stop?.();out.gain.setTargetAtTime(.0001,ctx.currentTime,.25);musicFree(ctx,.25);setTimeout(()=>ctx.close?.().catch(()=>{}),1500);},200);
 }
 function dealSound(live){
  const T=DEAL_TIMES;

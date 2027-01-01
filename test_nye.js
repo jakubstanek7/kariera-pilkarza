@@ -9,17 +9,17 @@ vm.runInContext(['engine.js','event_art.js','crown_art.js','event_nye.js','ui.js
 render=()=>{};{const said=[];mpEmit=t=>said.push(t);
 const real=Date.now,luck=Math.random,clock=t=>{Date.now=()=>Date.parse(t);polishAt=santaAt=0;};
 // Polish midnight decides about the event, a week longer about the New Year cards.
-const days=['2026-12-30T22:59:00Z','2026-12-30T23:01:00Z','2027-01-02T22:59:00Z','2027-01-02T23:01:00Z','2027-01-07T22:59:00Z','2027-01-07T23:01:00Z'];
+const days=['2026-12-30T22:59:00Z','2026-12-30T23:01:00Z','2027-01-03T22:59:00Z','2027-01-03T23:01:00Z','2027-01-07T22:59:00Z','2027-01-07T23:01:00Z'];
 assert.deepEqual(days.map(d=>{clock(d);return [nyeDay(),newYearWeek()];}),[[false,false],[true,true],[true,true],[false,true],[false,true],[false,false]]);
 const fresh=(pos='ATT')=>{const g=newCareer('Jan Kowalski',pos,{},{region:'wlkp_n',code:''});g.tasks={};return g;};
 // Hats go round, and only during the event.
 clock('2027-01-01T12:00:00Z');G=fresh();
 for(let i=0;i<4;i++){G.S=runSeason(G);finishFlow(G);assert.ok(G.ev.length<=4);G.ev=[];autoAlloc(G.p,G.pend.pts);G.offers=genOffers(G);applyOffer(G,autoPick(G));}
 assert.deepEqual(G.hist.map(h=>h.hat),[2,3,4,2]);assert.equal(seasonCard(1).hat,3);assert.notEqual(cardKey({...seasonCard(1),hat:2}),cardKey(seasonCard(1)));
-clock('2027-01-03T12:00:00Z');G.S=runSeason(G);finishFlow(G);assert.equal(G.hist[4].hat,undefined);
+clock('2027-01-04T12:00:00Z');G.S=runSeason(G);finishFlow(G);assert.equal(G.hist[4].hat,undefined);
 // Stories: at most once in a career, never outside the event, and both answers always work.
 clock('2027-01-01T12:00:00Z');G=fresh();G.S=runSeason(G);G.sum=finishFlow(G);G.nyeSeen=[];const seen=[];for(let i=0;i<300;i++){const id=nyeStory(G);if(id)seen.push(id);}
-assert.equal(seen.length,NYE_STORIES.length);assert.equal(new Set(seen).size,seen.length);G.nyeSeen=[];clock('2027-01-03T12:00:00Z');for(let i=0;i<50;i++)assert.equal(nyeStory(G),null);
+assert.equal(seen.length,NYE_STORIES.length);assert.equal(new Set(seen).size,seen.length);G.nyeSeen=[];clock('2027-01-04T12:00:00Z');for(let i=0;i<50;i++)assert.equal(nyeStory(G),null);
 for(const [id] of NYE_STORIES)for(let i=0;i<2;i++)for(let n=0;n<8;n++){const text=EV[id].o[i][1](G);assert.ok(text&&!/undefined|NaN/.test(text),id+text);assert.ok(Number.isFinite(G.p.money)&&G.p.money>=0&&Number.isFinite(G.pend.pts));}
 // Tasks. A season that meets one of them gives its card and a shared tick.
 const match=(o={})=>({min:90,comp:'L',home:true,gf:1,ga:1,g:0,a:0,r:6.5,homeMinutes:[],awayMinutes:[],...o});

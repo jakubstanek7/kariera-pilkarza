@@ -100,9 +100,9 @@ function nyeWonWindow(c){
  <h2>${title}</h2><p>${text}</p>${left&&!/^(rocket|nyecrown)$/.test(k)?`<p class=mut>Do karty „Król Sylwestra” brakuje Ci zadań: ${left}.</p>`:''}<button class=btn data-a=cel>Do kolekcji</button></div></div>`;
 }
 // ----- Baner w menu i okno z zadaniami -----
+const NYE_LAST='3 stycznia';
 function nyeLeft(){
- const days=['31 grudnia','1 stycznia','2 stycznia'];
- return nyeDay()?'Od '+days[0]+' do '+days[2]:'Karty noworoczne do 7 stycznia';
+ return nyeDay()?'Od 31 grudnia do '+NYE_LAST:'Karty noworoczne do 7 stycznia';
 }
 function nyeBanner(){
  if(!nyeOpen())return '';const night=nyeDay(),[n,size]=nyeCount();
@@ -111,7 +111,7 @@ function nyeBanner(){
 const nyeStrip=()=>nyeOpen()?`<button class=nyeStrip data-a=nye><i aria-hidden=true>🎆</i><span><b>Zadania eventowe</b><small>${nyeDay()?'Sylwester: karty i nagrody':'Dwie karty noworoczne'}</small></span><strong>${nyeCount().join('/')}</strong></button>`:'';
 function nyeRow(t,all){
  const done=!!all['nye:'+t.id],gone=!nyeDay()&&!t.week;
- return `<li class="${done?'done':''}"><img src="${cardImage(nyeSample(t.id))}" alt=""><div><small>Karta „${CARD_KINDS[t.id][0]}”</small><h3>${esc(t.t)}</h3><p>${esc(t.d)}</p><p class=nyeState>${done?'✓ Zaliczone':gone?'Event się skończył':t.week?'Do 7 stycznia':'Do 2 stycznia'}</p></div></li>`;
+ return `<li class="${done?'done':''}"><img src="${cardImage(nyeSample(t.id))}" alt=""><div><small>Karta „${CARD_KINDS[t.id][0]}”</small><h3>${esc(t.t)}</h3><p>${esc(t.d)}</p><p class=nyeState>${done?'✓ Zaliczone':gone?'Event się skończył':t.week?'Do 7 stycznia':'Do '+NYE_LAST}</p></div></li>`;
 }
 function nyeExtraRow(t,all){
  const done=!!all['nye:'+t.id],paid=G?.p&&UI.screen!=='home'&&G.nyeGot?.includes(t.id);
@@ -123,7 +123,7 @@ function nyeBody(all){
  return `<h3 class=nyeHead>Zadania za karty</h3><p>Każde daje limitowaną kartę do tej kariery. Czasem karta wypada też sama po sezonie.</p>
  <ul class=nyeTasks>${NYE_TASKS.map(t=>nyeRow(t,all)).join('')}</ul>
  <section class="nyePrize ${king?'done':''}"><img src="${cardImage(nyeSample('king'),1)}" alt=""><div><h3>Król Sylwestra</h3><p>Nagroda za ${NYE_TASKS.length} zadań za karty. Dostaniesz ją tylko raz.</p>${meter(n,NYE_TASKS.length)}<p class=nyeState>${king?'✓ Zdobyta':n+' z '+NYE_TASKS.length}</p></div></section>
- ${nyeDay()?`<section class="nyePrize ${crown?'done':''}"><img src="${cardImage(nyeSample('nyecrown'),1)}" alt=""><div><h3>Sylwestrowa korona</h3><p>Wygraj w jednym sezonie ligę, puchar kraju i Ligę Mistrzów. Dostaniesz dwie karty: zwykłą Potrójną koronę i tę sylwestrową.</p><p class=nyeState>${crown?'✓ Zdobyta w tej karierze':'Do 2 stycznia'}</p></div></section>
+ ${nyeDay()?`<section class="nyePrize ${crown?'done':''}"><img src="${cardImage(nyeSample('nyecrown'),1)}" alt=""><div><h3>Sylwestrowa korona</h3><p>Wygraj w jednym sezonie ligę, puchar kraju i Ligę Mistrzów. Dostaniesz dwie karty: zwykłą Potrójną koronę i tę sylwestrową.</p><p class=nyeState>${crown?'✓ Zdobyta w tej karierze':'Do '+NYE_LAST}</p></div></section>
  <h3 class=nyeHead>Zadania za nagrody</h3><p>Każdą nagrodę możesz zdobyć raz w każdej karierze.</p><ul class="nyeTasks nyeExtras">${NYE_EXTRA.map(t=>nyeExtraRow(t,all)).join('')}</ul>
  <section class=nyeSecret><b aria-hidden=true>?</b><p><strong>Jedna na miliard.</strong> Może wypaść po każdym sezonie rozegranym w czasie eventu. Mało kto ją zobaczy.</p></section>`:''}`;
 }
@@ -141,7 +141,7 @@ function openNye(){
  bodyWindow('accountWindow nyeWindow',`<div class="bx accountBox nyeBox" role=dialog aria-modal=true aria-label="Event sylwestrowy"><h2>${nyeDay()?'Sylwester 2026':'Nowy Rok 2027'}</h2>
  <p>Zadania liczą się w każdej karierze, także w pokoju ze znajomymi.</p>
  ${nyeBody(all)}
- <p class=mut>${nyeDay()?'Karty z sezonów rozegranych do 2 stycznia dostają sylwestrową czapeczkę. ':''}Na koniec kariery wybierasz jedną kartę do ekwipunku.</p>
+ <p class=mut>${nyeDay()?'Karty z sezonów rozegranych do '+NYE_LAST+' dostają sylwestrową czapeczkę. ':''}Na koniec kariery wybierasz jedną kartę do ekwipunku.</p>
  <button class=btn data-set=close>Gramy</button></div>`);
 }
 // Canvases of the event start after the screen has been drawn and stop when it goes away.

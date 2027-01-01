@@ -19,7 +19,12 @@ for(let n=1;n<=12;n++){const score=filmScore(n);assert.equal(score.bars.length,n
  score.bars.forEach(b=>{const from=played.length;playFilmBar(hall,b,b.t+1);assert.ok(played.length>from+5);assert.ok(played.slice(from).every(([at])=>at>=b.t+1&&at<b.t+1+b.len));});}
 for(const [id,b] of SAMPLES){let peak=0;for(const v of b.d){assert.ok(Number.isFinite(v),id);peak=Math.max(peak,Math.abs(v));}assert.ok(peak>.05&&peak<1.5,id+' '+peak);if(!id.startsWith('sekcja'))assert.ok(Math.abs(b.d[0])<.05&&Math.abs(b.d.at(-1))<.02,id);}
 assert.ok(musicOn());assert.equal(musicVolume(),50);assert.ok(musicLevel()>.2&&musicLevel()<.5);
-SOUND.out={};assert.equal(musicLevel(),0);SOUND.out=null;MUSIC.film={};assert.equal(musicLevel(),0);MUSIC.film=null;
+SOUND.out={};assert.equal(musicLevel(),0);SOUND.out=null;
+// Two shows that overlap: whichever ends first, the songs come back after both.
+for(const order of [['a','b'],['b','a']]){musicHold('a');musicHold('b');assert.equal(musicLevel(),0);musicFree(order[0]);assert.equal(musicLevel(),0);musicFree(order[1]);assert.ok(musicLevel()>0);}
+// A scene that vanished without saying goodbye, and a chant that never ended.
+{let on=true;musicHold('scena',()=>on);for(let i=0;i<20;i++)musicGuard();assert.ok(musicBusy());on=false;musicGuard();assert.ok(musicBusy());for(let i=0;i<6;i++)musicGuard();assert.ok(!musicBusy());
+ SOUND.out={};SOUND.end=Date.now()+5000;musicGuard();assert.ok(SOUND.out);SOUND.end=Date.now()-1;musicGuard();assert.equal(SOUND.out,null);assert.ok(musicLevel()>0);}
 writePref('-glosnosc',80);assert.equal(musicVolume(),80);writePref('-glosnosc','zepsute');assert.equal(musicVolume(),50);
 writePref('-muzyka',0);assert.ok(!musicOn());assert.equal(musicLevel(),0);assert.ok(soundOn());
 assert.match(settingsHtml(),/aria-checked=false data-set=music/);assert.doesNotMatch(settingsHtml(),/data-set=next/);
@@ -56,7 +61,7 @@ ctx.verifyAsset=file=>assert.ok(fs.readFileSync(__dirname+'/'+file).equals(fs.re
 vm.runInContext(`
 (async()=>{
  writePref('-muzyka',1);
- const files=MUSIC_PLAYLIST;assert.equal(files.length,7);assert.equal(new Set(files.map(t=>t.file)).size,7);assert.ok(files[firstTrack()]);
+ const files=MUSIC_PLAYLIST,N=files.length;assert.equal(N,15);assert.ok(files.every(Boolean));assert.equal(new Set(files.map(t=>t.file)).size,N);assert.equal(N,Object.keys(SONGS).length);assert.ok(files[firstTrack()]);
  assert.ok(files.every(t=>t.page.startsWith('https://')&&t.src&&t.artist&&t.cc&&settingsHtml().includes(t.page)&&settingsHtml().includes(t.by)));
  for(const t of files){verifyAsset(t.file);assert.ok(settingsHtml().includes(t.name));}
  const select={},requests=[],flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -66,20 +71,24 @@ vm.runInContext(`
  Object.assign(fake,{state:'running',decodeAudioData:async data=>data});
  Object.assign(MUSIC,{ctx:fake,rig,out:rig.out});
  nextTrack(0);musicTick();assert.equal(requests.length,1);assert.equal(requests[0].file,files[0].file);
- nextTrack(5);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
- assert.equal(select.value,'5');assert.ok(!MUSIC.rig.source);
- MUSIC.film={};requests[1].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
- MUSIC.film=null;musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.rig.source.buffer.duration,56);
+ nextTrack(N-2);assert.ok(requests[0].signal.aborted);requests[0].resolve(ok);await flush();
+ assert.equal(select.value,String(N-2));assert.ok(!MUSIC.rig.source);
+ musicHold(fake);requests[1].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
+ musicFree(fake);musicTick();assert.equal(MUSIC.at,56.25);assert.equal(MUSIC.rig.source.buffer.duration,56);
  // The next song follows without a gap, and the last one leads back to the first.
- for(const [n,track] of [[2,6],[3,0]]){const end=MUSIC.at;fake.currentTime=end-1.5;musicTick();assert.equal(MUSIC.track,track);
+ for(const [n,track] of [[2,N-1],[3,0]]){const end=MUSIC.at;fake.currentTime=end-1.5;musicTick();assert.equal(MUSIC.track,track);
   assert.equal(requests[n].file,files[track].file);requests[n].resolve(ok);await flush();assert.equal(played.at(-1)[0],end);assert.equal(MUSIC.at,end+56);}
  // Offline: one round through all songs, then half a minute of peace.
  fake.currentTime=MUSIC.at-1;musicTick();
- for(let i=0;i<7;i++){assert.equal(requests.length,5+i);assert.equal(requests[4+i].file,files[(1+i)%7].file);requests[4+i].resolve({ok:false,status:404});await flush();}
- musicTick();assert.equal(requests.length,11);
- fake.currentTime+=31;musicTick();assert.equal(requests.length,12);
+ for(let i=0;i<N;i++){assert.equal(requests.length,5+i);assert.equal(requests[4+i].file,files[(1+i)%N].file);requests[4+i].resolve({ok:false,status:404});await flush();}
+ musicTick();assert.equal(requests.length,4+N);
+ fake.currentTime+=31;musicTick();assert.equal(requests.length,5+N);
  // A phone that fell asleep while loading plays after waking up.
- fake.state='suspended';requests[11].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
+ fake.state='suspended';requests[4+N].resolve(ok);await flush();assert.ok(!MUSIC.rig.source);
  fake.state='running';musicTick();assert.equal(MUSIC.rig.source.buffer.duration,56);
+ // A paused sound is asked to go on, a volume stuck at zero is put right.
+ let woken=0;fake.resume=async()=>{woken++;fake.state='running';};document.hidden=false;globalThis.window.AudioContext=function(){};
+ fake.state='interrupted';MUSIC.woken=0;wakeMusic();await flush();assert.equal(woken,1);assert.equal(fake.state,'running');wakeMusic();assert.equal(woken,1);
+ MUSIC.out.gain.value=0;let asked=null;MUSIC.out.gain.setTargetAtTime=v=>{asked=v;};fake.currentTime=MUSIC.faded+5;musicGuard();assert.equal(asked,musicLevel());assert.ok(asked>0);
 })()
 `,ctx).then(()=>console.log('Background music, playlist and settings OK'),error=>{console.error(error);process.exitCode=1;});
